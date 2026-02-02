@@ -1,0 +1,191 @@
+# School ERP
+
+A multi-school management platform. Each school gets its own private workspace for academics, attendance, exams, fees and daily operations. A central console manages all the schools.
+
+> **Status: February 2026.** The foundation (Phase 0) is built: school isolation, login, permissions, audit log and design system. The features below are the full plan; the [roadmap](#roadmap) shows what is finished.
+
+## Contents
+
+- [Features](#features)
+- [User roles](#user-roles)
+- [Technology](#technology)
+- [How it works](#how-it-works)
+- [Security](#security)
+- [Project structure](#project-structure)
+- [Running it locally](#running-it-locally)
+- [Tests](#tests)
+- [Adding a feature](#adding-a-feature)
+- [Production](#production)
+- [Roadmap](#roadmap)
+
+## Features
+
+| Area | What it covers |
+|---|---|
+| Academics | Years, classes, sections, subjects, enrolment with seat limits, year-end promotion |
+| People | Students, guardians, teachers and staff, with CSV import |
+| Attendance | Student and staff attendance, monthly registers, absences excused by approved leave |
+| Timetable | Weekly timetable, clash prevention, cover lessons |
+| Leave | Requests, approvals and notes |
+| Exams | Exam schedules, marks, grades, remarks, PDF report cards |
+| Fees | Fee structures, invoices, waivers, payments, receipts, defaulter reports |
+| Payroll | Salary structures, monthly payroll, payslips |
+| Admissions | Application, review, interview, offer, conversion to student |
+| Library | Books, copies, loans, overdue tracking |
+| Transport | Routes, stops, student allocation, seat limits |
+| Hostel | Buildings, rooms, bed allocation, move-in and move-out |
+| Communication | Announcements, in-app notifications, optional email |
+| Reports | Role dashboards, charts, filters, CSV export |
+| Platform console | School approval, suspension, plans, users, settings, audit log |
+
+Online payment uses a **mock gateway** for now, in development and staging only. Cash, cheque and bank payments are recorded normally.
+
+## User roles
+
+| Role | Access |
+|---|---|
+| Super Admin | Platform console |
+| Plain User | An account with no school yet |
+| School Admin | Whole school |
+| Principal, Vice Principal | School operations |
+| Teacher | Assigned sections and subjects |
+| Accountant | Fees and payroll |
+| Student | Own records |
+| Parent | Linked children |
+| Staff | Own records and assigned duties |
+
+The full permission table is in the [architecture document](docs/ARCHITECTURE.md#6-permissions).
+
+## Technology
+
+| Part | Choice |
+|---|---|
+| Web | Next.js, TypeScript, Tailwind CSS, shadcn/ui |
+| API and worker | Go, Huma |
+| Database | PostgreSQL, pgx, sqlc, goose |
+| Background jobs | River |
+| Files and email | Cloudflare R2, Resend |
+| Tests | `go test`, Playwright |
+| Hosting | Docker, Caddy, managed PostgreSQL |
+
+## How it works
+
+```mermaid
+flowchart LR
+  U[Browser] --> C[Caddy]
+  C -->|/api| A[Go API]
+  C --> W[Next.js]
+  W --> A
+  A --> P[(PostgreSQL)]
+  J[Go worker] --> P
+  J --> E[Email and PDFs]
+```
+
+- The web app never connects to the database. All rules and permission checks are in the API.
+- The API and worker are one Go program started with different commands.
+- Website types are generated from the API, so the two stay in step.
+
+## Security
+
+- **School isolation:** PostgreSQL row-level security blocks access to other schools' data, even if application code has a bug.
+- **Permissions:** every API route must declare who can use it, or the API will not start.
+- **Login:** Argon2id password hashing, revocable sessions, lockout after repeated failures.
+- **Audit log:** database triggers record who changed what, with old and new values.
+- **Private data:** sensitive fields are encrypted, and files open only through short-lived links.
+- **Secrets:** kept in environment variables and never committed.
+
+## Project structure
+
+```
+api/            Go API, worker and database migrations
+web/            Next.js website and dashboards
+docs/           Architecture, design system and API description
+compose.yaml    PostgreSQL for development
+```
+
+## Running it locally
+
+You need Go 1.27, Node.js 24 or later, pnpm and Docker. No settings are needed for development.
+
+```sh
+docker compose up -d --wait     # PostgreSQL on port 5440
+cd api
+go run . migrate                # create the tables
+go run . seed                   # add two demo schools
+go run . serve                  # API on port 8080
+```
+
+In a second terminal, from the project folder:
+
+```sh
+cd web
+pnpm install
+pnpm dev                        # website on http://localhost:3000
+```
+
+Password reset emails need the worker. In a third terminal, run `go run . work` in `api`. In development it prints emails instead of sending them.
+
+### Demo accounts
+
+The password for all of them is `DemoPassword` in [seed.go](api/internal/app/seed.go).
+
+| Email | Who |
+|---|---|
+| `owner@demo.test` | Super Admin |
+| `admin@demo.test` | School Admin, Greenfield |
+| `teacher@demo.test` | Teacher, Greenfield |
+| `parent@demo.test` | Parent with children in both schools |
+| `admin2@demo.test` | School Admin, St. Mary's |
+
+There is also `principal`, `vice`, `accounts`, `student` and `staff`, all at `@demo.test`.
+
+The design system is at http://localhost:3000/design.
+
+## Tests
+
+| Command | Folder | Checks |
+|---|---|---|
+| `go test ./...` | `api` | Isolation, permissions, login and jobs, on a temporary database |
+| `pnpm e2e` | `web` | Main journeys in a real browser. Uses the seeded development database |
+| `pnpm lint` and `pnpm types` | `web` | Code style and types |
+
+GitHub runs all of these on every push to `main` and every pull request.
+
+## Adding a feature
+
+1. Add a migration in `api/internal/db/migrations`. A school table needs `school_id`, row-level security, a `tenant` policy, grants for `app_school` and the `audit` trigger. Copy `academic_years`.
+2. Write the SQL in the module's `queries.sql`, list that file in `sqlc.yaml`, then generate the Go code from `api`:
+   ```sh
+   docker run --rm -v "$PWD:/src" -w /src sqlc/sqlc:1.32.0 generate
+   ```
+3. Add its permissions to `api/internal/access/access.go`.
+4. Declare routes with `httpapi.Route`, and add the module to `app.New`.
+5. Update the website's types: `go run . openapi > ../docs/openapi.yaml` in `api`, then `pnpm api` in `web`.
+6. Build the screen from [the design system](docs/DESIGN.md).
+
+A test fails if a school table is missing its protection.
+
+## Production
+
+Settings are listed in [.env.example](.env.example). The API and worker refuse to start if one is missing. Create the first Super Admin with `api create-admin <email> <name>`, which prints a one-time link to set the password.
+
+Docker images and the server setup are not built yet. They come before the pilot.
+
+## Roadmap
+
+- [x] Architecture
+- [x] **Phase 0:** foundation, school isolation, login, permissions, audit log, design system
+- [ ] **Phase 1:** schools, people, classes, CSV import
+- [ ] **Phase 2:** attendance, leave, timetable, announcements
+- [ ] **Phase 3:** exams, report cards, promotion
+- [ ] **Phase 4:** fees, receipts, mock online payments
+- [ ] **Pilot:** first real school
+- [ ] **Phase 5:** admissions, payroll
+- [ ] **Phase 6:** library, transport, hostel
+- [ ] **Phase 7:** advanced reports, full marketing site, real payment gateway
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and [docs/DESIGN.md](docs/DESIGN.md) for the interface.
+
+## Licence
+
+Private and proprietary. All rights reserved.

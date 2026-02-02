@@ -1,0 +1,325 @@
+# School ERP: Architecture
+
+Status: February 2026. Phase 0 is built and tested. Later phases are plans.
+
+## 1. Decisions
+
+| Area | Choice | Why |
+|---|---|---|
+| Product | Multi-school SaaS, sold to schools | Isolation and money handling come before feature count |
+| Frontend | Next.js (App Router), TypeScript, Tailwind, shadcn/ui | Public website and dashboards in one app |
+| Backend | Go: standard `net/http` with Huma | Fast, low memory, ships as one small program. Huma validates input and produces the API description |
+| Database | PostgreSQL only, via pgx and sqlc; goose for migrations | Plain SQL checked at build time, transactions, row-level security |
+| Login | Our own: database sessions, Argon2id | Suspending a user or school takes effect on the next request |
+| Web/API types | TypeScript types generated from the API description | Web and API cannot drift apart unnoticed |
+| Jobs | River, separate worker process | Runs on Postgres, so no Redis |
+| Payments | Mock online gateway, plus real recording of cash, cheque and bank transfer | Schools can use fees before a gateway exists |
+| Files / email | Cloudflare R2 / Resend | |
+| PDF | Go library, chosen in Phase 3 | Must handle school logos and non-English names |
+| Tests | `go test` against real Postgres, Playwright for key journeys | |
+| Repo | One repository: `api/` (Go) and `web/` (pnpm) | |
+
+## 2. System overview
+
+```mermaid
+flowchart LR
+  B[Browser] --> C[Caddy: HTTPS, one domain]
+  M[Mobile app, later] --> C
+  C -->|"/api/*"| A[Go API]
+  C -->|everything else| W[Next.js]
+  W -->|server-side reads, forwards cookie| A
+  A --> P[(PostgreSQL)]
+  J[Worker] --> P
+  A --> R[R2 private files]
+  J --> R
+  J --> E[Resend email]
+```
+
+Rules:
+
+- Only the API and worker touch the database. Next.js never does.
+- Web and API share one domain, so there is no CORS and login cookies stay simple.
+- API, worker and migrations are one Go program and Docker image, started with different commands.
+- All API routes start with `/api/v1`, so a mobile app can depend on them later.
+
+## 3. Repository layout
+
+```
+api/
+  main.go                   commands: serve, work, migrate
+  internal/
+    httpapi/route.go        the one way to declare a route (section 6)
+    access/                 who is signed in, and the permission map
+    auth/                   login, passwords, resets
+    db/                     migrations, sqlc output, WithTenant()
+    <module>/               students, fees, exams, ...
+      routes.go             HTTP: input, permission, response
+      service.go            rules
+      queries.sql           SQL, compiled by sqlc
+      service_test.go
+web/src/
+  app/(marketing)/          public site, school application form
+  app/(auth)/               login, invite, password reset
+  app/(school)/             all school roles; menu built from permissions
+  app/(platform)/admin/     Super Admin console
+  components/ui/            the design system (docs/DESIGN.md)
+  lib/server.ts             reads, in server components
+  lib/api.ts                changes, from the browser
+  lib/api-types.ts          generated, never edited by hand
+docs/
+```
+
+There is no repository layer: services call the sqlc queries directly. A module calls another module's service and never writes to its tables.
+
+Frontend data: server components read from the API. Forms submit with `lib/api.ts`, then refresh the page data. Attendance and the gradebook are client-side grids.
+
+## 4. Keeping schools apart
+
+This is the most important part of the product. There are four layers:
+
+1. **Session:** the active school comes from the login session, never from the URL or request body. Membership and school status are checked on every request.
+2. **Transaction:** every school request runs inside `WithTenant()`, which sets the school for that transaction only.
+3. **Row-level security:** Postgres hides and refuses rows from other schools, even if a query forgets its filter.
+4. **Foreign keys:** links between school tables include `school_id`. Postgres foreign-key checks bypass row-level security, so without this a row could point into another school.
+
+```sql
+-- WithTenant() runs these first in every transaction
+select set_config('app.school_id',  $1, true),
+       set_config('app.user_id',    $2, true),
+       set_config('app.request_id', $3, true),
+       set_config('app.action',     $4, true);
+
+-- on every school-owned table
+alter table students enable row level security;
+create policy tenant on students to app_school
+  using      (school_id = nullif(current_setting('app.school_id', true), '')::uuid)
+  with check (school_id = nullif(current_setting('app.school_id', true), '')::uuid);
+create policy platform on students for select to app_platform using (true);
+
+-- links always carry the school
+alter table students add unique (school_id, id);
+alter table enrollments add foreign key (school_id, student_id)
+  references students (school_id, id);
+```
+
+With no school set, a query returns no rows.
+
+Database roles:
+
+| Role | Used by | Access |
+|---|---|---|
+| `app_owner` | Migrations and setup commands | Owns tables. Owners skip row-level security, so the API and worker never connect as this role |
+| `app` | API and worker login | Accounts and sessions only. It cannot read school data until a transaction switches to a role below |
+| `app_school` | School routes and jobs | One school at a time |
+| `app_platform` | Super Admin routes | Reads across schools |
+
+Forgetting to choose a school gives an error, not data. This needs PostgreSQL 16 or later.
+
+`memberships` also lets users read their own rows, so login can list their schools before one is selected.
+
+Every job payload includes `schoolId`, and the job runs through `WithTenant()`. File keys start with `schools/<school_id>/`; downloads use short-lived links issued after a permission check.
+
+**Required test:** list every table with a `school_id` column. Fail if one lacks row-level security, or if school A can read or write school B's rows.
+
+## 5. Login and accounts
+
+- One `user` account per person. `memberships` links it to schools and roles, so a parent can have children in two schools.
+- Students and staff can exist without a login; `user_id` is optional on their profiles.
+- Accounts are created by invitation. Self-registration only submits a school application.
+- Database sessions in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. State-changing requests also check `Origin`.
+- Session, invitation and reset tokens are random. Only their hashes are stored; invitations and resets expire and work once.
+- Changing a password ends all other sessions.
+- Login and reset give the same answer whether or not the account exists.
+- Accounts lock temporarily after repeated failures, with IP rate limits on login and reset.
+- Two-factor login for Super Admin, School Admin and Accountant before the first paying school.
+- We write this code ourselves, so it needs its own tests and a security review before the pilot.
+- A mobile app can use the same sessions as bearer tokens.
+
+## 6. Permissions
+
+A permission is `resource:action` with a scope:
+
+| Scope | Meaning |
+|---|---|
+| `own` | Own records, or linked children for parents |
+| `class` | Sections or subjects assigned to the teacher |
+| `school` | Whole school |
+
+The role map lives in the API. The web app receives the current user's permissions at login to build menus and hide buttons; **the API makes the actual decision**. The API refuses to start if a route has no permission. If someone has several roles, the widest scope wins:
+
+```go
+httpapi.Route(api, httpapi.Op{
+    Method:     "POST",
+    Path:       "/attendance",
+    Permission: "attendance:create", // public routes must say so explicitly
+}, attendance.Mark)
+```
+
+`Route` handles session, permission, validation, the school transaction and errors in one place. The scope passed to the handler tells the service which rows to allow.
+
+Starting role map (S = school, C = class, O = own, r = read, w = create/update, a = approve):
+
+| Area | School Admin | Principal | Vice Principal | Teacher | Accountant | Student | Parent | Staff |
+|---|---|---|---|---|---|---|---|---|
+| Settings, roles | S rw | S r | S r | | | | | |
+| Classes, subjects, years | S rw | S rw | S rw | C r | S r | O r | O r | |
+| Students, parents | S rw | S rw | S rw | C r | S r | O r | O r | |
+| Teachers, staff | S rw | S rw | S r | O r | S r | | | O r |
+| Student attendance | S rw | S rw | S rw | C rw | | O r | O r | |
+| Staff attendance | S rw | S rw | S rw | O r | S r | | | O r |
+| Exams, marks, remarks | S rw | S rw | S rw | C rw | | O r | O r | |
+| Timetable, cover | S rw | S rw | S rw | S r | | O r | O r | |
+| Leave | S rwa | S rwa | S rwa | O rw, C a | O rw | O rw | O rw | O rw |
+| Fees | S rwa | S r | | | S rw | O r | O r, pay | |
+| Payroll | S rwa | S r | O r | O r | S rw | | | O r |
+| Admissions | S rwa | S rwa | S rw | | S r | | | |
+| Library, transport, hostel | S rw | S rw | S rw | O r | S r | O r | O r | O r; S rw if assigned |
+| Announcements | S rw | S rw | S rw | O r | O r | O r | O r | O r |
+| Audit log | S r | S r | | | | | | |
+
+Super Admin and Plain User are platform-level and get no school access by default. "If assigned" is a flag on the membership, such as librarian. Nobody can approve their own leave, waiver or payroll.
+
+## 7. Database
+
+Every school table has `id` (uuid), `school_id`, `created_at` and `updated_at`. People and setup data also have `deleted_at`. Financial and audit records are never deleted.
+
+| Module | Tables |
+|---|---|
+| Platform | `schools`, `school_applications`, `platform_settings`, `feature_flags`, `email_templates`, `admin_transfers` |
+| Identity | `users`, `sessions`, `auth_tokens`, `auth_throttle`, `memberships`, `invitations` |
+| Academics | `academic_years`, `classes`, `sections`, `subjects`, `class_subjects`, `teaching_assignments` |
+| People | `students`, `guardians`, `student_guardians`, `employees` (teachers and staff), `enrollments` |
+| Attendance | `student_attendance`, `staff_attendance` |
+| Leave | `leave_requests` |
+| Timetable | `periods`, `timetable_slots`, `cover_lessons` |
+| Exams | `grade_scales`, `exams`, `exam_subjects`, `marks`, `remarks`, `report_cards` |
+| Fees | `fee_structures`, `fee_components`, `invoices`, `invoice_lines`, `waivers`, `payment_attempts`, `payments`, `refunds`, `payment_events` |
+| Payroll | `salary_structures`, `salary_components`, `payroll_runs`, `payslips`, `payslip_lines` |
+| Admissions | `admission_applications`, `admission_events` |
+| Library | `books`, `book_copies`, `loans` |
+| Transport | `routes`, `stops`, `route_assignments` |
+| Hostel | `hostels`, `rooms`, `room_allocations` |
+| Communication | `announcements`, `notifications` |
+| System | `counters`, `files`, `audit_logs`, `idempotency_keys` |
+
+Rules the database enforces:
+
+| Rule | How |
+|---|---|
+| One attendance mark per student per day | Unique `(school_id, student_id, date)` |
+| No teacher or section clash | Unique `(school_id, year_id, day, period_id, teacher_id)`; same for `section_id` |
+| A book copy is loaned once at a time | Unique on `copy_id` where `returned_at is null` |
+| One active bed or bus seat per student | Partial unique index on active rows |
+| Section, bus or room never overfilled | Lock the parent row, count, insert, all in one transaction |
+| Receipt, invoice and application numbers never repeat | Update the `counters` row in the same transaction |
+| Same gateway event never processed twice | Unique `(provider, event_id)` |
+
+Clash prevention assumes one set of non-overlapping periods per school. Schools with several bell schedules will need a time-range check.
+
+Approved leave is not copied into attendance. An absence shows as excused when approved leave covers that date, so the two cannot disagree.
+
+Report cards and payslips store a snapshot when published. Later mark or salary edits do not change them.
+
+## 8. Fees and mock payments
+
+- Money is stored as whole minor units (paise, cents). Each school has one currency.
+- Balance = invoice lines - waivers - payments + refunds. It is calculated, never edited.
+- Mistakes are corrected with a refund or void entry that needs a reason.
+
+```mermaid
+sequenceDiagram
+  Parent->>API: Pay invoice
+  API->>API: Create payment_attempt (server sets amount)
+  API-->>Parent: Mock checkout link
+  Parent->>Mock checkout: Success / Fail / Cancel
+  Mock checkout->>API: Signed webhook
+  API->>API: Check signature, amount and duplicate event
+  API->>API: Save payment + receipt number (one transaction)
+  API->>Worker: Create PDF, notify parent
+```
+
+The mock uses the same signed-webhook path as a real gateway. Replacing it means writing one provider with two functions: `CreateCheckout` and `ParseWebhook`.
+
+**Safety rule:** the API refuses to start in production with the mock gateway enabled. Until a gateway is added, the "Pay online" button is hidden there and accountants record cash, cheque or transfer payments.
+
+**To decide before going live:** fees should go straight to each school's own gateway account. Collecting them in our account first may bring extra financial regulation.
+
+## 9. Audit log
+
+A Postgres trigger on every important table saves the old row, new row, user, school, action, request ID and time. Developers cannot forget it because it isn't in application code.
+
+- The API's own database roles can read the log, but not change or delete entries.
+- Password hashes and encrypted fields appear only as "changed".
+- Logins, exports and permission failures are logged by the API, since no row changes.
+- Platform events are in the same table with no school, so schools never see them.
+
+## 10. Security and privacy
+
+- National ID, medical notes and bank details are encrypted (AES-256-GCM) by the API. The key is kept outside the database.
+- Files are private, with type and size checked on upload.
+- Rate limits, security headers and validation on every input.
+- Logs carry a request ID and never include personal data.
+- CSV exports neutralise cells beginning with `=`, `+`, `-` or `@`, and are audited.
+- The product holds children's data. Get legal advice on privacy law, consent and retention for each country before selling there.
+
+## 11. Background jobs
+
+| Job | Trigger |
+|---|---|
+| Emails and announcement fan-out | On event |
+| Receipt, report card and payslip PDFs | On publish or payment |
+| Monthly payroll draft | Accountant starts it; safe to run again |
+| Overdue books and fees | Daily |
+| CSV import | On upload |
+
+Jobs are queued in the same transaction as the change that caused them. Jobs may run twice, so each one must be safe to repeat.
+
+## 12. Hosting
+
+| Environment | Setup |
+|---|---|
+| Local | Postgres in Docker; API and worker with `go run`; web with `pnpm dev`; email printed to console |
+| Staging | Same as production, with fake data and mock payments |
+| Production | One VPS running Caddy, web, API and worker in Docker, plus **managed Postgres** with point-in-time recovery |
+
+- Managed Postgres is worth paying for: losing a school's records would end the business.
+- CI runs lint, tests and build for both parts, and fails if generated code is out of date. Migrations run before the new version starts and must work with the old version too.
+- Practise a restore before the first real school, then quarterly.
+- Add error tracking and uptime alerts before launch.
+
+One VPS is a single point of failure. Web, API and worker keep no local state, so a second server can be added later.
+
+## 13. Needed to sell it
+
+A product you sell needs these. The first three belong in the first release:
+
+1. **CSV import** of students, guardians and staff.
+2. **Year-end promotion** to the next class, including repeaters and leavers.
+3. **Plan and expiry date per school**, managed by Super Admin. You can invoice schools manually at first.
+4. Automated subscription billing, later.
+5. SMS or WhatsApp messages, later. Many parents may not read email.
+
+## 14. Build order
+
+| Phase | Contents | Done when |
+|---|---|---|
+| 0. Foundation | Repo, database roles, isolation, login, `Route`, audit trigger, CI | The section 4 isolation test passes |
+| 1. Schools and people | School approval, invitations, settings, years, classes, students, staff, parents, CSV import | A new school can be fully set up |
+| 2. Daily use | Attendance, leave, timetable, announcements | Teachers can use it every day |
+| 3. Exams | Exams, marks, remarks, report card PDFs, promotion | A term can be closed |
+| 4. Fees | Structures, invoices, manual and mock payments, receipts, defaulters | An accountant can reconcile a month |
+| **Pilot** | Simple website, monitoring, restore test, security review | **One real school uses it** |
+| 5. Office | Admissions, payroll | |
+| 6. Facilities | Library, transport, hostel | |
+| 7. Growth | Advanced reports, full marketing site, ownership transfer, real gateway | |
+
+Each phase includes its own dashboards, permissions and tests.
+
+## 15. Open decisions
+
+| Question | Needed by | Default |
+|---|---|---|
+| Product name | Phase 0 | `sms` as a placeholder |
+| First country (currency, tax, privacy law, gateway) | Phase 1 | None; needs an answer |
+| Attendance once a day or every period? | Phase 2 | Once a day |
+| Can students log in without an email address? | Phase 1 | Yes, with school code + admission number |

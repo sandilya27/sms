@@ -1,0 +1,4 @@
+* text=auto eol=lf
+api/internal/db/sqlc/** linguist-generated
+web/src/lib/api-types.ts linguist-generated
+docs/openapi.yaml linguist-generated

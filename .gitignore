@@ -1,0 +1,9 @@
+# Local settings and generated files
+.claude/
+.impeccable/
+.env
+/api/api
+/api/*.exe
+/web/test-results/
+/web/playwright-report/
+/web/AGENTS.md
