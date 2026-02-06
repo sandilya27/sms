@@ -1,0 +1,151 @@
+// Package access answers who is signed in and what they may do.
+package access
+
+import (
+	"context"
+	"crypto/sha256"
+	"errors"
+	"slices"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/sandilya27/sms/api/internal/db"
+	"github.com/sandilya27/sms/api/internal/db/sqlc"
+)
+
+// Scope is how much of a school a permission covers. Larger includes smaller.
+type Scope int
+
+const (
+	None   Scope = iota
+	Own          // own records, or linked children for parents
+	Class        // assigned sections and subjects
+	School       // the whole school
+)
+
+const (
+	SchoolAdmin   = "school_admin"
+	Principal     = "principal"
+	VicePrincipal = "vice_principal"
+	Teacher       = "teacher"
+	Accountant    = "accountant"
+	Student       = "student"
+	Parent        = "parent"
+	Staff         = "staff"
+)
+
+type grants map[string]Scope
+
+// Each module adds its permissions here. The plan is in docs/ARCHITECTURE.md, section 6.
+var schoolPermissions = map[string]grants{
+	"academic_years:read": {
+		SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: School,
+		Accountant: School, Student: School, Parent: School, Staff: School,
+	},
+	"academic_years:create": {SchoolAdmin: School, Principal: School, VicePrincipal: School},
+	"audit_logs:read":       {SchoolAdmin: School, Principal: School},
+}
+
+// Held by every Super Admin and nobody else.
+var platformPermissions = []string{"platform_schools:read"}
+
+func IsSchoolPermission(p string) bool   { _, ok := schoolPermissions[p]; return ok }
+func IsPlatformPermission(p string) bool { return slices.Contains(platformPermissions, p) }
+
+type Membership struct {
+	SchoolID uuid.UUID
+	Name     string
+	Colours  string
+	Roles    []string
+}
+
+type Person struct {
+	UserID     uuid.UUID
+	Name       string
+	Email      string
+	SuperAdmin bool
+	Schools    []Membership
+	Active     *Membership // the school being worked in
+}
+
+// Scope is the widest scope any of the person's roles gives in the active school.
+func (p *Person) Scope(permission string) Scope {
+	widest := None
+	if p.Active != nil {
+		for _, role := range p.Active.Roles {
+			widest = max(widest, schoolPermissions[permission][role])
+		}
+	}
+	return widest
+}
+
+// Permissions lists everything the person can do now, for building menus.
+func (p *Person) Permissions() []string {
+	out := []string{}
+	for name := range schoolPermissions {
+		if p.Scope(name) > None {
+			out = append(out, name)
+		}
+	}
+	if p.SuperAdmin {
+		out = append(out, platformPermissions...)
+	}
+	slices.Sort(out)
+	return out
+}
+
+var ErrSignedOut = errors.New("not signed in")
+
+func HashToken(token string) []byte {
+	h := sha256.Sum256([]byte(token))
+	return h[:]
+}
+
+// Load finds the person behind a session token and records them as the actor.
+// Suspended people and schools drop out here, on their next request.
+func Load(ctx context.Context, tx pgx.Tx, token string, a db.Actor) (*Person, error) {
+	if token == "" {
+		return nil, ErrSignedOut
+	}
+	q := sqlc.New(tx)
+	s, err := q.GetSession(ctx, HashToken(token))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrSignedOut
+	}
+	if err != nil {
+		return nil, err
+	}
+	a.UserID = s.UserID
+	if err := db.SetActor(ctx, tx, a); err != nil {
+		return nil, err
+	}
+	p := &Person{UserID: s.UserID, Name: s.Name, Email: s.Email, SuperAdmin: s.IsSuperAdmin}
+	if p.Schools, err = Schools(ctx, q, s.UserID); err != nil {
+		return nil, err
+	}
+	for i := range p.Schools {
+		if s.ActiveSchoolID != nil && p.Schools[i].SchoolID == *s.ActiveSchoolID {
+			p.Active = &p.Schools[i]
+		}
+	}
+	return p, nil
+}
+
+// Schools needs the user to be set as the actor first, or it finds nothing.
+func Schools(ctx context.Context, q *sqlc.Queries, user uuid.UUID) ([]Membership, error) {
+	rows, err := q.ListMemberships(ctx, user)
+	if err != nil {
+		return nil, err
+	}
+	var out []Membership
+	for _, r := range rows {
+		i := slices.IndexFunc(out, func(m Membership) bool { return m.SchoolID == r.SchoolID })
+		if i < 0 {
+			out = append(out, Membership{SchoolID: r.SchoolID, Name: r.Name, Colours: r.Colours})
+			i = len(out) - 1
+		}
+		out[i].Roles = append(out[i].Roles, r.Role)
+	}
+	return out, nil
+}
