@@ -1,0 +1,16 @@
+import { defineConfig } from "@playwright/test";
+
+// Needs a migrated, seeded database. Starts the API and website if they aren't running.
+export default defineConfig({
+  testDir: "e2e",
+  workers: 1,
+  use: {
+    baseURL: "http://localhost:3000",
+    channel: process.env.CI ? undefined : process.platform === "win32" ? "msedge" : "chrome",
+    trace: "retain-on-failure",
+  },
+  webServer: [
+    { command: "go -C ../api run . serve", url: "http://127.0.0.1:8080/api/health", reuseExistingServer: true, timeout: 120_000 },
+    { command: process.env.CI ? "pnpm start" : "pnpm dev", url: "http://localhost:3000/login", reuseExistingServer: true },
+  ],
+});

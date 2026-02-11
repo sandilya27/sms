@@ -1,0 +1,15 @@
+import * as React from "react"
+import { cn } from "cn"
+
+const control =
+  "h-9 w-full min-w-0 rounded-md border border-rule-strong bg-paper px-3 text-base text-ink transition-colors duration-150 placeholder:text-ink-soft hover:border-ink focus-visible:border-focus disabled:cursor-not-allowed disabled:bg-wash disabled:text-ink-soft aria-invalid:border-bad pointer-coarse:h-11 md:text-sm"
+
+function Input({ className, ...props }: React.ComponentProps<"input">) {
+  return <input data-slot="input" className={cn(control, className)} {...props} />
+}
+
+function Select({ className, ...props }: React.ComponentProps<"select">) {
+  return <select data-slot="select" className={cn(control, className)} {...props} />
+}
+
+export { Input, Select }

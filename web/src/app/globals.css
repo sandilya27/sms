@@ -1,0 +1,107 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* The design system. The reasons behind it are in docs/DESIGN.md. */
+
+:root {
+  color-scheme: light;
+
+  /* Neutrals: a faint green-grey, never pure grey */
+  --ink: #16201c;
+  --ink-soft: #54605b;
+  --rule-strong: #87928d;
+  --rule: #dce2df;
+  --wash: #f2f5f3;
+  --paper: #ffffff;
+
+  /* Status. Fixed for every school, and always shown with a letter or words. */
+  --good: #17693b;
+  --good-wash: #e2f2e8;
+  --bad: #ad1f1f;
+  --bad-wash: #fbe8e6;
+  --warn: #7f5200;
+  --warn-wash: #fdf0cf;
+  --note: #1a5694;
+  --note-wash: #e4eefa;
+
+  --focus: #1a5694;
+}
+
+/* School colours: [field, stripe]. White text passes 7:1 on every field, and
+   every stripe passes 3:1 against its field. Check both before adding one. */
+:root, [data-colours="slate"] { --school: #2a333b; --stripe: #ff8b7e; }
+[data-colours="bottle"] { --school: #0e4834; --stripe: #f5bb32; }
+[data-colours="maroon"] { --school: #6c1429; --stripe: #ebc766; }
+[data-colours="navy"]   { --school: #15284d; --stripe: #7fc4f2; }
+[data-colours="royal"]  { --school: #1e3da3; --stripe: #ffd84a; }
+[data-colours="plum"]   { --school: #511f5a; --stripe: #d5d9e0; }
+[data-colours="teal"]   { --school: #094c55; --stripe: #ffa26b; }
+[data-colours="rust"]   { --school: #7a3012; --stripe: #f6deb6; }
+
+@theme inline {
+  --font-sans: var(--font-anek);
+
+  /* Fixed sizes, a 1.2 step. Line heights suit Anek's tall ascenders. */
+  --text-xs: 0.8125rem;   --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;   --text-sm--line-height: 1.45;
+  --text-base: 1.0625rem; --text-base--line-height: 1.5;
+  --text-lg: 1.25rem;     --text-lg--line-height: 1.35;
+  --text-xl: 1.5rem;      --text-xl--line-height: 1.25;
+  --text-2xl: 2rem;       --text-2xl--line-height: 1.15;
+  --text-3xl: 2.75rem;    --text-3xl--line-height: 1.05;
+
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+  --radius-xl: 4px;
+
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-wash: var(--wash);
+  --color-paper: var(--paper);
+  --color-school: var(--school);
+  --color-stripe: var(--stripe);
+  --color-good: var(--good);   --color-good-wash: var(--good-wash);
+  --color-bad: var(--bad);     --color-bad-wash: var(--bad-wash);
+  --color-warn: var(--warn);   --color-warn-wash: var(--warn-wash);
+  --color-note: var(--note);   --color-note-wash: var(--note-wash);
+
+  /* shadcn's names, so components added later match without editing. */
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-card: var(--paper);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--paper);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--ink);
+  --color-primary-foreground: var(--paper);
+  --color-secondary: var(--wash);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--wash);
+  --color-muted-foreground: var(--ink-soft);
+  --color-accent: var(--wash);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--bad);
+  --color-border: var(--rule);
+  --color-input: var(--rule-strong);
+  --color-ring: var(--focus);
+}
+
+@layer base {
+  * { @apply border-rule; }
+  html { @apply font-sans bg-paper text-ink; scrollbar-color: var(--rule-strong) transparent; }
+  body { @apply text-sm; font-variant-numeric: tabular-nums; }
+  h1, h2, h3 { text-wrap: balance; }
+  ::selection { background: var(--school); color: #fff; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  /* On a school's field, blue would vanish. */
+  .on-school :focus-visible { outline-color: #fff; }
+  input, textarea { caret-color: var(--school); }
+  a { text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+}
