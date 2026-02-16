@@ -6,6 +6,7 @@ Status: February 2026. Phase 0 is built and tested. Later phases are plans.
 
 | Area | Choice | Why |
 |---|---|---|
+| Country | India: INR, `Asia/Kolkata`, +91 phones, PIN codes, April to March school year by default | First market. Razorpay is the planned gateway |
 | Product | Multi-school SaaS, sold to schools | Isolation and money handling come before feature count |
 | Frontend | Next.js (App Router), TypeScript, Tailwind, shadcn/ui | Public website and dashboards in one app |
 | Backend | Go: standard `net/http` with Huma | Fast, low memory, ships as one small program. Huma validates input and produces the API description |
@@ -222,7 +223,7 @@ Report cards and payslips store a snapshot when published. Later mark or salary 
 
 ## 8. Fees and mock payments
 
-- Money is stored as whole minor units (paise, cents). Each school has one currency.
+- Money is stored as whole paise. The currency is INR, shown with Indian grouping (₹1,25,000).
 - Balance = invoice lines - waivers - payments + refunds. It is calculated, never edited.
 - Mistakes are corrected with a refund or void entry that needs a reason.
 
@@ -260,7 +261,7 @@ A Postgres trigger on every important table saves the old row, new row, user, sc
 - Rate limits, security headers and validation on every input.
 - Logs carry a request ID and never include personal data.
 - CSV exports neutralise cells beginning with `=`, `+`, `-` or `@`, and are audited.
-- The product holds children's data. Get legal advice on privacy law, consent and retention for each country before selling there.
+- The product holds children's data. Get legal advice on privacy law, consent and retention in India, starting with the Digital Personal Data Protection Act, before the pilot.
 
 ## 11. Background jobs
 
@@ -291,7 +292,7 @@ One VPS is a single point of failure. Web, API and worker keep no local state, s
 
 ## 13. Needed to sell it
 
-A product you sell needs these. The first three belong in the first release:
+The first three belong in the first release:
 
 1. **CSV import** of students, guardians and staff.
 2. **Year-end promotion** to the next class, including repeaters and leavers.
@@ -320,6 +321,5 @@ Each phase includes its own dashboards, permissions and tests.
 | Question | Needed by | Default |
 |---|---|---|
 | Product name | Phase 0 | `sms` as a placeholder |
-| First country (currency, tax, privacy law, gateway) | Phase 1 | None; needs an answer |
 | Attendance once a day or every period? | Phase 2 | Once a day |
 | Can students log in without an email address? | Phase 1 | Yes, with school code + admission number |
