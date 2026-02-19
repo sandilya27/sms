@@ -45,10 +45,22 @@ var schoolPermissions = map[string]grants{
 	},
 	"academic_years:create": {SchoolAdmin: School, Principal: School, VicePrincipal: School},
 	"audit_logs:read":       {SchoolAdmin: School, Principal: School},
+
+	"school:read":   {SchoolAdmin: School, Principal: School, VicePrincipal: School},
+	"school:manage": {SchoolAdmin: School},
+	"roles:read":    {SchoolAdmin: School, Principal: School, VicePrincipal: School},
+	"roles:manage":  {SchoolAdmin: School},
+
+	"classes:read":     {SchoolAdmin: School, Principal: School, VicePrincipal: School, Accountant: School, Teacher: Class},
+	"classes:manage":   {SchoolAdmin: School, Principal: School, VicePrincipal: School},
+	"students:read":    {SchoolAdmin: School, Principal: School, VicePrincipal: School, Accountant: School, Teacher: Class, Student: Own, Parent: Own},
+	"students:manage":  {SchoolAdmin: School, Principal: School, VicePrincipal: School},
+	"employees:read":   {SchoolAdmin: School, Principal: School, VicePrincipal: School, Accountant: School, Teacher: Own, Staff: Own},
+	"employees:manage": {SchoolAdmin: School, Principal: School},
 }
 
 // Held by every Super Admin and nobody else.
-var platformPermissions = []string{"platform_schools:read"}
+var platformPermissions = []string{"platform_schools:read", "platform_schools:manage"}
 
 func IsSchoolPermission(p string) bool   { _, ok := schoolPermissions[p]; return ok }
 func IsPlatformPermission(p string) bool { return slices.Contains(platformPermissions, p) }

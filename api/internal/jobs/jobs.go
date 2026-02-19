@@ -3,6 +3,8 @@ package jobs
 
 import (
 	"context"
+	"errors"
+	"net/url"
 	"time"
 
 	"github.com/google/uuid"
@@ -11,8 +13,10 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 
+	"github.com/sandilya27/sms/api/internal/access"
 	"github.com/sandilya27/sms/api/internal/auth"
 	"github.com/sandilya27/sms/api/internal/config"
+	"github.com/sandilya27/sms/api/internal/db"
 	"github.com/sandilya27/sms/api/internal/db/sqlc"
 	"github.com/sandilya27/sms/api/internal/mail"
 )
@@ -47,6 +51,40 @@ func (w *passwordResetWorker) Work(ctx context.Context, job *river.Job[PasswordR
 			"\n\nIf you didn't ask for this, ignore this email. Your password has not changed.")
 }
 
+// Invitation carries no token either: the worker makes it, so a retry replaces the link.
+type Invitation struct {
+	SchoolID     uuid.UUID `json:"school_id"`
+	InvitationID uuid.UUID `json:"invitation_id"`
+}
+
+func (Invitation) Kind() string { return "invitation" }
+
+const invitationLength = 7 * 24 * time.Hour
+
+type invitationWorker struct {
+	river.WorkerDefaults[Invitation]
+	pool *pgxpool.Pool
+	cfg  config.Config
+}
+
+func (w *invitationWorker) Work(ctx context.Context, job *river.Job[Invitation]) error {
+	token, expires := auth.NewToken(), time.Now().Add(invitationLength)
+	var i sqlc.SetInvitationTokenRow
+	err := db.WithTenant(ctx, w.pool, job.Args.SchoolID, db.Actor{Action: "invitation.sent"}, func(tx pgx.Tx) (err error) {
+		i, err = sqlc.New(tx).SetInvitationToken(ctx, sqlc.SetInvitationTokenParams{ID: job.Args.InvitationID, TokenHash: access.HashToken(token), ExpiresAt: &expires})
+		return err
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil // withdrawn or accepted since
+	}
+	if err != nil {
+		return err
+	}
+	return mail.Send(ctx, w.cfg, i.Email, i.School+" has invited you",
+		"Hello,\n\n"+i.School+" has invited you to its school account. Use this link to join. It works once and expires in 7 days.\n\n"+
+			w.cfg.WebOrigin+"/invitation#"+url.QueryEscape(token)+"\n\nIf you don't know this school, ignore this email.")
+}
+
 // Cleanup removes expired sessions, tokens and login counters.
 type Cleanup struct{}
 
@@ -75,6 +113,7 @@ func NewQueue(pool *pgxpool.Pool) (*Client, error) {
 func NewWorker(pool *pgxpool.Pool, cfg config.Config) (*Client, error) {
 	workers := river.NewWorkers()
 	river.AddWorker(workers, &passwordResetWorker{pool: pool, cfg: cfg})
+	river.AddWorker(workers, &invitationWorker{pool: pool, cfg: cfg})
 	river.AddWorker(workers, &cleanupWorker{pool: pool})
 	return river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Workers: workers,

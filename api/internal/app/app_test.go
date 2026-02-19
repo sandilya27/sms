@@ -51,10 +51,10 @@ func TestMain(m *testing.M) {
 		check(db.Migrate(ctx, cfg.OwnerURL, cfg.DatabaseURL)) // running it again changes nothing
 		owner = must(pgxpool.New(ctx, cfg.OwnerURL))
 		defer owner.Close()
-		seed := must(owner.Acquire(ctx))
-		check(Seed(ctx, seed.Conn()))
-		check(Seed(ctx, seed.Conn()))
-		seed.Release()
+		seed := must(pgx.Connect(ctx, cfg.OwnerURL))
+		check(Seed(ctx, seed))
+		check(Seed(ctx, seed))
+		seed.Close(ctx)
 		check(owner.QueryRow(ctx, `select id from schools where code = 'greenfield'`).Scan(&green))
 		check(owner.QueryRow(ctx, `select id from schools where code = 'st-marys'`).Scan(&mary))
 
@@ -71,6 +71,7 @@ func TestMain(m *testing.M) {
 func must[T any](v T, err error) T { check(err); return v }
 func check(err error) {
 	if err != nil {
+		fmt.Fprintln(os.Stderr, "failed:", err) // open connections can hide a panic's message
 		panic(err)
 	}
 }
@@ -141,7 +142,7 @@ where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and a.
 		}
 	}
 	check(rows.Err())
-	if n < 3 {
+	if n < 13 {
 		t.Fatalf("found only %d school tables", n)
 	}
 

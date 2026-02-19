@@ -48,6 +48,66 @@ type AuthToken struct {
 	UsedAt    *time.Time
 }
 
+type Class struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	Name      string
+	Position  int32
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type Employee struct {
+	ID         uuid.UUID
+	SchoolID   uuid.UUID
+	UserID     *uuid.UUID
+	EmployeeNo string
+	Name       string
+	Kind       string
+	JobTitle   string
+	Phone      string
+	Email      string
+	JoinedOn   pgtype.Date
+	LeftOn     pgtype.Date
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type Enrollment struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	StudentID uuid.UUID
+	YearID    uuid.UUID
+	SectionID uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type Guardian struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	UserID    *uuid.UUID
+	Name      string
+	Phone     string
+	Email     string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type Invitation struct {
+	ID         uuid.UUID
+	SchoolID   uuid.UUID
+	Email      string
+	Role       string
+	EmployeeID *uuid.UUID
+	GuardianID *uuid.UUID
+	TokenHash  []byte
+	ExpiresAt  *time.Time
+	AcceptedAt *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type Membership struct {
 	ID        uuid.UUID
 	SchoolID  uuid.UUID
@@ -65,6 +125,38 @@ type School struct {
 	Status    string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	Phone     string
+	Email     string
+	Address   string
+	City      string
+	State     string
+	Pin       string
+}
+
+type SchoolApplication struct {
+	ID           uuid.UUID
+	SchoolName   string
+	City         string
+	State        string
+	ContactName  string
+	Email        string
+	Phone        string
+	Status       string
+	Reason       string
+	OpenedSchool *uuid.UUID
+	CreatedAt    time.Time
+	DecidedAt    *time.Time
+}
+
+type Section struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	YearID    uuid.UUID
+	ClassID   uuid.UUID
+	Name      string
+	Capacity  int32
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type Session struct {
@@ -75,6 +167,47 @@ type Session struct {
 	UserAgent      string
 	CreatedAt      time.Time
 	ExpiresAt      time.Time
+}
+
+type Student struct {
+	ID          uuid.UUID
+	SchoolID    uuid.UUID
+	UserID      *uuid.UUID
+	AdmissionNo string
+	Name        string
+	DateOfBirth pgtype.Date
+	Gender      string
+	Address     string
+	AdmittedOn  pgtype.Date
+	LeftOn      pgtype.Date
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type StudentGuardian struct {
+	SchoolID   uuid.UUID
+	StudentID  uuid.UUID
+	GuardianID uuid.UUID
+	Relation   string
+	CreatedAt  time.Time
+}
+
+type Subject struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	Name      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type TeachingAssignment struct {
+	ID         uuid.UUID
+	SchoolID   uuid.UUID
+	SectionID  uuid.UUID
+	EmployeeID uuid.UUID
+	SubjectID  *uuid.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }
 
 type User struct {

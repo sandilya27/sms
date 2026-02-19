@@ -14,7 +14,9 @@ import (
 	"github.com/sandilya27/sms/api/internal/config"
 	"github.com/sandilya27/sms/api/internal/httpapi"
 	"github.com/sandilya27/sms/api/internal/jobs"
+	"github.com/sandilya27/sms/api/internal/people"
 	"github.com/sandilya27/sms/api/internal/platform"
+	"github.com/sandilya27/sms/api/internal/school"
 )
 
 // New builds every route. pool and queue may be nil when only the API description is needed.
@@ -29,6 +31,8 @@ func New(cfg config.Config, pool *pgxpool.Pool, queue *jobs.Client) (httpapi.Rou
 	}})
 	academics.Routes(r)
 	audit.Routes(r)
-	platform.Routes(r)
+	platform.Routes(r, queue)
+	people.Routes(r)
+	school.Routes(r, queue)
 	return r, handler, nil
 }

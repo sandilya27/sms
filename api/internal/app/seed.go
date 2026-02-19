@@ -63,6 +63,73 @@ on conflict do nothing`, school, p.email, role); err != nil {
 				}
 			}
 		}
-		return nil
+		_, err = tx.Exec(ctx, demoPeople)
+		return err
 	})
 }
+
+// demoPeople fills schools that have no classes yet, so running it again changes nothing.
+const demoPeople = `
+create temp table fresh on commit drop as
+  select s.id as school_id, s.code, y.id as year_id from schools s join academic_years y on y.school_id = s.id and y.name = '2026–27'
+  where s.code in ('greenfield', 'st-marys') and not exists (select from classes c where c.school_id = s.id);
+
+update schools set phone = '+91 80 5550 0142', email = 'office@greenfield.test', address = '14 Lake Road', city = 'Bengaluru', state = 'Karnataka', pin = '560034'
+  where id in (select school_id from fresh where code = 'greenfield');
+update schools set phone = '+91 484 555 0117', email = 'office@st-marys.test', address = '2 Church Street', city = 'Kochi', state = 'Kerala', pin = '682001'
+  where id in (select school_id from fresh where code = 'st-marys');
+
+insert into classes (school_id, name, position) select school_id, n::text, n from fresh, generate_series(1, 5) n;
+insert into subjects (school_id, name) select school_id, unnest(array['English', 'Hindi', 'Mathematics', 'Science', 'Social Studies']) from fresh;
+insert into sections (school_id, year_id, class_id, name, capacity)
+  select f.school_id, f.year_id, c.id, x.name, 30 from fresh f join classes c on c.school_id = f.school_id, (values ('A'), ('B')) x (name);
+
+insert into employees (school_id, user_id, employee_no, name, kind, job_title, phone, email, joined_on)
+  select f.school_id, u.id, e.no, e.name, e.kind, e.title, '+9198450001' || right(e.no, 2), coalesce(u.email, ''), date '2022-06-01'
+  from fresh f join (values
+    ('greenfield', 'E001', 'Kavita Menon', 'staff', 'Administrator', 'admin@demo.test'),
+    ('greenfield', 'E002', 'Thomas Iyer', 'teacher', 'Principal', 'principal@demo.test'),
+    ('greenfield', 'E003', 'Farah Khan', 'teacher', 'Vice Principal', 'vice@demo.test'),
+    ('greenfield', 'E004', 'Daniel Roy', 'teacher', 'Class teacher', 'teacher@demo.test'),
+    ('greenfield', 'E005', 'Meera Joshi', 'staff', 'Accountant', 'accounts@demo.test'),
+    ('greenfield', 'E006', 'Joseph Paul', 'staff', 'Office assistant', 'staff@demo.test'),
+    ('greenfield', 'E007', 'Lakshmi Pillai', 'teacher', 'Mathematics teacher', null),
+    ('greenfield', 'E008', 'Imran Sheikh', 'teacher', 'Science teacher', null),
+    ('st-marys', 'E001', 'Grace D''Souza', 'staff', 'Administrator', 'admin2@demo.test'),
+    ('st-marys', 'E002', 'Anil Varghese', 'teacher', 'Class teacher', null)
+  ) e (code, no, name, kind, title, email) on e.code = f.code left join users u on u.email = e.email;
+
+insert into students (school_id, user_id, admission_no, name, date_of_birth, gender, address, admitted_on)
+  select school_id, (select id from users where email = 'student@demo.test'), 'G-1001', 'Aarav Nair', date '2015-08-14', 'male', '22 Park View, Bengaluru', date '2021-06-01' from fresh where code = 'greenfield'
+  union all
+  select school_id, null, 'M-2001', 'Diya Nair', '2017-11-03', 'female', '22 Park View, Bengaluru', '2023-06-01' from fresh where code = 'st-marys';
+insert into students (school_id, admission_no, name, date_of_birth, gender, admitted_on)
+  select school_id, upper(left(code, 1)) || '-' || (3000 + n),
+    (array['Ananya','Rohan','Priya','Kabir','Ishita','Arjun','Sana','Vihaan','Nisha','Dev','Tara'])[1 + n % 11] || ' ' ||
+    (array['Sharma','Reddy','Patel','Thomas','Bose','Khan','Gowda'])[1 + n % 7],
+    date '2016-01-10' + n * 9, case when n % 2 = 0 then 'female' else 'male' end, date '2022-06-01'
+  from fresh, generate_series(0, 59) n;
+insert into enrollments (school_id, student_id, year_id, section_id)
+  select f.school_id, s.id, f.year_id, x.id
+  from fresh f
+  join (select *, row_number() over (partition by school_id order by admission_no) - 1 as n from students) s on s.school_id = f.school_id
+  join classes c on c.school_id = f.school_id and c.position = case when s.name in ('Aarav Nair', 'Diya Nair') then 5 else 5 - s.n % 5 end
+  join sections x on x.class_id = c.id and x.name = case when s.n % 3 = 2 then 'B' else 'A' end;
+
+insert into guardians (school_id, user_id, name, phone, email)
+  select school_id, (select id from users where email = 'parent@demo.test'), 'Sunita Nair', '+919845012345', 'parent@demo.test' from fresh;
+insert into guardians (school_id, name, phone)
+  select s.school_id, 'Suresh ' || split_part(s.name, ' ', 2), '+9197' || lpad(right(s.admission_no, 4), 8, '4')
+  from students s join fresh using (school_id) where s.name not like '% Nair';
+insert into student_guardians (school_id, student_id, guardian_id, relation)
+  select s.school_id, s.id, g.id, case when g.name = 'Sunita Nair' then 'mother' else 'father' end
+  from students s join fresh using (school_id)
+  join guardians g on g.school_id = s.school_id and (g.name = 'Sunita Nair' and s.name like '% Nair' or g.phone = '+9197' || lpad(right(s.admission_no, 4), 8, '4'));
+
+insert into teaching_assignments (school_id, section_id, employee_id, subject_id)
+  select f.school_id, x.id, m.id, j.id
+  from fresh f join classes c on c.school_id = f.school_id and c.position = 5 join sections x on x.class_id = c.id and x.name = 'A'
+  join (values ('greenfield', 'E004', null), ('greenfield', 'E004', 'English'), ('greenfield', 'E007', 'Mathematics'), ('greenfield', 'E008', 'Science'), ('st-marys', 'E002', null)) t (code, no, subject) on t.code = f.code
+  join employees m on m.school_id = f.school_id and m.employee_no = t.no
+  left join subjects j on j.school_id = f.school_id and j.name = t.subject;
+`

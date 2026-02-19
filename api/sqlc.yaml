@@ -8,6 +8,8 @@ sql:
       - internal/academics/queries.sql
       - internal/audit/queries.sql
       - internal/platform/queries.sql
+      - internal/people/queries.sql
+      - internal/school/queries.sql
     gen:
       go:
         package: sqlc

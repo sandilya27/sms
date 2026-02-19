@@ -62,7 +62,7 @@ func verifyPassword(password, encoded string) (bool, error) {
 // Checked when the account does not exist, so that takes as long as a wrong password.
 var dummyHash = HashPassword("no such account")
 
-func newToken() string {
+func NewToken() string {
 	b := make([]byte, 32)
 	rand.Read(b)
 	return base64.RawURLEncoding.EncodeToString(b)

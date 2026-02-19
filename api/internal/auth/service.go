@@ -37,19 +37,19 @@ type Service struct {
 
 var errTooMany = huma.Error429TooManyRequests("Too many attempts. Wait 15 minutes, or reset your password.")
 
-func normalise(email string) string { return strings.ToLower(strings.TrimSpace(email)) }
+func Normalise(email string) string { return strings.ToLower(strings.TrimSpace(email)) }
 
-// allow counts the attempt before anything is checked, so parallel guesses can't slip past.
-func (s Service) allow(ctx context.Context, key string, limit int32) (bool, error) {
+// Allow counts the attempt before anything is checked, so parallel guesses can't slip past.
+func (s Service) Allow(ctx context.Context, key string, limit int32) (bool, error) {
 	n, err := sqlc.New(s.Pool).CountAttempt(ctx, sqlc.CountAttemptParams{Key: key, WindowSeconds: attemptWindow})
 	return n <= limit, err
 }
 
 func (s Service) login(ctx context.Context, req *httpapi.Request, email, password string) (token string, err error) {
-	email = normalise(email)
+	email = Normalise(email)
 	ipKey, emailKey := "login-ip:"+req.IP, "login:"+email
 	for key, limit := range map[string]int32{ipKey: maxPerIP, emailKey: maxPerEmail} {
-		ok, err := s.allow(ctx, key, limit)
+		ok, err := s.Allow(ctx, key, limit)
 		if err != nil {
 			return "", err
 		}
@@ -77,7 +77,7 @@ func (s Service) login(ctx context.Context, req *httpapi.Request, email, passwor
 		return "", huma.Error401Unauthorized("Email or password is incorrect.")
 	}
 
-	token = newToken()
+	token = NewToken()
 	err = pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		q := sqlc.New(tx)
 		if err := db.SetActor(ctx, tx, db.Actor{UserID: user.ID, RequestID: req.RequestID, Action: "login"}); err != nil {
@@ -115,9 +115,9 @@ func audit(ctx context.Context, q *sqlc.Queries, req *httpapi.Request, action st
 
 // requestReset never reveals whether the account exists.
 func (s Service) requestReset(ctx context.Context, req *httpapi.Request, email string) error {
-	email = normalise(email)
+	email = Normalise(email)
 	for key, limit := range map[string]int32{"reset-ip:" + req.IP: maxPerIP, "reset:" + email: 3} {
-		if ok, err := s.allow(ctx, key, limit); err != nil {
+		if ok, err := s.Allow(ctx, key, limit); err != nil {
 			return err
 		} else if !ok {
 			return huma.Error429TooManyRequests("Too many reset requests. Wait 15 minutes and try again.")
@@ -134,7 +134,7 @@ func (s Service) requestReset(ctx context.Context, req *httpapi.Request, email s
 }
 
 func (s Service) resetPassword(ctx context.Context, req *httpapi.Request, token, password string) error {
-	if ok, err := s.allow(ctx, "reset-use-ip:"+req.IP, maxPerIP); err != nil {
+	if ok, err := s.Allow(ctx, "reset-use-ip:"+req.IP, maxPerIP); err != nil {
 		return err
 	} else if !ok {
 		return errTooMany
@@ -167,7 +167,7 @@ func (s Service) resetPassword(ctx context.Context, req *httpapi.Request, token,
 
 // NewResetLink creates a single-use link. Only the token's hash is stored.
 func NewResetLink(ctx context.Context, q *sqlc.Queries, webOrigin string, user uuid.UUID) (string, error) {
-	token := newToken()
+	token := NewToken()
 	err := q.CreateResetToken(ctx, sqlc.CreateResetTokenParams{
 		TokenHash: access.HashToken(token), UserID: user, ExpiresAt: time.Now().Add(resetLength),
 	})

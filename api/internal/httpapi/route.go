@@ -127,8 +127,16 @@ func clean(meta Meta, err error) error {
 	if known := huma.StatusError(nil); errors.As(err, &known) {
 		return known
 	}
-	if pg := (*pgconn.PgError)(nil); errors.As(err, &pg) && pg.Code == "23505" {
-		return huma.Error409Conflict("That already exists.")
+	if errors.Is(err, pgx.ErrNoRows) {
+		return huma.Error404NotFound("Not found. It may have been removed, or you may not have access to it.")
+	}
+	if pg := (*pgconn.PgError)(nil); errors.As(err, &pg) {
+		switch pg.Code {
+		case "23505":
+			return huma.Error409Conflict("That already exists.")
+		case "23503":
+			return huma.Error409Conflict("This is still in use, or something it needs has been removed.")
+		}
 	}
 	if !errors.Is(err, context.Canceled) {
 		slog.Error("request failed", "request_id", meta.RequestID, "error", err)

@@ -118,17 +118,18 @@ func Migrate(ctx context.Context, ownerURL, appURL string) error {
 	if _, err := pool.Exec(ctx, alter); err != nil {
 		return errors.New("could not set the app role's password")
 	}
+	// River's insert touches `kind` when a job is already queued.
 	_, err = pool.Exec(ctx, `
 do $$
 declare t text;
 begin
   for t in select tablename from pg_tables where schemaname = 'public' and tablename like 'river\_%' and tablename <> 'river_migration' loop
     execute format('grant select, insert, update, delete on %I to app', t);
-    if t = 'river_job' then execute 'grant select, insert on river_job to app_school'; end if;
+    if t = 'river_job' then execute 'grant select, insert, update (kind) on river_job to app_school, app_platform'; end if;
   end loop;
 end $$;
 grant select on river_migration to app;
-grant usage on sequence river_job_id_seq to app, app_school;`)
+grant usage on sequence river_job_id_seq to app, app_school, app_platform;`)
 	if err != nil {
 		return fmt.Errorf("granting job tables: %w", err)
 	}

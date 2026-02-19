@@ -1,4 +1,4 @@
-// Package academics holds years, and later classes, sections and subjects.
+// Package academics holds years, classes, sections and subjects.
 package academics
 
 import (
@@ -19,6 +19,7 @@ type AcademicYear struct {
 }
 
 func Routes(r httpapi.Router) {
+	classRoutes(r)
 	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/academic-years", Permission: "academic_years:read", Summary: "List academic years"},
 		func(ctx context.Context, req *httpapi.Request, _ *struct{}) (*struct {
 			Body []AcademicYear `nullable:"false"`

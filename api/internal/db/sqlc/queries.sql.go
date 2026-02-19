@@ -13,6 +13,31 @@ import (
 	"github.com/google/uuid"
 )
 
+const apply = `-- name: Apply :exec
+insert into school_applications (school_name, city, state, contact_name, email, phone) values ($1, $2, $3, $4, $5, $6)
+`
+
+type ApplyParams struct {
+	SchoolName  string
+	City        string
+	State       string
+	ContactName string
+	Email       string
+	Phone       string
+}
+
+func (q *Queries) Apply(ctx context.Context, arg ApplyParams) error {
+	_, err := q.db.Exec(ctx, apply,
+		arg.SchoolName,
+		arg.City,
+		arg.State,
+		arg.ContactName,
+		arg.Email,
+		arg.Phone,
+	)
+	return err
+}
+
 const auditEvent = `-- name: AuditEvent :exec
 select audit_event($1::text, $2::uuid, $3::uuid, $4::text, $5::jsonb)
 `
@@ -45,6 +70,17 @@ func (q *Queries) ClearAttempts(ctx context.Context, key string) error {
 	return err
 }
 
+const countAdmins = `-- name: CountAdmins :one
+select count(*) from memberships where role = 'school_admin'
+`
+
+func (q *Queries) CountAdmins(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countAdmins)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countAttempt = `-- name: CountAttempt :one
 insert into auth_throttle (key, attempts, window_ends)
 values ($1, 1, now() + $2::int * interval '1 second')
@@ -64,6 +100,18 @@ func (q *Queries) CountAttempt(ctx context.Context, arg CountAttemptParams) (int
 	var attempts int32
 	err := row.Scan(&attempts)
 	return attempts, err
+}
+
+const countSeats = `-- name: CountSeats :one
+select count(*) from enrollments e join students s on s.id = e.student_id
+where e.section_id = $1 and s.left_on is null
+`
+
+func (q *Queries) CountSeats(ctx context.Context, sectionID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countSeats, sectionID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const createAcademicYear = `-- name: CreateAcademicYear :one
@@ -91,6 +139,59 @@ func (q *Queries) CreateAcademicYear(ctx context.Context, arg CreateAcademicYear
 	return id, err
 }
 
+const createClass = `-- name: CreateClass :one
+insert into classes (school_id, name, position)
+values ($1, $2, (select coalesce(max(position), 0) + 1 from classes))
+returning id
+`
+
+type CreateClassParams struct {
+	SchoolID uuid.UUID
+	Name     string
+}
+
+func (q *Queries) CreateClass(ctx context.Context, arg CreateClassParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createClass, arg.SchoolID, arg.Name)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createEmployee = `-- name: CreateEmployee :one
+insert into employees (school_id, employee_no, name, kind, job_title, phone, email, joined_on, left_on)
+values ($1, $2, $3, $4, $5, $6, $7, $8::text::date, nullif($9::text, '')::date)
+returning id
+`
+
+type CreateEmployeeParams struct {
+	SchoolID   uuid.UUID
+	EmployeeNo string
+	Name       string
+	Kind       string
+	JobTitle   string
+	Phone      string
+	Email      string
+	JoinedOn   string
+	LeftOn     string
+}
+
+func (q *Queries) CreateEmployee(ctx context.Context, arg CreateEmployeeParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createEmployee,
+		arg.SchoolID,
+		arg.EmployeeNo,
+		arg.Name,
+		arg.Kind,
+		arg.JobTitle,
+		arg.Phone,
+		arg.Email,
+		arg.JoinedOn,
+		arg.LeftOn,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createResetToken = `-- name: CreateResetToken :exec
 insert into auth_tokens (token_hash, user_id, expires_at) values ($1, $2, $3)
 `
@@ -104,6 +205,58 @@ type CreateResetTokenParams struct {
 func (q *Queries) CreateResetToken(ctx context.Context, arg CreateResetTokenParams) error {
 	_, err := q.db.Exec(ctx, createResetToken, arg.TokenHash, arg.UserID, arg.ExpiresAt)
 	return err
+}
+
+const createSchool = `-- name: CreateSchool :one
+insert into schools (name, code, email, phone, city, state) values ($1, $2, $3, $4, $5, $6) returning id
+`
+
+type CreateSchoolParams struct {
+	Name  string
+	Code  string
+	Email string
+	Phone string
+	City  string
+	State string
+}
+
+func (q *Queries) CreateSchool(ctx context.Context, arg CreateSchoolParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createSchool,
+		arg.Name,
+		arg.Code,
+		arg.Email,
+		arg.Phone,
+		arg.City,
+		arg.State,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createSection = `-- name: CreateSection :one
+insert into sections (school_id, year_id, class_id, name, capacity) values ($1, $2, $3, $4, $5) returning id
+`
+
+type CreateSectionParams struct {
+	SchoolID uuid.UUID
+	YearID   uuid.UUID
+	ClassID  uuid.UUID
+	Name     string
+	Capacity int32
+}
+
+func (q *Queries) CreateSection(ctx context.Context, arg CreateSectionParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createSection,
+		arg.SchoolID,
+		arg.YearID,
+		arg.ClassID,
+		arg.Name,
+		arg.Capacity,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const createSession = `-- name: CreateSession :exec
@@ -130,6 +283,105 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) er
 		arg.ExpiresAt,
 	)
 	return err
+}
+
+const createStudent = `-- name: CreateStudent :one
+insert into students (school_id, admission_no, name, date_of_birth, gender, address, admitted_on, left_on)
+values ($1, $2, $3, $6::text::date, $4, $5, $7::text::date, nullif($8::text, '')::date)
+returning id
+`
+
+type CreateStudentParams struct {
+	SchoolID    uuid.UUID
+	AdmissionNo string
+	Name        string
+	Gender      string
+	Address     string
+	DateOfBirth string
+	AdmittedOn  string
+	LeftOn      string
+}
+
+func (q *Queries) CreateStudent(ctx context.Context, arg CreateStudentParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createStudent,
+		arg.SchoolID,
+		arg.AdmissionNo,
+		arg.Name,
+		arg.Gender,
+		arg.Address,
+		arg.DateOfBirth,
+		arg.AdmittedOn,
+		arg.LeftOn,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createSubject = `-- name: CreateSubject :one
+insert into subjects (school_id, name) values ($1, $2) returning id
+`
+
+type CreateSubjectParams struct {
+	SchoolID uuid.UUID
+	Name     string
+}
+
+func (q *Queries) CreateSubject(ctx context.Context, arg CreateSubjectParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createSubject, arg.SchoolID, arg.Name)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const decideApplication = `-- name: DecideApplication :exec
+update school_applications set status = $2, reason = $3, opened_school = $4, decided_at = now() where id = $1
+`
+
+type DecideApplicationParams struct {
+	ID           uuid.UUID
+	Status       string
+	Reason       string
+	OpenedSchool *uuid.UUID
+}
+
+func (q *Queries) DecideApplication(ctx context.Context, arg DecideApplicationParams) error {
+	_, err := q.db.Exec(ctx, decideApplication,
+		arg.ID,
+		arg.Status,
+		arg.Reason,
+		arg.OpenedSchool,
+	)
+	return err
+}
+
+const deleteAssignment = `-- name: DeleteAssignment :execrows
+delete from teaching_assignments where id = $1 and section_id = $2
+`
+
+type DeleteAssignmentParams struct {
+	ID        uuid.UUID
+	SectionID uuid.UUID
+}
+
+func (q *Queries) DeleteAssignment(ctx context.Context, arg DeleteAssignmentParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteAssignment, arg.ID, arg.SectionID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteClass = `-- name: DeleteClass :execrows
+delete from classes where id = $1
+`
+
+func (q *Queries) DeleteClass(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteClass, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteExpiredSessions = `-- name: DeleteExpiredSessions :execrows
@@ -168,6 +420,41 @@ func (q *Queries) DeleteExpiredTokens(ctx context.Context) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const deleteInvitation = `-- name: DeleteInvitation :execrows
+delete from invitations where id = $1 and accepted_at is null
+`
+
+func (q *Queries) DeleteInvitation(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteInvitation, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteMembership = `-- name: DeleteMembership :one
+delete from memberships where id = $1 returning role
+`
+
+func (q *Queries) DeleteMembership(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, deleteMembership, id)
+	var role string
+	err := row.Scan(&role)
+	return role, err
+}
+
+const deleteSection = `-- name: DeleteSection :execrows
+delete from sections where id = $1
+`
+
+func (q *Queries) DeleteSection(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteSection, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteSession = `-- name: DeleteSession :exec
 delete from sessions where token_hash = $1
 `
@@ -177,12 +464,46 @@ func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) error {
 	return err
 }
 
+const deleteSubject = `-- name: DeleteSubject :execrows
+delete from subjects where id = $1
+`
+
+func (q *Queries) DeleteSubject(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteSubject, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteUserSessions = `-- name: DeleteUserSessions :exec
 delete from sessions where user_id = $1
 `
 
 func (q *Queries) DeleteUserSessions(ctx context.Context, userID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteUserSessions, userID)
+	return err
+}
+
+const enroll = `-- name: Enroll :exec
+insert into enrollments (school_id, student_id, year_id, section_id) values ($1, $2, $3, $4)
+on conflict (school_id, student_id, year_id) do update set section_id = excluded.section_id, updated_at = now()
+`
+
+type EnrollParams struct {
+	SchoolID  uuid.UUID
+	StudentID uuid.UUID
+	YearID    uuid.UUID
+	SectionID uuid.UUID
+}
+
+func (q *Queries) Enroll(ctx context.Context, arg EnrollParams) error {
+	_, err := q.db.Exec(ctx, enroll,
+		arg.SchoolID,
+		arg.StudentID,
+		arg.YearID,
+		arg.SectionID,
+	)
 	return err
 }
 
@@ -202,6 +523,85 @@ update auth_throttle set attempts = greatest(attempts - 1, 0) where key = $1
 func (q *Queries) ForgiveAttempt(ctx context.Context, key string) error {
 	_, err := q.db.Exec(ctx, forgiveAttempt, key)
 	return err
+}
+
+const getEmployee = `-- name: GetEmployee :one
+select m.id, m.user_id, m.employee_no, m.name, m.kind, m.job_title, m.phone, m.email, to_char(m.joined_on, 'YYYY-MM-DD')::text as joined_on,
+  coalesce(to_char(m.left_on, 'YYYY-MM-DD'), '')::text as left_on,
+  exists (select from invitations i where i.employee_id = m.id and i.accepted_at is null) as invited
+from employees m
+where m.id = $1 and ($2::int >= 3 or m.user_id = current_app_user())
+`
+
+type GetEmployeeParams struct {
+	ID    uuid.UUID
+	Scope int32
+}
+
+type GetEmployeeRow struct {
+	ID         uuid.UUID
+	UserID     *uuid.UUID
+	EmployeeNo string
+	Name       string
+	Kind       string
+	JobTitle   string
+	Phone      string
+	Email      string
+	JoinedOn   string
+	LeftOn     string
+	Invited    bool
+}
+
+func (q *Queries) GetEmployee(ctx context.Context, arg GetEmployeeParams) (GetEmployeeRow, error) {
+	row := q.db.QueryRow(ctx, getEmployee, arg.ID, arg.Scope)
+	var i GetEmployeeRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.EmployeeNo,
+		&i.Name,
+		&i.Kind,
+		&i.JobTitle,
+		&i.Phone,
+		&i.Email,
+		&i.JoinedOn,
+		&i.LeftOn,
+		&i.Invited,
+	)
+	return i, err
+}
+
+const getSchool = `-- name: GetSchool :one
+select name, code, colours, phone, email, address, city, state, pin from schools where id = $1
+`
+
+type GetSchoolRow struct {
+	Name    string
+	Code    string
+	Colours string
+	Phone   string
+	Email   string
+	Address string
+	City    string
+	State   string
+	Pin     string
+}
+
+func (q *Queries) GetSchool(ctx context.Context, id uuid.UUID) (GetSchoolRow, error) {
+	row := q.db.QueryRow(ctx, getSchool, id)
+	var i GetSchoolRow
+	err := row.Scan(
+		&i.Name,
+		&i.Code,
+		&i.Colours,
+		&i.Phone,
+		&i.Email,
+		&i.Address,
+		&i.City,
+		&i.State,
+		&i.Pin,
+	)
+	return i, err
 }
 
 const getSession = `-- name: GetSession :one
@@ -228,6 +628,45 @@ func (q *Queries) GetSession(ctx context.Context, tokenHash []byte) (GetSessionR
 		&i.Email,
 		&i.IsSuperAdmin,
 		&i.ActiveSchoolID,
+	)
+	return i, err
+}
+
+const getStudent = `-- name: GetStudent :one
+select id, admission_no, name, to_char(date_of_birth, 'YYYY-MM-DD')::text as date_of_birth, gender, address,
+  to_char(admitted_on, 'YYYY-MM-DD')::text as admitted_on, coalesce(to_char(left_on, 'YYYY-MM-DD'), '')::text as left_on
+from students
+where id = $1 and can_see_student(id, $2::int)
+`
+
+type GetStudentParams struct {
+	ID    uuid.UUID
+	Scope int32
+}
+
+type GetStudentRow struct {
+	ID          uuid.UUID
+	AdmissionNo string
+	Name        string
+	DateOfBirth string
+	Gender      string
+	Address     string
+	AdmittedOn  string
+	LeftOn      string
+}
+
+func (q *Queries) GetStudent(ctx context.Context, arg GetStudentParams) (GetStudentRow, error) {
+	row := q.db.QueryRow(ctx, getStudent, arg.ID, arg.Scope)
+	var i GetStudentRow
+	err := row.Scan(
+		&i.ID,
+		&i.AdmissionNo,
+		&i.Name,
+		&i.DateOfBirth,
+		&i.Gender,
+		&i.Address,
+		&i.AdmittedOn,
+		&i.LeftOn,
 	)
 	return i, err
 }
@@ -280,6 +719,92 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 	return i, err
 }
 
+const inviteEmployee = `-- name: InviteEmployee :one
+insert into invitations (school_id, email, role, employee_id)
+select school_id, email, $1, id from employees where employees.id = $2 and email <> '' and left_on is null
+on conflict (school_id, email, role) where accepted_at is null
+  do update set employee_id = excluded.employee_id, token_hash = null, expires_at = null, updated_at = now()
+returning id
+`
+
+type InviteEmployeeParams struct {
+	Role       string
+	EmployeeID uuid.UUID
+}
+
+func (q *Queries) InviteEmployee(ctx context.Context, arg InviteEmployeeParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, inviteEmployee, arg.Role, arg.EmployeeID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const inviteFirstAdmin = `-- name: InviteFirstAdmin :one
+insert into invitations (school_id, email, role) values ($1, $2, 'school_admin')
+on conflict (school_id, email, role) where accepted_at is null do update set token_hash = null, expires_at = null, updated_at = now()
+returning id
+`
+
+type InviteFirstAdminParams struct {
+	SchoolID uuid.UUID
+	Email    string
+}
+
+func (q *Queries) InviteFirstAdmin(ctx context.Context, arg InviteFirstAdminParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, inviteFirstAdmin, arg.SchoolID, arg.Email)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const inviteGuardian = `-- name: InviteGuardian :one
+insert into invitations (school_id, email, role, guardian_id)
+select school_id, email, 'parent', id from guardians where guardians.id = $1 and email <> ''
+on conflict (school_id, email, role) where accepted_at is null
+  do update set guardian_id = excluded.guardian_id, token_hash = null, expires_at = null, updated_at = now()
+returning id
+`
+
+func (q *Queries) InviteGuardian(ctx context.Context, guardianID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, inviteGuardian, guardianID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const isAdmin = `-- name: IsAdmin :one
+select exists (select from memberships where user_id = $1 and role = 'school_admin')
+`
+
+func (q *Queries) IsAdmin(ctx context.Context, userID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, isAdmin, userID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const linkGuardian = `-- name: LinkGuardian :exec
+insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, $4)
+on conflict (school_id, student_id, guardian_id) do update set relation = excluded.relation
+`
+
+type LinkGuardianParams struct {
+	SchoolID   uuid.UUID
+	StudentID  uuid.UUID
+	GuardianID uuid.UUID
+	Relation   string
+}
+
+func (q *Queries) LinkGuardian(ctx context.Context, arg LinkGuardianParams) error {
+	_, err := q.db.Exec(ctx, linkGuardian,
+		arg.SchoolID,
+		arg.StudentID,
+		arg.GuardianID,
+		arg.Relation,
+	)
+	return err
+}
+
 const listAcademicYears = `-- name: ListAcademicYears :many
 select id, name, to_char(starts_on, 'YYYY-MM-DD')::text as starts_on, to_char(ends_on, 'YYYY-MM-DD')::text as ends_on
 from academic_years
@@ -307,6 +832,98 @@ func (q *Queries) ListAcademicYears(ctx context.Context) ([]ListAcademicYearsRow
 			&i.Name,
 			&i.StartsOn,
 			&i.EndsOn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listApplications = `-- name: ListApplications :many
+select id, school_name, city, state, contact_name, email, phone, status, reason, created_at
+from school_applications
+order by status = 'pending' desc, created_at desc
+limit 200
+`
+
+type ListApplicationsRow struct {
+	ID          uuid.UUID
+	SchoolName  string
+	City        string
+	State       string
+	ContactName string
+	Email       string
+	Phone       string
+	Status      string
+	Reason      string
+	CreatedAt   time.Time
+}
+
+func (q *Queries) ListApplications(ctx context.Context) ([]ListApplicationsRow, error) {
+	rows, err := q.db.Query(ctx, listApplications)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListApplicationsRow
+	for rows.Next() {
+		var i ListApplicationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SchoolName,
+			&i.City,
+			&i.State,
+			&i.ContactName,
+			&i.Email,
+			&i.Phone,
+			&i.Status,
+			&i.Reason,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAssignments = `-- name: ListAssignments :many
+select t.id, coalesce(s.name, '')::text as subject, m.id as employee_id, m.name as teacher
+from teaching_assignments t
+join employees m on m.id = t.employee_id
+left join subjects s on s.id = t.subject_id
+where t.section_id = $1
+order by t.subject_id is not null, s.name
+`
+
+type ListAssignmentsRow struct {
+	ID         uuid.UUID
+	Subject    string
+	EmployeeID uuid.UUID
+	Teacher    string
+}
+
+func (q *Queries) ListAssignments(ctx context.Context, sectionID uuid.UUID) ([]ListAssignmentsRow, error) {
+	rows, err := q.db.Query(ctx, listAssignments, sectionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAssignmentsRow
+	for rows.Next() {
+		var i ListAssignmentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Subject,
+			&i.EmployeeID,
+			&i.Teacher,
 		); err != nil {
 			return nil, err
 		}
@@ -367,6 +984,264 @@ func (q *Queries) ListAuditLogs(ctx context.Context, before int64) ([]ListAuditL
 	return items, nil
 }
 
+const listClasses = `-- name: ListClasses :many
+select id, name from classes order by position, name
+`
+
+type ListClassesRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+func (q *Queries) ListClasses(ctx context.Context) ([]ListClassesRow, error) {
+	rows, err := q.db.Query(ctx, listClasses)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListClassesRow
+	for rows.Next() {
+		var i ListClassesRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listEmployees = `-- name: ListEmployees :many
+select id, employee_no, name, kind, job_title, count(*) over () as total
+from employees
+where ($1::int >= 3 or user_id = current_app_user())
+  and ($2::text = '' or name ilike '%' || $2 || '%' or employee_no ilike $2 || '%')
+  and ($3::text = '' or kind = $3)
+  and (left_on is not null) = $4::boolean
+order by name, id
+limit 50 offset $5::int
+`
+
+type ListEmployeesParams struct {
+	Scope   int32
+	Search  string
+	Kind    string
+	HasLeft bool
+	Skip    int32
+}
+
+type ListEmployeesRow struct {
+	ID         uuid.UUID
+	EmployeeNo string
+	Name       string
+	Kind       string
+	JobTitle   string
+	Total      int64
+}
+
+func (q *Queries) ListEmployees(ctx context.Context, arg ListEmployeesParams) ([]ListEmployeesRow, error) {
+	rows, err := q.db.Query(ctx, listEmployees,
+		arg.Scope,
+		arg.Search,
+		arg.Kind,
+		arg.HasLeft,
+		arg.Skip,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListEmployeesRow
+	for rows.Next() {
+		var i ListEmployeesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.EmployeeNo,
+			&i.Name,
+			&i.Kind,
+			&i.JobTitle,
+			&i.Total,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listEnrollments = `-- name: ListEnrollments :many
+select e.section_id, y.name as year, (c.name || ' ' || x.name)::text as section, (y.ends_on >= current_date)::boolean as is_open
+from enrollments e
+join academic_years y on y.id = e.year_id
+join sections x on x.id = e.section_id
+join classes c on c.id = x.class_id
+where e.student_id = $1
+order by y.starts_on desc
+`
+
+type ListEnrollmentsRow struct {
+	SectionID uuid.UUID
+	Year      string
+	Section   string
+	IsOpen    bool
+}
+
+func (q *Queries) ListEnrollments(ctx context.Context, studentID uuid.UUID) ([]ListEnrollmentsRow, error) {
+	rows, err := q.db.Query(ctx, listEnrollments, studentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListEnrollmentsRow
+	for rows.Next() {
+		var i ListEnrollmentsRow
+		if err := rows.Scan(
+			&i.SectionID,
+			&i.Year,
+			&i.Section,
+			&i.IsOpen,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGuardians = `-- name: ListGuardians :many
+select g.id, g.name, g.phone, g.email, l.relation, (g.user_id is not null)::boolean as can_sign_in,
+  exists (select from invitations i where i.guardian_id = g.id and i.accepted_at is null) as invited
+from student_guardians l
+join guardians g on g.id = l.guardian_id
+where l.student_id = $1
+order by g.name
+`
+
+type ListGuardiansRow struct {
+	ID        uuid.UUID
+	Name      string
+	Phone     string
+	Email     string
+	Relation  string
+	CanSignIn bool
+	Invited   bool
+}
+
+func (q *Queries) ListGuardians(ctx context.Context, studentID uuid.UUID) ([]ListGuardiansRow, error) {
+	rows, err := q.db.Query(ctx, listGuardians, studentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListGuardiansRow
+	for rows.Next() {
+		var i ListGuardiansRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Phone,
+			&i.Email,
+			&i.Relation,
+			&i.CanSignIn,
+			&i.Invited,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listInvitations = `-- name: ListInvitations :many
+select id, email, role, created_at, coalesce(expires_at < now(), false)::boolean as expired
+from invitations where accepted_at is null order by created_at desc
+`
+
+type ListInvitationsRow struct {
+	ID        uuid.UUID
+	Email     string
+	Role      string
+	CreatedAt time.Time
+	Expired   bool
+}
+
+func (q *Queries) ListInvitations(ctx context.Context) ([]ListInvitationsRow, error) {
+	rows, err := q.db.Query(ctx, listInvitations)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListInvitationsRow
+	for rows.Next() {
+		var i ListInvitationsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.Role,
+			&i.CreatedAt,
+			&i.Expired,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMembers = `-- name: ListMembers :many
+select m.id, u.name, u.email, m.role, m.user_id = current_app_user() as is_me
+from memberships m join users u on u.id = m.user_id
+order by u.name, m.role
+`
+
+type ListMembersRow struct {
+	ID    uuid.UUID
+	Name  string
+	Email string
+	Role  string
+	IsMe  bool
+}
+
+func (q *Queries) ListMembers(ctx context.Context) ([]ListMembersRow, error) {
+	rows, err := q.db.Query(ctx, listMembers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMembersRow
+	for rows.Next() {
+		var i ListMembersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Email,
+			&i.Role,
+			&i.IsMe,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMemberships = `-- name: ListMemberships :many
 select s.id as school_id, s.name, s.colours, m.role
 from memberships m
@@ -408,7 +1283,7 @@ func (q *Queries) ListMemberships(ctx context.Context, userID uuid.UUID) ([]List
 }
 
 const listSchools = `-- name: ListSchools :many
-select s.id, s.name, s.code, s.colours, s.status, count(distinct m.user_id) as people
+select s.id, s.name, s.code, s.colours, s.status, s.city, count(distinct m.user_id) as people
 from schools s
 left join memberships m on m.school_id = s.id
 group by s.id
@@ -421,6 +1296,7 @@ type ListSchoolsRow struct {
 	Code    string
 	Colours string
 	Status  string
+	City    string
 	People  int64
 }
 
@@ -439,6 +1315,7 @@ func (q *Queries) ListSchools(ctx context.Context) ([]ListSchoolsRow, error) {
 			&i.Code,
 			&i.Colours,
 			&i.Status,
+			&i.City,
 			&i.People,
 		); err != nil {
 			return nil, err
@@ -449,6 +1326,272 @@ func (q *Queries) ListSchools(ctx context.Context) ([]ListSchoolsRow, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const listSections = `-- name: ListSections :many
+select s.id, s.year_id, s.class_id, c.name as class_name, s.name, s.capacity, y.name as year_name,
+  (select count(*) from enrollments e join students st on st.id = e.student_id
+   where e.section_id = s.id and st.left_on is null) as students,
+  coalesce((select m.name from teaching_assignments t join employees m on m.id = t.employee_id
+   where t.section_id = s.id and t.subject_id is null), '')::text as class_teacher
+from sections s
+join classes c on c.id = s.class_id
+join academic_years y on y.id = s.year_id
+where ($1::uuid is null or s.year_id = $1)
+  and ($2::uuid is null or s.id = $2)
+  and ($3::int >= 3 or exists (
+    select from teaching_assignments a join employees m on m.id = a.employee_id
+    where a.section_id = s.id and m.user_id = current_app_user() and m.left_on is null))
+order by c.position, c.name, s.name
+`
+
+type ListSectionsParams struct {
+	YearID    *uuid.UUID
+	SectionID *uuid.UUID
+	Scope     int32
+}
+
+type ListSectionsRow struct {
+	ID           uuid.UUID
+	YearID       uuid.UUID
+	ClassID      uuid.UUID
+	ClassName    string
+	Name         string
+	Capacity     int32
+	YearName     string
+	Students     int64
+	ClassTeacher string
+}
+
+func (q *Queries) ListSections(ctx context.Context, arg ListSectionsParams) ([]ListSectionsRow, error) {
+	rows, err := q.db.Query(ctx, listSections, arg.YearID, arg.SectionID, arg.Scope)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSectionsRow
+	for rows.Next() {
+		var i ListSectionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.YearID,
+			&i.ClassID,
+			&i.ClassName,
+			&i.Name,
+			&i.Capacity,
+			&i.YearName,
+			&i.Students,
+			&i.ClassTeacher,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listStudents = `-- name: ListStudents :many
+select s.id, s.admission_no, s.name, 
+  coalesce(c.name || ' ' || x.name, '')::text as section, count(*) over () as total
+from students s
+left join enrollments e on e.student_id = s.id and case
+  when $1::uuid is not null then e.section_id = $1
+  else e.year_id = (select y.id from academic_years y where current_date between y.starts_on and y.ends_on limit 1) end
+left join sections x on x.id = e.section_id
+left join classes c on c.id = x.class_id
+where can_see_student(s.id, $2::int)
+  and ($3::text = '' or s.name ilike '%' || $3 || '%' or s.admission_no ilike $3 || '%')
+  and ($1::uuid is null or e.id is not null)
+  and (s.left_on is not null) = $4::boolean
+order by s.name, s.id
+limit 50 offset $5::int
+`
+
+type ListStudentsParams struct {
+	SectionID *uuid.UUID
+	Scope     int32
+	Search    string
+	HasLeft   bool
+	Skip      int32
+}
+
+type ListStudentsRow struct {
+	ID          uuid.UUID
+	AdmissionNo string
+	Name        string
+	Section     string
+	Total       int64
+}
+
+func (q *Queries) ListStudents(ctx context.Context, arg ListStudentsParams) ([]ListStudentsRow, error) {
+	rows, err := q.db.Query(ctx, listStudents,
+		arg.SectionID,
+		arg.Scope,
+		arg.Search,
+		arg.HasLeft,
+		arg.Skip,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListStudentsRow
+	for rows.Next() {
+		var i ListStudentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.AdmissionNo,
+			&i.Name,
+			&i.Section,
+			&i.Total,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSubjects = `-- name: ListSubjects :many
+select id, name from subjects order by name
+`
+
+type ListSubjectsRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+func (q *Queries) ListSubjects(ctx context.Context) ([]ListSubjectsRow, error) {
+	rows, err := q.db.Query(ctx, listSubjects)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSubjectsRow
+	for rows.Next() {
+		var i ListSubjectsRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockApplication = `-- name: LockApplication :one
+select school_name, city, state, email, phone from school_applications where id = $1 and status = 'pending' for update
+`
+
+type LockApplicationRow struct {
+	SchoolName string
+	City       string
+	State      string
+	Email      string
+	Phone      string
+}
+
+func (q *Queries) LockApplication(ctx context.Context, id uuid.UUID) (LockApplicationRow, error) {
+	row := q.db.QueryRow(ctx, lockApplication, id)
+	var i LockApplicationRow
+	err := row.Scan(
+		&i.SchoolName,
+		&i.City,
+		&i.State,
+		&i.Email,
+		&i.Phone,
+	)
+	return i, err
+}
+
+const lockSchool = `-- name: LockSchool :exec
+select from schools where id = $1 for update
+`
+
+func (q *Queries) LockSchool(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockSchool, id)
+	return err
+}
+
+const lockSection = `-- name: LockSection :one
+select capacity, year_id from sections where id = $1 for no key update
+`
+
+type LockSectionRow struct {
+	Capacity int32
+	YearID   uuid.UUID
+}
+
+func (q *Queries) LockSection(ctx context.Context, id uuid.UUID) (LockSectionRow, error) {
+	row := q.db.QueryRow(ctx, lockSection, id)
+	var i LockSectionRow
+	err := row.Scan(&i.Capacity, &i.YearID)
+	return i, err
+}
+
+const removeStaffRoles = `-- name: RemoveStaffRoles :exec
+delete from memberships where user_id = $1 and role not in ('parent', 'student')
+`
+
+func (q *Queries) RemoveStaffRoles(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, removeStaffRoles, userID)
+	return err
+}
+
+const saveAssignment = `-- name: SaveAssignment :exec
+insert into teaching_assignments (school_id, section_id, subject_id, employee_id) values ($1, $2, $3, $4)
+on conflict on constraint assignments_one_teacher do update set employee_id = excluded.employee_id, updated_at = now()
+`
+
+type SaveAssignmentParams struct {
+	SchoolID   uuid.UUID
+	SectionID  uuid.UUID
+	SubjectID  *uuid.UUID
+	EmployeeID uuid.UUID
+}
+
+func (q *Queries) SaveAssignment(ctx context.Context, arg SaveAssignmentParams) error {
+	_, err := q.db.Exec(ctx, saveAssignment,
+		arg.SchoolID,
+		arg.SectionID,
+		arg.SubjectID,
+		arg.EmployeeID,
+	)
+	return err
+}
+
+const saveGuardian = `-- name: SaveGuardian :one
+insert into guardians (school_id, name, phone, email) values ($1, $2, $3, $4)
+on conflict (school_id, phone, lower(name)) do update
+  set email = case when excluded.email = '' then guardians.email else excluded.email end, updated_at = now()
+returning id
+`
+
+type SaveGuardianParams struct {
+	SchoolID uuid.UUID
+	Name     string
+	Phone    string
+	Email    string
+}
+
+func (q *Queries) SaveGuardian(ctx context.Context, arg SaveGuardianParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, saveGuardian,
+		arg.SchoolID,
+		arg.Name,
+		arg.Phone,
+		arg.Email,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const setActiveSchool = `-- name: SetActiveSchool :exec
@@ -465,6 +1608,32 @@ func (q *Queries) SetActiveSchool(ctx context.Context, arg SetActiveSchoolParams
 	return err
 }
 
+const setInvitationToken = `-- name: SetInvitationToken :one
+update invitations i set token_hash = $2, expires_at = $3, updated_at = now()
+from schools s
+where i.id = $1 and i.accepted_at is null and s.id = i.school_id
+returning i.email, i.role, s.name as school
+`
+
+type SetInvitationTokenParams struct {
+	ID        uuid.UUID
+	TokenHash []byte
+	ExpiresAt *time.Time
+}
+
+type SetInvitationTokenRow struct {
+	Email  string
+	Role   string
+	School string
+}
+
+func (q *Queries) SetInvitationToken(ctx context.Context, arg SetInvitationTokenParams) (SetInvitationTokenRow, error) {
+	row := q.db.QueryRow(ctx, setInvitationToken, arg.ID, arg.TokenHash, arg.ExpiresAt)
+	var i SetInvitationTokenRow
+	err := row.Scan(&i.Email, &i.Role, &i.School)
+	return i, err
+}
+
 const setPassword = `-- name: SetPassword :exec
 update users set password_hash = $2, updated_at = now() where id = $1
 `
@@ -477,6 +1646,232 @@ type SetPasswordParams struct {
 func (q *Queries) SetPassword(ctx context.Context, arg SetPasswordParams) error {
 	_, err := q.db.Exec(ctx, setPassword, arg.ID, arg.PasswordHash)
 	return err
+}
+
+const setSchoolStatus = `-- name: SetSchoolStatus :execrows
+update schools set status = $2, updated_at = now() where id = $1
+`
+
+type SetSchoolStatusParams struct {
+	ID     uuid.UUID
+	Status string
+}
+
+func (q *Queries) SetSchoolStatus(ctx context.Context, arg SetSchoolStatusParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setSchoolStatus, arg.ID, arg.Status)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const takenAdmissionNumbers = `-- name: TakenAdmissionNumbers :many
+select lower(admission_no)::text from students where lower(admission_no) = any ($1::text[])
+`
+
+func (q *Queries) TakenAdmissionNumbers(ctx context.Context, numbers []string) ([]string, error) {
+	rows, err := q.db.Query(ctx, takenAdmissionNumbers, numbers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var column_1 string
+		if err := rows.Scan(&column_1); err != nil {
+			return nil, err
+		}
+		items = append(items, column_1)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const takenEmployeeNumbers = `-- name: TakenEmployeeNumbers :many
+select lower(employee_no)::text from employees where lower(employee_no) = any ($1::text[])
+`
+
+func (q *Queries) TakenEmployeeNumbers(ctx context.Context, numbers []string) ([]string, error) {
+	rows, err := q.db.Query(ctx, takenEmployeeNumbers, numbers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var column_1 string
+		if err := rows.Scan(&column_1); err != nil {
+			return nil, err
+		}
+		items = append(items, column_1)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const unlinkGuardian = `-- name: UnlinkGuardian :execrows
+delete from student_guardians where student_id = $1 and guardian_id = $2
+`
+
+type UnlinkGuardianParams struct {
+	StudentID  uuid.UUID
+	GuardianID uuid.UUID
+}
+
+func (q *Queries) UnlinkGuardian(ctx context.Context, arg UnlinkGuardianParams) (int64, error) {
+	result, err := q.db.Exec(ctx, unlinkGuardian, arg.StudentID, arg.GuardianID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateEmployee = `-- name: UpdateEmployee :one
+update employees set employee_no = $2, name = $3, kind = $4, job_title = $5, phone = $6, email = $7,
+  joined_on = $8::text::date, left_on = nullif($9::text, '')::date, updated_at = now()
+where id = $1
+returning user_id
+`
+
+type UpdateEmployeeParams struct {
+	ID         uuid.UUID
+	EmployeeNo string
+	Name       string
+	Kind       string
+	JobTitle   string
+	Phone      string
+	Email      string
+	JoinedOn   string
+	LeftOn     string
+}
+
+func (q *Queries) UpdateEmployee(ctx context.Context, arg UpdateEmployeeParams) (*uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, updateEmployee,
+		arg.ID,
+		arg.EmployeeNo,
+		arg.Name,
+		arg.Kind,
+		arg.JobTitle,
+		arg.Phone,
+		arg.Email,
+		arg.JoinedOn,
+		arg.LeftOn,
+	)
+	var user_id *uuid.UUID
+	err := row.Scan(&user_id)
+	return user_id, err
+}
+
+const updateGuardian = `-- name: UpdateGuardian :execrows
+update guardians set name = $2, phone = $3, email = $4, updated_at = now() where id = $1
+`
+
+type UpdateGuardianParams struct {
+	ID    uuid.UUID
+	Name  string
+	Phone string
+	Email string
+}
+
+func (q *Queries) UpdateGuardian(ctx context.Context, arg UpdateGuardianParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateGuardian,
+		arg.ID,
+		arg.Name,
+		arg.Phone,
+		arg.Email,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateSchool = `-- name: UpdateSchool :exec
+update schools set name = $2, colours = $3, phone = $4, email = $5, address = $6, city = $7, state = $8, pin = $9, updated_at = now()
+where id = $1
+`
+
+type UpdateSchoolParams struct {
+	ID      uuid.UUID
+	Name    string
+	Colours string
+	Phone   string
+	Email   string
+	Address string
+	City    string
+	State   string
+	Pin     string
+}
+
+func (q *Queries) UpdateSchool(ctx context.Context, arg UpdateSchoolParams) error {
+	_, err := q.db.Exec(ctx, updateSchool,
+		arg.ID,
+		arg.Name,
+		arg.Colours,
+		arg.Phone,
+		arg.Email,
+		arg.Address,
+		arg.City,
+		arg.State,
+		arg.Pin,
+	)
+	return err
+}
+
+const updateSection = `-- name: UpdateSection :execrows
+update sections set name = $2, capacity = $3, updated_at = now() where id = $1
+`
+
+type UpdateSectionParams struct {
+	ID       uuid.UUID
+	Name     string
+	Capacity int32
+}
+
+func (q *Queries) UpdateSection(ctx context.Context, arg UpdateSectionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateSection, arg.ID, arg.Name, arg.Capacity)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateStudent = `-- name: UpdateStudent :execrows
+update students set admission_no = $2, name = $3, date_of_birth = $6::text::date, gender = $4, address = $5,
+  admitted_on = $7::text::date, left_on = nullif($8::text, '')::date, updated_at = now()
+where id = $1
+`
+
+type UpdateStudentParams struct {
+	ID          uuid.UUID
+	AdmissionNo string
+	Name        string
+	Gender      string
+	Address     string
+	DateOfBirth string
+	AdmittedOn  string
+	LeftOn      string
+}
+
+func (q *Queries) UpdateStudent(ctx context.Context, arg UpdateStudentParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateStudent,
+		arg.ID,
+		arg.AdmissionNo,
+		arg.Name,
+		arg.Gender,
+		arg.Address,
+		arg.DateOfBirth,
+		arg.AdmittedOn,
+		arg.LeftOn,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const useResetToken = `-- name: UseResetToken :one
@@ -497,4 +1892,16 @@ func (q *Queries) UseResetToken(ctx context.Context, tokenHash []byte) (UseReset
 	var i UseResetTokenRow
 	err := row.Scan(&i.ID, &i.Email)
 	return i, err
+}
+
+const withdrawStaleInvitations = `-- name: WithdrawStaleInvitations :exec
+delete from invitations i
+where i.accepted_at is null and (
+  exists (select from guardians g where g.id = i.guardian_id and g.email <> i.email)
+  or exists (select from employees m where m.id = i.employee_id and (m.email <> i.email or m.left_on is not null)))
+`
+
+func (q *Queries) WithdrawStaleInvitations(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, withdrawStaleInvitations)
+	return err
 }

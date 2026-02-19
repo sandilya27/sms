@@ -19,6 +19,64 @@ components:
         - startsOn
         - endsOn
       type: object
+    Application:
+      additionalProperties: false
+      properties:
+        city:
+          type: string
+        contactName:
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        email:
+          type: string
+        id:
+          type: string
+        phone:
+          type: string
+        reason:
+          type: string
+        schoolName:
+          type: string
+        state:
+          type: string
+        status:
+          enum:
+            - pending
+            - approved
+            - rejected
+          type: string
+      required:
+        - id
+        - schoolName
+        - city
+        - state
+        - contactName
+        - email
+        - phone
+        - status
+        - reason
+        - createdAt
+      type: object
+    Assignment:
+      additionalProperties: false
+      properties:
+        employeeId:
+          type: string
+        id:
+          type: string
+        subject:
+          description: Empty for the class teacher
+          type: string
+        teacher:
+          type: string
+      required:
+        - id
+        - subject
+        - employeeId
+        - teacher
+      type: object
     AuditEntry:
       additionalProperties: false
       properties:
@@ -46,6 +104,135 @@ components:
         - id
         - at
         - action
+      type: object
+    Created:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+      required:
+        - id
+      type: object
+    Employee:
+      additionalProperties: false
+      properties:
+        canSignIn:
+          type: boolean
+        email:
+          type: string
+        employeeNo:
+          type: string
+        id:
+          type: string
+        invited:
+          type: boolean
+        jobTitle:
+          type: string
+        joinedOn:
+          type: string
+        kind:
+          type: string
+        leftOn:
+          description: Empty while the person works at the school
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+      required:
+        - id
+        - canSignIn
+        - invited
+        - employeeNo
+        - name
+        - kind
+        - jobTitle
+        - phone
+        - email
+        - joinedOn
+        - leftOn
+      type: object
+    EmployeeInput:
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+        employeeNo:
+          type: string
+        jobTitle:
+          type: string
+        joinedOn:
+          type: string
+        kind:
+          type: string
+        leftOn:
+          description: Empty while the person works at the school
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+      required:
+        - employeeNo
+        - name
+        - kind
+        - jobTitle
+        - phone
+        - email
+        - joinedOn
+        - leftOn
+      type: object
+    EmployeePage:
+      additionalProperties: false
+      properties:
+        employees:
+          items:
+            $ref: "#/components/schemas/EmployeeRow"
+          type: array
+        total:
+          format: int64
+          type: integer
+      required:
+        - total
+        - employees
+      type: object
+    EmployeeRow:
+      additionalProperties: false
+      properties:
+        employeeNo:
+          type: string
+        id:
+          type: string
+        jobTitle:
+          type: string
+        kind:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - employeeNo
+        - name
+        - kind
+        - jobTitle
+      type: object
+    Enrollment:
+      additionalProperties: false
+      properties:
+        open:
+          description: The year has not finished
+          type: boolean
+        section:
+          type: string
+        sectionId:
+          type: string
+        year:
+          type: string
+      required:
+        - sectionId
+        - year
+        - section
+        - open
       type: object
     ErrorDetail:
       additionalProperties: false
@@ -99,6 +286,104 @@ components:
           format: uri
           type: string
       type: object
+    Guardian:
+      additionalProperties: false
+      properties:
+        canSignIn:
+          type: boolean
+        email:
+          type: string
+        id:
+          type: string
+        invited:
+          type: boolean
+        name:
+          type: string
+        phone:
+          type: string
+        relation:
+          type: string
+      required:
+        - id
+        - name
+        - phone
+        - email
+        - relation
+        - canSignIn
+        - invited
+      type: object
+    GuardianInput:
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        relation:
+          type: string
+      required:
+        - name
+        - phone
+        - email
+        - relation
+      type: object
+    ImportResult:
+      additionalProperties: false
+      properties:
+        added:
+          format: int64
+          type: integer
+        errors:
+          items:
+            $ref: "#/components/schemas/RowError"
+          type: array
+      required:
+        - added
+        - errors
+      type: object
+    Invitation:
+      additionalProperties: false
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        email:
+          type: string
+        expired:
+          type: boolean
+        id:
+          type: string
+        role:
+          type: string
+      required:
+        - id
+        - email
+        - role
+        - createdAt
+        - expired
+      type: object
+    InvitationInfo:
+      additionalProperties: false
+      properties:
+        colours:
+          type: string
+        email:
+          type: string
+        hasAccount:
+          type: boolean
+        role:
+          type: string
+        school:
+          type: string
+      required:
+        - email
+        - role
+        - school
+        - colours
+        - hasAccount
+      type: object
     Me:
       additionalProperties: false
       properties:
@@ -125,6 +410,26 @@ components:
         - schools
         - permissions
       type: object
+    Member:
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+        id:
+          type: string
+        isMe:
+          type: boolean
+        name:
+          type: string
+        role:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - role
+        - isMe
+      type: object
     MySchool:
       additionalProperties: false
       properties:
@@ -144,9 +449,33 @@ components:
         - colours
         - roles
       type: object
+    NameInputBody:
+      additionalProperties: false
+      properties:
+        name:
+          maxLength: 40
+          minLength: 1
+          pattern: \S
+          type: string
+      required:
+        - name
+      type: object
+    Named:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+      type: object
     PlatformSchool:
       additionalProperties: false
       properties:
+        city:
+          type: string
         code:
           type: string
         colours:
@@ -169,6 +498,7 @@ components:
         - code
         - colours
         - status
+        - city
         - people
       type: object
     Post-academic-yearsRequest:
@@ -189,6 +519,34 @@ components:
         - name
         - startsOn
         - endsOn
+      type: object
+    Post-auth-invitation-acceptRequest:
+      additionalProperties: false
+      properties:
+        name:
+          description: For a new account
+          maxLength: 120
+          type: string
+        password:
+          description: For a new account
+          maxLength: 128
+          type: string
+        token:
+          maxLength: 100
+          minLength: 1
+          type: string
+      required:
+        - token
+      type: object
+    Post-auth-invitationRequest:
+      additionalProperties: false
+      properties:
+        token:
+          maxLength: 100
+          minLength: 1
+          type: string
+      required:
+        - token
       type: object
     Post-auth-loginRequest:
       additionalProperties: false
@@ -230,6 +588,164 @@ components:
       required:
         - email
       type: object
+    Post-employees-by-id-invitationRequest:
+      additionalProperties: false
+      properties:
+        role:
+          enum:
+            - school_admin
+            - principal
+            - vice_principal
+            - teacher
+            - accountant
+            - staff
+          type: string
+      required:
+        - role
+      type: object
+    Post-employees-importRequest:
+      additionalProperties: false
+      properties:
+        csv:
+          maxLength: 900000
+          type: string
+      required:
+        - csv
+      type: object
+    Post-platform-applications-by-id-approveRequest:
+      additionalProperties: false
+      properties:
+        code:
+          pattern: ^[a-z0-9-]{2,30}$
+          patternDescription: 2 to 30 small letters, numbers or hyphens
+          type: string
+      required:
+        - code
+      type: object
+    Post-platform-applications-by-id-rejectRequest:
+      additionalProperties: false
+      properties:
+        reason:
+          maxLength: 300
+          minLength: 1
+          pattern: \S
+          type: string
+      required:
+        - reason
+      type: object
+    Post-platform-schools-by-id-admin-invitationRequest:
+      additionalProperties: false
+      properties:
+        email:
+          format: email
+          maxLength: 254
+          type: string
+      required:
+        - email
+      type: object
+    Post-school-applicationsRequest:
+      additionalProperties: false
+      properties:
+        city:
+          maxLength: 80
+          minLength: 1
+          pattern: \S
+          type: string
+        contactName:
+          maxLength: 120
+          minLength: 1
+          pattern: \S
+          type: string
+        email:
+          format: email
+          maxLength: 254
+          type: string
+        phone:
+          maxLength: 20
+          type: string
+        schoolName:
+          maxLength: 120
+          minLength: 1
+          pattern: \S
+          type: string
+        state:
+          maxLength: 80
+          minLength: 1
+          pattern: \S
+          type: string
+      required:
+        - schoolName
+        - city
+        - state
+        - contactName
+        - email
+        - phone
+      type: object
+    Post-sectionsRequest:
+      additionalProperties: false
+      properties:
+        capacity:
+          format: int32
+          maximum: 500
+          minimum: 1
+          type: integer
+        classId:
+          type: string
+        name:
+          maxLength: 20
+          minLength: 1
+          pattern: \S
+          type: string
+        yearId:
+          type: string
+      required:
+        - yearId
+        - classId
+        - name
+        - capacity
+      type: object
+    Post-students-importRequest:
+      additionalProperties: false
+      properties:
+        csv:
+          maxLength: 900000
+          type: string
+        yearId:
+          description: The year the class and section columns refer to
+          type: string
+      required:
+        - yearId
+        - csv
+      type: object
+    Post-studentsRequest:
+      additionalProperties: false
+      properties:
+        address:
+          type: string
+        admissionNo:
+          type: string
+        admittedOn:
+          type: string
+        dateOfBirth:
+          type: string
+        gender:
+          type: string
+        leftOn:
+          description: Empty while the student is at the school
+          type: string
+        name:
+          type: string
+        sectionId:
+          type: string
+      required:
+        - admissionNo
+        - name
+        - dateOfBirth
+        - gender
+        - address
+        - admittedOn
+        - leftOn
+      type: object
     Put-auth-schoolRequest:
       additionalProperties: false
       properties:
@@ -237,6 +753,289 @@ components:
           type: string
       required:
         - schoolId
+      type: object
+    Put-platform-schools-by-id-statusRequest:
+      additionalProperties: false
+      properties:
+        status:
+          enum:
+            - active
+            - suspended
+          type: string
+      required:
+        - status
+      type: object
+    Put-sections-by-id-teachersRequest:
+      additionalProperties: false
+      properties:
+        employeeId:
+          type: string
+        subjectId:
+          description: Leave out for the class teacher
+          type: string
+      required:
+        - employeeId
+      type: object
+    Put-students-by-id-sectionRequest:
+      additionalProperties: false
+      properties:
+        sectionId:
+          type: string
+      required:
+        - sectionId
+      type: object
+    RowError:
+      additionalProperties: false
+      properties:
+        line:
+          description: Line in the file, where the headings are line 1
+          format: int64
+          type: integer
+        message:
+          type: string
+      required:
+        - line
+        - message
+      type: object
+    Section:
+      additionalProperties: false
+      properties:
+        capacity:
+          format: int32
+          type: integer
+        classId:
+          type: string
+        className:
+          type: string
+        classTeacher:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        students:
+          format: int64
+          type: integer
+        yearId:
+          type: string
+        yearName:
+          type: string
+      required:
+        - id
+        - yearId
+        - classId
+        - className
+        - name
+        - capacity
+        - yearName
+        - students
+        - classTeacher
+      type: object
+    SectionDetail:
+      additionalProperties: false
+      properties:
+        capacity:
+          format: int32
+          type: integer
+        classId:
+          type: string
+        className:
+          type: string
+        classTeacher:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        students:
+          format: int64
+          type: integer
+        teachers:
+          items:
+            $ref: "#/components/schemas/Assignment"
+          type: array
+        yearId:
+          type: string
+        yearName:
+          type: string
+      required:
+        - teachers
+        - id
+        - yearId
+        - classId
+        - className
+        - name
+        - capacity
+        - yearName
+        - students
+        - classTeacher
+      type: object
+    SectionInput:
+      additionalProperties: false
+      properties:
+        capacity:
+          format: int32
+          maximum: 500
+          minimum: 1
+          type: integer
+        name:
+          maxLength: 20
+          minLength: 1
+          pattern: \S
+          type: string
+      required:
+        - name
+        - capacity
+      type: object
+    Settings:
+      additionalProperties: false
+      properties:
+        address:
+          maxLength: 300
+          type: string
+        city:
+          maxLength: 80
+          type: string
+        code:
+          readOnly: true
+          type: string
+        colours:
+          enum:
+            - bottle
+            - maroon
+            - navy
+            - royal
+            - plum
+            - teal
+            - rust
+            - slate
+          type: string
+        email:
+          maxLength: 254
+          type: string
+        name:
+          maxLength: 120
+          minLength: 1
+          pattern: \S
+          type: string
+        phone:
+          maxLength: 30
+          type: string
+        pin:
+          pattern: ^([1-9][0-9]{5})?$
+          patternDescription: a 6-digit PIN code
+          type: string
+        state:
+          maxLength: 80
+          type: string
+      required:
+        - name
+        - code
+        - colours
+        - phone
+        - email
+        - address
+        - city
+        - state
+        - pin
+      type: object
+    Student:
+      additionalProperties: false
+      properties:
+        address:
+          type: string
+        admissionNo:
+          type: string
+        admittedOn:
+          type: string
+        dateOfBirth:
+          type: string
+        enrollments:
+          items:
+            $ref: "#/components/schemas/Enrollment"
+          type: array
+        gender:
+          type: string
+        guardians:
+          items:
+            $ref: "#/components/schemas/Guardian"
+          type: array
+        id:
+          type: string
+        leftOn:
+          description: Empty while the student is at the school
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - enrollments
+        - guardians
+        - admissionNo
+        - name
+        - dateOfBirth
+        - gender
+        - address
+        - admittedOn
+        - leftOn
+      type: object
+    StudentInput:
+      additionalProperties: false
+      properties:
+        address:
+          type: string
+        admissionNo:
+          type: string
+        admittedOn:
+          type: string
+        dateOfBirth:
+          type: string
+        gender:
+          type: string
+        leftOn:
+          description: Empty while the student is at the school
+          type: string
+        name:
+          type: string
+      required:
+        - admissionNo
+        - name
+        - dateOfBirth
+        - gender
+        - address
+        - admittedOn
+        - leftOn
+      type: object
+    StudentPage:
+      additionalProperties: false
+      properties:
+        students:
+          items:
+            $ref: "#/components/schemas/StudentRow"
+          type: array
+        total:
+          format: int64
+          type: integer
+      required:
+        - total
+        - students
+      type: object
+    StudentRow:
+      additionalProperties: false
+      properties:
+        admissionNo:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        section:
+          type: string
+      required:
+        - id
+        - admissionNo
+        - name
+        - section
       type: object
 info:
   title: School ERP API
@@ -284,6 +1083,31 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Add an academic year
+  /api/v1/academic-years/{id}/sections:
+    get:
+      operationId: list-academic-years-by-id-sections
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Section"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List a year's sections
   /api/v1/audit-logs:
     get:
       operationId: list-audit-logs
@@ -312,6 +1136,48 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: List changes, newest first, 50 at a time
+  /api/v1/auth/invitation:
+    post:
+      operationId: post-auth-invitation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-auth-invitationRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitationInfo"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Look up an invitation from its link
+  /api/v1/auth/invitation/accept:
+    post:
+      operationId: post-auth-invitation-accept
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-auth-invitation-acceptRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Accept an invitation, creating an account if there isn't one
   /api/v1/auth/login:
     post:
       operationId: post-auth-login
@@ -426,6 +1292,396 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Choose the school to work in
+  /api/v1/classes:
+    get:
+      operationId: list-classes
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Named"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List classes, such as Class 5
+    post:
+      operationId: post-classes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NameInputBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Named"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Add a class
+  /api/v1/classes/{id}:
+    delete:
+      operationId: delete-classes-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Remove a class that has no sections
+  /api/v1/employees:
+    get:
+      operationId: get-employees
+      parameters:
+        - explode: false
+          in: query
+          name: search
+          schema:
+            maxLength: 100
+            type: string
+        - description: Show people who have left instead
+          explode: false
+          in: query
+          name: left
+          schema:
+            description: Show people who have left instead
+            type: boolean
+        - explode: false
+          in: query
+          name: page
+          schema:
+            default: 1
+            format: int32
+            maximum: 10000
+            minimum: 1
+            type: integer
+        - explode: false
+          in: query
+          name: kind
+          schema:
+            enum:
+              - ""
+              - teacher
+              - staff
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployeePage"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List teachers and staff
+    post:
+      operationId: post-employees
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmployeeInput"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Add a teacher or staff member
+  /api/v1/employees/import:
+    post:
+      operationId: post-employees-import
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-employees-importRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Add teachers and staff from a CSV file. One mistake stops the whole file
+  /api/v1/employees/{id}:
+    get:
+      operationId: get-employees-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: One teacher or staff member
+    put:
+      operationId: put-employees-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmployeeInput"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Change a teacher or staff member. Marking them as left ends their access
+  /api/v1/employees/{id}/invitation:
+    post:
+      operationId: post-employees-by-id-invitation
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-employees-by-id-invitationRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Email a teacher or staff member an invitation. Sending again replaces the old link
+  /api/v1/guardians/{id}/invitation:
+    post:
+      operationId: post-guardians-by-id-invitation
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Email a guardian an invitation. Sending again replaces the old link
+  /api/v1/invitations:
+    get:
+      operationId: list-invitations
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Invitation"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Invitations nobody has accepted yet
+  /api/v1/invitations/{id}:
+    delete:
+      operationId: delete-invitations-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Withdraw an invitation
+  /api/v1/members:
+    get:
+      operationId: list-members
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Member"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Who can sign in to the school, one row per role
+  /api/v1/members/{id}:
+    delete:
+      operationId: delete-members-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Take a role away. It stops working at once
+  /api/v1/platform/applications:
+    get:
+      operationId: list-platform-applications
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Application"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: School applications, waiting ones first
+  /api/v1/platform/applications/{id}/approve:
+    post:
+      operationId: post-platform-applications-by-id-approve
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-platform-applications-by-id-approveRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Open the school and invite its first admin
+  /api/v1/platform/applications/{id}/reject:
+    post:
+      operationId: post-platform-applications-by-id-reject
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-platform-applications-by-id-rejectRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Turn an application down
   /api/v1/platform/schools:
     get:
       operationId: list-platform-schools
@@ -445,3 +1701,547 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: List every school
+  /api/v1/platform/schools/{id}/admin-invitation:
+    post:
+      operationId: post-platform-schools-by-id-admin-invitation
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-platform-schools-by-id-admin-invitationRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Invite an admin, for when the first invitation was lost
+  /api/v1/platform/schools/{id}/status:
+    put:
+      operationId: put-platform-schools-by-id-status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-platform-schools-by-id-statusRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Suspend or reopen a school. Suspending ends everyone's access at once
+  /api/v1/school:
+    get:
+      operationId: get-school
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: The school's settings
+    put:
+      operationId: put-school
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Settings"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Change the school's settings
+  /api/v1/school-applications:
+    post:
+      operationId: post-school-applications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-school-applicationsRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Apply for a school account
+  /api/v1/sections:
+    post:
+      operationId: post-sections
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-sectionsRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Named"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Add a section to a class for one year
+  /api/v1/sections/{id}:
+    delete:
+      operationId: delete-sections-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Remove an empty section
+    get:
+      operationId: get-sections-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SectionDetail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: One section and its teachers
+    put:
+      operationId: put-sections-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SectionInput"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Change a section's name or seats
+  /api/v1/sections/{id}/teachers:
+    put:
+      operationId: put-sections-by-id-teachers
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-sections-by-id-teachersRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Set who teaches a subject, or the class teacher
+  /api/v1/sections/{id}/teachers/{assignment}:
+    delete:
+      operationId: delete-sections-by-id-teachers-by-assignment
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: assignment
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Remove a teacher from a section
+  /api/v1/students:
+    get:
+      operationId: get-students
+      parameters:
+        - explode: false
+          in: query
+          name: search
+          schema:
+            maxLength: 100
+            type: string
+        - description: Show people who have left instead
+          explode: false
+          in: query
+          name: left
+          schema:
+            description: Show people who have left instead
+            type: boolean
+        - explode: false
+          in: query
+          name: page
+          schema:
+            default: 1
+            format: int32
+            maximum: 10000
+            minimum: 1
+            type: integer
+        - description: Only this section's students
+          explode: false
+          in: query
+          name: section
+          schema:
+            description: Only this section's students
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentPage"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List students
+    post:
+      operationId: post-students
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-studentsRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Add a student
+  /api/v1/students/import:
+    post:
+      operationId: post-students-import
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-students-importRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Add students from a CSV file. One mistake stops the whole file
+  /api/v1/students/{id}:
+    get:
+      operationId: get-students-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: One student, with guardians and classes
+    put:
+      operationId: put-students-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentInput"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Change a student's details
+  /api/v1/students/{id}/guardians:
+    post:
+      operationId: post-students-by-id-guardians
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuardianInput"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Add a guardian
+  /api/v1/students/{id}/guardians/{guardian}:
+    delete:
+      operationId: delete-students-by-id-guardians-by-guardian
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: guardian
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Remove a guardian from a student
+    put:
+      operationId: put-students-by-id-guardians-by-guardian
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: guardian
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuardianInput"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Change a guardian
+  /api/v1/students/{id}/section:
+    put:
+      operationId: put-students-by-id-section
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-students-by-id-sectionRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Place a student in a section for its year
+  /api/v1/subjects:
+    get:
+      operationId: list-subjects
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Named"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List subjects
+    post:
+      operationId: post-subjects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NameInputBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Named"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Add a subject
+  /api/v1/subjects/{id}:
+    delete:
+      operationId: delete-subjects-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Remove a subject nobody teaches
