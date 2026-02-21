@@ -1,0 +1,3 @@
+Admission no,Name,Date of birth,Gender,Admitted on,Address,Class,Section,Guardian name,Guardian phone,Guardian email,Relation
+A-101,Asha Rao,25/06/2016,Female,01/06/2022,"14 Lake Road, Pune",5,A,Rekha Rao,98450 11111,rekha@example.com,Mother
+A-102,Vikram Rao,02/01/2018,Male,01/06/2024,"14 Lake Road, Pune",,,Rekha Rao,98450 11111,rekha@example.com,Mother

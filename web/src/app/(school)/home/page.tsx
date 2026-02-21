@@ -3,20 +3,18 @@ import Link from "next/link";
 import { Empty, PageHeader } from "@/components/ui/page";
 import { YearStrip } from "@/components/year-strip";
 import type { Schemas } from "@/lib/api";
+import { navFor } from "@/lib/nav";
 import { getSchool, read } from "@/lib/server";
 
 export const metadata: Metadata = { title: "Home" };
 
 export default async function Page() {
-  const { me, can } = await getSchool();
+  const { me, school, can } = await getSchool();
   const years = await read<Schemas["AcademicYear"][]>("/academic-years");
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
   const current = years.find((y) => y.startsOn <= today && today <= y.endsOn);
-  const links = [
-    { href: "/academic-years", label: "Academic years", detail: "Start and end dates for each year", show: can("academic_years:read") },
-    { href: "/audit-log", label: "Audit log", detail: "Who changed what, and when", show: can("audit_logs:read") },
-  ].filter((l) => l.show);
+  const links = navFor(can, school.roles);
 
   return (
     <>

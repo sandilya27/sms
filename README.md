@@ -2,7 +2,7 @@
 
 A multi-school management platform. Each school gets its own private workspace for academics, attendance, exams, fees and daily operations. A central console manages all the schools.
 
-> **Status: February 2026.** The foundation (Phase 0) is built: school isolation, login, permissions, audit log and design system. The features below are the full plan; the [roadmap](#roadmap) shows what is finished.
+> **Status: February 2026.** Phases 0 and 1 are built: school isolation, login, permissions, audit log and design system, then school approval, invitations, classes, students, staff and CSV import. The features below are the full plan; the [roadmap](#roadmap) shows what is finished.
 
 ## Contents
 
@@ -123,7 +123,7 @@ pnpm install
 pnpm dev                        # website on http://localhost:3000
 ```
 
-Password reset emails need the worker. In a third terminal, run `go run . work` in `api`. In development it prints emails instead of sending them.
+Invitation and password reset emails need the worker. In a third terminal, run `go run . work` in `api`. In development it prints emails instead of sending them.
 
 ### Demo accounts
 
@@ -145,8 +145,8 @@ The design system is at http://localhost:3000/design.
 
 | Command | Folder | Checks |
 |---|---|---|
-| `go test ./...` | `api` | Isolation, permissions, login and jobs, on a temporary database |
-| `pnpm e2e` | `web` | Main journeys in a real browser. Uses the seeded development database |
+| `go test ./...` | `api` | Isolation, permissions, login, invitations, seat limits, imports and jobs, on a temporary database |
+| `pnpm e2e` | `web` | Main journeys in a real browser. Uses the seeded development database, and leaves a suspended test school behind |
 | `pnpm lint` and `pnpm types` | `web` | Code style and types |
 
 GitHub runs all of these on every push to `main` and every pull request.
@@ -175,7 +175,7 @@ Docker images and the server setup are not built yet. They come before the pilot
 
 - [x] Architecture
 - [x] **Phase 0:** foundation, school isolation, login, permissions, audit log, design system
-- [ ] **Phase 1:** schools, people, classes, CSV import
+- [x] **Phase 1:** schools, people, classes, CSV import
 - [ ] **Phase 2:** attendance, leave, timetable, announcements
 - [ ] **Phase 3:** exams, report cards, promotion
 - [ ] **Phase 4:** fees, receipts, mock online payments

@@ -17,8 +17,12 @@ const events: Record<string, string> = {
   "permission.denied": "Refused: no permission",
 };
 const verbs: Record<string, string> = { insert: "added", update: "changed", delete: "removed" };
-const things: Record<string, string> = { academic_years: "Academic year", memberships: "Role", schools: "School" };
-const boring = new Set(["id", "school_id", "user_id", "created_at", "updated_at"]);
+const things: Record<string, string> = {
+  academic_years: "Academic year", memberships: "Role", schools: "School",
+  classes: "Class", subjects: "Subject", sections: "Section", students: "Student", guardians: "Guardian", student_guardians: "Guardian link",
+  employees: "Staff record", enrollments: "Class place", teaching_assignments: "Teaching", invitations: "Invitation", users: "Account",
+};
+const boring = new Set(["id", "created_at", "updated_at", "token_hash"]);
 
 function what(e: Entry) {
   if (!e.table) return events[e.action] ?? e.action;
@@ -28,7 +32,7 @@ function what(e: Entry) {
 function changes(e: Entry) {
   const before = e.old ?? {}, after = e.new ?? {};
   return Object.keys({ ...before, ...after })
-    .filter((k) => !boring.has(k) && before[k] !== after[k])
+    .filter((k) => !boring.has(k) && !k.endsWith("_id") && before[k] !== after[k])
     .map((k) => {
       const text = (v: unknown) => (k === "role" ? roleNames([String(v)]) : String(v ?? "empty"));
       return { field: k.replaceAll("_", " "), from: e.old && text(before[k]), to: e.new && text(after[k]) };

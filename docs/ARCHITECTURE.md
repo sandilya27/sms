@@ -1,6 +1,6 @@
 # School ERP: Architecture
 
-Status: February 2026. Phase 0 is built and tested. Later phases are plans.
+Status: February 2026. Phases 0 and 1 are built and tested. Later phases are plans.
 
 ## 1. Decisions
 
@@ -127,6 +127,8 @@ Every job payload includes `schoolId`, and the job runs through `WithTenant()`. 
 - One `user` account per person. `memberships` links it to schools and roles, so a parent can have children in two schools.
 - Students and staff can exist without a login; `user_id` is optional on their profiles.
 - Accounts are created by invitation. Self-registration only submits a school application.
+- Only the database function `accept_invitation()` can add a role, and it needs the emailed token. No database role the API uses can do it directly.
+- Changing someone's email withdraws invitations sent to the old one. Marking an employee as left ends their staff roles at once. A school always keeps at least one School Admin.
 - Database sessions in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. State-changing requests also check `Origin`.
 - Session, invitation and reset tokens are random. Only their hashes are stored; invitations and resets expire and work once.
 - Changing a password ends all other sessions.
@@ -182,7 +184,7 @@ Super Admin and Plain User are platform-level and get no school access by defaul
 
 ## 7. Database
 
-Every school table has `id` (uuid), `school_id`, `created_at` and `updated_at`. People and setup data also have `deleted_at`. Financial and audit records are never deleted.
+Every school table has `id` (uuid), `school_id`, `created_at` and `updated_at`. Students and employees are never deleted; they get a `left_on` date. Classes, subjects and sections can be deleted while nothing uses them. Financial and audit records are never deleted.
 
 | Module | Tables |
 |---|---|
@@ -271,7 +273,8 @@ A Postgres trigger on every important table saves the old row, new row, user, sc
 | Receipt, report card and payslip PDFs | On publish or payment |
 | Monthly payroll draft | Accountant starts it; safe to run again |
 | Overdue books and fees | Daily |
-| CSV import | On upload |
+
+CSV imports of up to 2,000 people run inside the request, and save everyone or nobody.
 
 Jobs are queued in the same transaction as the change that caused them. Jobs may run twice, so each one must be safe to repeat.
 
@@ -322,4 +325,4 @@ Each phase includes its own dashboards, permissions and tests.
 |---|---|---|
 | Product name | Phase 0 | `sms` as a placeholder |
 | Attendance once a day or every period? | Phase 2 | Once a day |
-| Can students log in without an email address? | Phase 1 | Yes, with school code + admission number |
+| Can students log in without an email address? | Phase 2 | Yes, with school code + admission number. Not built yet |

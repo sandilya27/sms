@@ -52,7 +52,10 @@ We found little formal research on school software. The evidence is mostly user 
 |---|---|
 | Page title | `PageHeader` |
 | Action | `Button`: `default`, `outline`, `ghost`, `destructive`; `pending` while saving |
-| Form control | `Field` around `Input` or `Select` |
+| Form that saves to the API | `SendForm` with `TextField` and `SelectField`. It shows errors, progress and success |
+| Other form control | `Field` around `Input` or `Select` |
+| One-click change | `ActionButton`, with `confirm` when it removes something |
+| Search, pages and read-only details | `ListFilter`, `Pager`, `Details` |
 | List of records | `Table`, with `numeric` for figures |
 | State in a list | `Tag` |
 | Result of an action | `Notice` |
