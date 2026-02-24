@@ -23,7 +23,7 @@ A multi-school management platform. Each school gets its own private workspace f
 | Area | What it covers |
 |---|---|
 | Academics | Years, classes, sections, subjects, enrolment with seat limits, year-end promotion |
-| People | Students, guardians, teachers and staff, with CSV import |
+| People | Students, guardians, teachers and staff, with CSV import that matches columns and class names from older software |
 | Attendance | Student and staff attendance, monthly registers, absences excused by approved leave |
 | Timetable | Weekly timetable, clash prevention, cover lessons |
 | Leave | Requests, approvals and notes |

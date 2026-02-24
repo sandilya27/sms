@@ -69,7 +69,7 @@ export default async function Page({ params }: PageProps<"/students/[id]">) {
                     <span className="font-semibold">{g.name}</span>
                     <span className="text-ink-soft">{relations.find((r) => r.value === g.relation)?.label}</span>
                   </div>
-                  <a href={`tel:${g.phone}`} className="underline">{showPhone(g.phone)}</a>
+                  {g.phone ? <a href={`tel:${g.phone}`} className="w-fit underline">{showPhone(g.phone)}</a> : <span className="text-ink-soft">No mobile number</span>}
                   {g.email && <span className="break-all">{g.email}</span>}
                   {manage && (
                     <>

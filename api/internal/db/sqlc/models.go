@@ -94,6 +94,16 @@ type Guardian struct {
 	UpdatedAt time.Time
 }
 
+type ImportMatch struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	List      string
+	Source    string
+	Target    string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Invitation struct {
 	ID         uuid.UUID
 	SchoolID   uuid.UUID

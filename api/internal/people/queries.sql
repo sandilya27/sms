@@ -49,7 +49,7 @@ order by g.name;
 
 -- name: SaveGuardian :one
 insert into guardians (school_id, name, phone, email) values ($1, $2, $3, $4)
-on conflict (school_id, phone, lower(name)) do update
+on conflict (school_id, phone, lower(name)) where phone <> '' do update
   set email = case when excluded.email = '' then guardians.email else excluded.email end, updated_at = now()
 returning id;
 
@@ -96,3 +96,11 @@ select lower(admission_no)::text from students where lower(admission_no) = any (
 
 -- name: TakenEmployeeNumbers :many
 select lower(employee_no)::text from employees where lower(employee_no) = any (sqlc.arg(numbers)::text[]);
+
+-- name: ListMatches :many
+select source, target from import_matches where list = $1;
+
+-- name: SaveMatch :exec
+insert into import_matches (school_id, list, source, target) values ($1, $2, $3, $4)
+on conflict (school_id, list, source) do update set target = excluded.target, updated_at = now()
+where import_matches.target <> excluded.target;

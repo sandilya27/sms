@@ -232,7 +232,7 @@ func TestImportStudents(t *testing.T) {
 		fmt.Fprintf(&text, "%d %s\n", e.Line, e.Message)
 	}
 	want := "3 Admission no I-1 is also on line 2.\n4 Admission no g-1001 is already used in your school.\n5 Date of birth must be a date, such as 25/06/2015.\n" +
-		"6 Class 9 section Z doesn't exist in this year.\n6 Guardian phone must be a 10-digit Indian mobile number.\n6 Guardian relation must be mother, father or guardian.\n"
+		"6 Class “9 Z” doesn't match a section in this year.\n6 Guardian phone must be a 10-digit Indian mobile number.\n6 Guardian relation must be mother, father or guardian.\n"
 	if text.String() != want {
 		t.Errorf("got:\n%s\nwant:\n%s", text.String(), want)
 	}
@@ -333,4 +333,93 @@ func TestWorkerSendsInvitation(t *testing.T) {
 		time.Sleep(100 * time.Millisecond)
 	}
 	t.Error("the invitation was not sent within 10 seconds")
+}
+
+// A file as another program might export it: different headings, order, separators and class names.
+func TestImportFromOlderSoftware(t *testing.T) {
+	admin := signIn(t, "admin")
+	year := one[string](t, `select id::text from academic_years where school_id = $1 and name = '2026–27'`, green)
+	fiveB := one[string](t, `select s.id::text from sections s join classes c on c.id = s.class_id where s.school_id = $1 and c.name = '5' and s.name = 'B'`, green)
+	const old = "Sr;ADM NO.;First Name;Surname;D.O.B;Sex;Std/Sec;Date of Admission;Father's Name;Mother's Name;Mobile No;Home Tel\n" +
+		"1;OLD-1;Neel;Verma;25-Jun-16;M;V-B;2022-06-01 00:00:00;Ajay Verma;Pooja Verma;9845055555;080 222\n" +
+		"2;OLD-2;Tia;Das;3/9/2016;F;Std 5 (B);1/6/2022;Ajay Das;;;\n" +
+		"3;OLD-3;Om;Das;3/9/2017;M;Rose;1/6/2022;Ajay Das;;;\n"
+
+	type preview struct {
+		People  int
+		Columns []struct {
+			Heading, Field string
+			Examples       []string
+		}
+		Classes []struct {
+			Value     string
+			Matched   bool
+			SectionID string
+		}
+	}
+	guess := func(c *client, year string) (columns []string, p preview) {
+		t.Helper()
+		c.want(200, "POST", "/students/import/preview", obj{"csv": old, "yearId": year}, &p)
+		for _, x := range p.Columns {
+			columns = append(columns, x.Field)
+		}
+		return
+	}
+	columns, p := guess(admin, year)
+	want := " admissionNo name lastName dateOfBirth gender  admittedOn fatherName motherName guardianPhone "
+	if got := strings.Join(columns, " "); got != want || p.People != 3 || p.Columns[4].Examples[0] != "25-Jun-16" {
+		t.Fatalf("guessed %q, want %q; %+v", got, want, p)
+	}
+
+	columns[6] = "class"
+	admin.want(200, "POST", "/students/import/preview", obj{"csv": old, "yearId": year, "columns": columns}, &p)
+	if len(p.Classes) != 3 || p.Classes[0].Value != "Rose" || p.Classes[0].Matched || p.Classes[1].SectionID != fiveB || p.Classes[2].SectionID != fiveB {
+		t.Fatalf("classes: %+v", p.Classes)
+	}
+	for name, bad := range map[string][]string{
+		"too few columns": columns[1:], "a field twice": append(append([]string{}, columns[:11]...), "name"),
+		"an unknown field": append(append([]string{}, columns[:11]...), "password"), "no name": append([]string{"", "admissionNo", ""}, columns[3:]...),
+	} {
+		if got := admin.do("POST", "/students/import", obj{"csv": old, "yearId": year, "columns": bad}, nil); got != 422 {
+			t.Errorf("%s: got %d, want 422", name, got)
+		}
+	}
+	theirs := one[string](t, `select id::text from sections where school_id = $1 limit 1`, mary)
+	admin.want(422, "POST", "/students/import", obj{"csv": old, "yearId": year, "columns": columns, "classes": []obj{{"value": "Rose", "sectionId": theirs}}}, nil)
+
+	// An unmatched class stops the file, but the matches are remembered for the next try.
+	var r struct {
+		Added  int
+		Errors []struct{ Message string }
+	}
+	admin.want(200, "POST", "/students/import", obj{"csv": old, "yearId": year, "columns": columns}, &r)
+	if r.Added != 0 || len(r.Errors) != 1 || r.Errors[0].Message != "Class “Rose” doesn't match a section in this year." {
+		t.Fatalf("import: %+v", r)
+	}
+	if again, _ := guess(admin, year); again[6] != "class" {
+		t.Errorf("the matched column was forgotten: %q", again)
+	}
+	other := one[string](t, `select id::text from academic_years where school_id = $1 and name = '2026–27'`, mary)
+	if theirs, _ := guess(signIn(t, "admin2"), other); theirs[6] != "" {
+		t.Error("one school's matches reached another school")
+	}
+
+	admin.want(200, "POST", "/students/import", obj{"csv": old, "yearId": year, "classes": []obj{{"value": "Rose"}}}, &r)
+	if r.Added != 3 {
+		t.Fatalf("import: %+v", r)
+	}
+	rows := must(owner.Query(t.Context(), `
+select s.name || ', ' || s.date_of_birth || ', ' || coalesce(c.name || x.name, 'no class') || ', ' || string_agg(l.relation || ' ' || g.name || ' ' || g.phone, ' & ' order by l.relation)
+from students s join student_guardians l on l.student_id = s.id join guardians g on g.id = l.guardian_id
+left join enrollments e on e.student_id = s.id left join sections x on x.id = e.section_id left join classes c on c.id = x.class_id
+where s.admission_no like 'OLD-%' group by s.id, c.name, x.name order by s.admission_no`))
+	got := strings.Join(must(pgx.CollectRows(rows, pgx.RowTo[string])), "\n")
+	if want := "Neel Verma, 2016-06-25, 5B, father Ajay Verma +919845055555 & mother Pooja Verma +919845055555\n" +
+		"Tia Das, 2016-09-03, 5B, father Ajay Das \nOm Das, 2017-09-03, no class, father Ajay Das "; got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+	if n := one[int](t, `select count(*) from guardians where name = 'Ajay Das'`); n != 2 {
+		t.Errorf("%d people called Ajay Das, want 2: with no phone they may be different people", n)
+	}
+	signIn(t, "teacher").want(403, "POST", "/students/import/preview", obj{"csv": old, "yearId": year}, nil)
 }

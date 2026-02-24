@@ -100,14 +100,31 @@ test("a new school applies, is approved, and gets fully set up", async ({ page, 
   await page.getByRole("button", { name: "Save teacher" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Ravi Shah" })).toContainText("Class teacher");
 
-  // A file with a mistake saves nothing; the corrected one saves everyone.
-  const file = (rows: string) => ({ name: "students.csv", mimeType: "text/csv", buffer: Buffer.from("Admission no,Name,Date of birth,Gender,Admitted on,Class,Section,Guardian name,Guardian phone\n" + rows) });
+  // A file from older software: its own headings and class names. A mistake saves nothing.
+  const file = (birth: string) => ({ name: "old-software.csv", mimeType: "text/csv", buffer: Buffer.from(
+    `Adm No,Student Name,DOB,Sex,Admission Date,Std/Sec,Father's Name,Mother's Name,Mobile No,Bus Stop\n1,Meera Rao,${birth},F,01/06/2022,V-A,Sunil Rao,Rekha Rao,9845011111,Lake Gate\n2,Vik Rao,02/01/2018,M,01/06/2024,Rose,Sunil Rao,Rekha Rao,9845011111,Lake Gate\n`) });
+  const next = page.getByRole("button", { name: "Next", exact: true });
   await page.goto("/students/import");
-  await page.getByLabel("CSV file").setInputFiles(file("1,Meera Rao,31/02/2016,F,01/06/2022,5,A,Rekha Rao,9845011111\n2,Vik Rao,02/01/2018,M,01/06/2024,5,A,Rekha Rao,9845011111\n"));
-  await page.getByRole("button", { name: "Import" }).click();
+  await page.getByLabel("CSV file").setInputFiles(file("31/02/2016"));
+  await next.click();
+  await expect(page.getByLabel("DOB goes to")).toHaveValue("dateOfBirth");
+  await expect(page.getByLabel("Bus Stop goes to")).toHaveValue("");
+  await page.getByLabel("Std/Sec goes to").selectOption("Class");
+  await next.click();
+  await expect(page.getByLabel("V-A goes to").locator("option:checked")).toHaveText("Class 5 A");
+  await expect(page.getByRole("button", { name: "Choose 1 more" })).toBeDisabled();
+  await page.getByLabel("Rose goes to").selectOption("Class 5 A");
+  await expect(page.getByText("These columns will not be imported:").locator("..")).toContainText("Bus Stop");
+  await page.getByRole("button", { name: "Import", exact: true }).click();
   await expect(page.getByRole("cell", { name: "Date of birth must be a date, such as 25/06/2015." })).toBeVisible();
-  await page.getByLabel("CSV file").setInputFiles(file("1,Meera Rao,28/02/2016,F,01/06/2022,5,A,Rekha Rao,9845011111\n2,Vik Rao,02/01/2018,M,01/06/2024,5,A,Rekha Rao,9845011111\n"));
-  await page.getByRole("button", { name: "Import" }).click();
+
+  // The corrected file needs no matching: both choices were remembered.
+  await page.getByLabel("CSV file").setInputFiles(file("28/02/2016"));
+  await next.click();
+  await expect(page.getByLabel("Std/Sec goes to")).toHaveValue("class");
+  await next.click();
+  await expect(page.getByLabel("Rose goes to").locator("option:checked")).toHaveText("Class 5 A");
+  await page.getByRole("button", { name: "Import", exact: true }).click();
   await expect(page.getByText("2 people added.")).toBeVisible();
 
   // The section is now full.

@@ -20,7 +20,7 @@ const verbs: Record<string, string> = { insert: "added", update: "changed", dele
 const things: Record<string, string> = {
   academic_years: "Academic year", memberships: "Role", schools: "School",
   classes: "Class", subjects: "Subject", sections: "Section", students: "Student", guardians: "Guardian", student_guardians: "Guardian link",
-  employees: "Staff record", enrollments: "Class place", teaching_assignments: "Teaching", invitations: "Invitation", users: "Account",
+  employees: "Staff record", enrollments: "Class place", teaching_assignments: "Teaching", invitations: "Invitation", import_matches: "Import matching", users: "Account",
 };
 const boring = new Set(["id", "created_at", "updated_at", "token_hash"]);
 

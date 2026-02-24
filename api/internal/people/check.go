@@ -28,10 +28,12 @@ func Phone(raw string) (string, bool) {
 	return "+91" + digits, phonePattern.MatchString(digits)
 }
 
-// date accepts 2026-04-01 and the Indian order, 1/4/2026.
+// date accepts 2026-04-01, the Indian order 1/4/2026, and what Excel and databases make of them.
+// Two-digit years come last, so 1/4/2026 is never read as the year 20.
 func date(raw string) (string, bool) {
 	raw = strings.TrimSpace(raw)
-	for _, layout := range []string{"2006-01-02", "2/1/2006", "2-1-2006", "2.1.2006"} {
+	for _, layout := range []string{"2006-01-02", "2/1/2006", "2-1-2006", "2.1.2006", "2-Jan-2006", "2 Jan 2006", "2 January 2006",
+		"2006-01-02 15:04:05", "2006-01-02T15:04:05", "2/1/2006 15:04", "2-1-2006 15:04", "2/1/06", "2-1-06", "2-Jan-06"} {
 		if t, err := time.Parse(layout, raw); err == nil && t.Year() >= 1900 {
 			return t.Format("2006-01-02"), true
 		}
@@ -66,7 +68,10 @@ func (p problems) date(field string, v *string, required bool) {
 }
 
 func (p problems) phone(field string, v *string, required bool) {
-	if *v = strings.TrimSpace(*v); *v == "" && !required {
+	if *v = strings.TrimSpace(*v); *v == "" {
+		if required {
+			p[field] = "is required"
+		}
 		return
 	}
 	n, ok := Phone(*v)
@@ -157,7 +162,8 @@ func (e *EmployeeInput) check() problems {
 	p.email("email", &e.Email)
 	p.date("joinedOn", &e.JoinedOn, true)
 	p.date("leftOn", &e.LeftOn, false)
-	p.choice("kind", &e.Kind, map[string]string{"teacher": "teacher", "staff": "staff"}, "must be teacher or staff")
+	p.choice("kind", &e.Kind, map[string]string{"teacher": "teacher", "teaching": "teacher", "teaching staff": "teacher",
+		"staff": "staff", "other staff": "staff", "non-teaching": "staff", "non teaching": "staff", "nonteaching": "staff", "non-teaching staff": "staff", "non teaching staff": "staff"}, "must be teacher or staff")
 	if len(p) == 0 && e.LeftOn != "" && e.LeftOn < e.JoinedOn {
 		p["leftOn"] = "can't be before the joining date"
 	}

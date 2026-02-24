@@ -262,6 +262,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employees/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read a staff file and suggest how its columns match. Saves nothing */
+        post: operations["post-employees-import-preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employees/{id}": {
         parameters: {
             query?: never;
@@ -624,6 +641,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/students/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read a students file and suggest how its columns and classes match. Saves nothing */
+        post: operations["post-students-import-preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/students/{id}": {
         parameters: {
             query?: never;
@@ -778,6 +812,11 @@ export interface components {
             table?: string;
             user?: string;
         };
+        ClassMatch: {
+            /** @description Leave out to add these students without a class */
+            sectionId?: string;
+            value: string;
+        };
         Created: {
             id: string;
         };
@@ -881,6 +920,24 @@ export interface components {
             phone: string;
             relation: string;
         };
+        ImportField: {
+            label: string;
+            name: string;
+            required: boolean;
+        };
+        ImportFile: {
+            /** @description One field name per column, or an empty string to leave it out. Guessed when missing */
+            columns?: string[] | null;
+            csv: string;
+        };
+        ImportPreview: {
+            classes: components["schemas"]["PreviewClass"][];
+            columns: components["schemas"]["PreviewColumn"][];
+            fields: components["schemas"]["ImportField"][];
+            /** Format: int64 */
+            people: number;
+            sections: components["schemas"]["SectionChoice"][];
+        };
         ImportResult: {
             /** Format: int64 */
             added: number;
@@ -974,9 +1031,6 @@ export interface components {
             /** @enum {string} */
             role: "school_admin" | "principal" | "vice_principal" | "teacher" | "accountant" | "staff";
         };
-        "Post-employees-importRequest": {
-            csv: string;
-        };
         "Post-platform-applications-by-id-approveRequest": {
             code: string;
         };
@@ -1003,9 +1057,19 @@ export interface components {
             name: string;
             yearId: string;
         };
-        "Post-students-importRequest": {
+        "Post-students-import-previewRequest": {
+            /** @description One field name per column, or an empty string to leave it out. Guessed when missing */
+            columns?: string[] | null;
             csv: string;
-            /** @description The year the class and section columns refer to */
+            yearId: string;
+        };
+        "Post-students-importRequest": {
+            /** @description Which section each class in the file means. The rest are guessed */
+            classes?: components["schemas"]["ClassMatch"][] | null;
+            /** @description One field name per column, or an empty string to leave it out. Guessed when missing */
+            columns?: string[] | null;
+            csv: string;
+            /** @description The year the classes belong to */
             yearId: string;
         };
         "Post-studentsRequest": {
@@ -1018,6 +1082,21 @@ export interface components {
             leftOn: string;
             name: string;
             sectionId?: string;
+        };
+        PreviewClass: {
+            matched: boolean;
+            /** @description Missing when the students are left unplaced */
+            sectionId?: string;
+            /** Format: int64 */
+            students: number;
+            /** @description As written in the file */
+            value: string;
+        };
+        PreviewColumn: {
+            examples: string[];
+            /** @description Our best guess. Empty means the column is left out */
+            field: string;
+            heading: string;
         };
         "Put-auth-schoolRequest": {
             schoolId: string;
@@ -1054,6 +1133,10 @@ export interface components {
             students: number;
             yearId: string;
             yearName: string;
+        };
+        SectionChoice: {
+            id: string;
+            name: string;
         };
         SectionDetail: {
             /** Format: int32 */
@@ -1668,7 +1751,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-employees-importRequest"];
+                "application/json": components["schemas"]["ImportFile"];
             };
         };
         responses: {
@@ -1679,6 +1762,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-employees-import-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportFile"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreview"];
                 };
             };
             /** @description Error */
@@ -2493,6 +2609,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-students-import-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-students-import-previewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreview"];
                 };
             };
             /** @description Error */

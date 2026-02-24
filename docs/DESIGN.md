@@ -55,6 +55,7 @@ We found little formal research on school software. The evidence is mostly user 
 | Form that saves to the API | `SendForm` with `TextField` and `SelectField`. It shows errors, progress and success |
 | Other form control | `Field` around `Input` or `Select` |
 | One-click change | `ActionButton`, with `confirm` when it removes something |
+| Bringing in a CSV file | `ImportForm`, in three steps: file, columns, classes |
 | Search, pages and read-only details | `ListFilter`, `Pager`, `Details` |
 | List of records | `Table`, with `numeric` for figures |
 | State in a list | `Tag` |

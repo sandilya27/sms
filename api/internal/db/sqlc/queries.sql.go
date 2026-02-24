@@ -1202,6 +1202,35 @@ func (q *Queries) ListInvitations(ctx context.Context) ([]ListInvitationsRow, er
 	return items, nil
 }
 
+const listMatches = `-- name: ListMatches :many
+select source, target from import_matches where list = $1
+`
+
+type ListMatchesRow struct {
+	Source string
+	Target string
+}
+
+func (q *Queries) ListMatches(ctx context.Context, list string) ([]ListMatchesRow, error) {
+	rows, err := q.db.Query(ctx, listMatches, list)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMatchesRow
+	for rows.Next() {
+		var i ListMatchesRow
+		if err := rows.Scan(&i.Source, &i.Target); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMembers = `-- name: ListMembers :many
 select m.id, u.name, u.email, m.role, m.user_id = current_app_user() as is_me
 from memberships m join users u on u.id = m.user_id
@@ -1570,7 +1599,7 @@ func (q *Queries) SaveAssignment(ctx context.Context, arg SaveAssignmentParams) 
 
 const saveGuardian = `-- name: SaveGuardian :one
 insert into guardians (school_id, name, phone, email) values ($1, $2, $3, $4)
-on conflict (school_id, phone, lower(name)) do update
+on conflict (school_id, phone, lower(name)) where phone <> '' do update
   set email = case when excluded.email = '' then guardians.email else excluded.email end, updated_at = now()
 returning id
 `
@@ -1592,6 +1621,29 @@ func (q *Queries) SaveGuardian(ctx context.Context, arg SaveGuardianParams) (uui
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const saveMatch = `-- name: SaveMatch :exec
+insert into import_matches (school_id, list, source, target) values ($1, $2, $3, $4)
+on conflict (school_id, list, source) do update set target = excluded.target, updated_at = now()
+where import_matches.target <> excluded.target
+`
+
+type SaveMatchParams struct {
+	SchoolID uuid.UUID
+	List     string
+	Source   string
+	Target   string
+}
+
+func (q *Queries) SaveMatch(ctx context.Context, arg SaveMatchParams) error {
+	_, err := q.db.Exec(ctx, saveMatch,
+		arg.SchoolID,
+		arg.List,
+		arg.Source,
+		arg.Target,
+	)
+	return err
 }
 
 const setActiveSchool = `-- name: SetActiveSchool :exec

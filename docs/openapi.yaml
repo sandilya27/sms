@@ -105,6 +105,18 @@ components:
         - at
         - action
       type: object
+    ClassMatch:
+      additionalProperties: false
+      properties:
+        sectionId:
+          description: Leave out to add these students without a class
+          type: string
+        value:
+          maxLength: 200
+          type: string
+      required:
+        - value
+      type: object
     Created:
       additionalProperties: false
       properties:
@@ -328,6 +340,66 @@ components:
         - phone
         - email
         - relation
+      type: object
+    ImportField:
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        name:
+          type: string
+        required:
+          type: boolean
+      required:
+        - name
+        - label
+        - required
+      type: object
+    ImportFile:
+      additionalProperties: false
+      properties:
+        columns:
+          description: One field name per column, or an empty string to leave it out. Guessed when missing
+          items:
+            type: string
+          maxItems: 200
+          type:
+            - array
+            - "null"
+        csv:
+          maxLength: 900000
+          type: string
+      required:
+        - csv
+      type: object
+    ImportPreview:
+      additionalProperties: false
+      properties:
+        classes:
+          items:
+            $ref: "#/components/schemas/PreviewClass"
+          type: array
+        columns:
+          items:
+            $ref: "#/components/schemas/PreviewColumn"
+          type: array
+        fields:
+          items:
+            $ref: "#/components/schemas/ImportField"
+          type: array
+        people:
+          format: int64
+          type: integer
+        sections:
+          items:
+            $ref: "#/components/schemas/SectionChoice"
+          type: array
+      required:
+        - people
+        - fields
+        - columns
+        - classes
+        - sections
       type: object
     ImportResult:
       additionalProperties: false
@@ -603,15 +675,6 @@ components:
       required:
         - role
       type: object
-    Post-employees-importRequest:
-      additionalProperties: false
-      properties:
-        csv:
-          maxLength: 900000
-          type: string
-      required:
-        - csv
-      type: object
     Post-platform-applications-by-id-approveRequest:
       additionalProperties: false
       properties:
@@ -704,14 +767,50 @@ components:
         - name
         - capacity
       type: object
-    Post-students-importRequest:
+    Post-students-import-previewRequest:
       additionalProperties: false
       properties:
+        columns:
+          description: One field name per column, or an empty string to leave it out. Guessed when missing
+          items:
+            type: string
+          maxItems: 200
+          type:
+            - array
+            - "null"
         csv:
           maxLength: 900000
           type: string
         yearId:
-          description: The year the class and section columns refer to
+          type: string
+      required:
+        - yearId
+        - csv
+      type: object
+    Post-students-importRequest:
+      additionalProperties: false
+      properties:
+        classes:
+          description: Which section each class in the file means. The rest are guessed
+          items:
+            $ref: "#/components/schemas/ClassMatch"
+          maxItems: 500
+          type:
+            - array
+            - "null"
+        columns:
+          description: One field name per column, or an empty string to leave it out. Guessed when missing
+          items:
+            type: string
+          maxItems: 200
+          type:
+            - array
+            - "null"
+        csv:
+          maxLength: 900000
+          type: string
+        yearId:
+          description: The year the classes belong to
           type: string
       required:
         - yearId
@@ -745,6 +844,42 @@ components:
         - address
         - admittedOn
         - leftOn
+      type: object
+    PreviewClass:
+      additionalProperties: false
+      properties:
+        matched:
+          type: boolean
+        sectionId:
+          description: Missing when the students are left unplaced
+          type: string
+        students:
+          format: int64
+          type: integer
+        value:
+          description: As written in the file
+          type: string
+      required:
+        - value
+        - students
+        - matched
+      type: object
+    PreviewColumn:
+      additionalProperties: false
+      properties:
+        examples:
+          items:
+            type: string
+          type: array
+        field:
+          description: Our best guess. Empty means the column is left out
+          type: string
+        heading:
+          type: string
+      required:
+        - heading
+        - examples
+        - field
       type: object
     Put-auth-schoolRequest:
       additionalProperties: false
@@ -830,6 +965,17 @@ components:
         - yearName
         - students
         - classTeacher
+      type: object
+    SectionChoice:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
       type: object
     SectionDetail:
       additionalProperties: false
@@ -1430,7 +1576,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/Post-employees-importRequest"
+              $ref: "#/components/schemas/ImportFile"
         required: true
       responses:
         "200":
@@ -1446,6 +1592,29 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Add teachers and staff from a CSV file. One mistake stops the whole file
+  /api/v1/employees/import/preview:
+    post:
+      operationId: post-employees-import-preview
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportFile"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportPreview"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Read a staff file and suggest how its columns match. Saves nothing
   /api/v1/employees/{id}:
     get:
       operationId: get-employees-by-id
@@ -2035,6 +2204,29 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Add students from a CSV file. One mistake stops the whole file
+  /api/v1/students/import/preview:
+    post:
+      operationId: post-students-import-preview
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-students-import-previewRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportPreview"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Read a students file and suggest how its columns and classes match. Saves nothing
   /api/v1/students/{id}:
     get:
       operationId: get-students-by-id

@@ -3,23 +3,16 @@ package people
 import (
 	"bytes"
 	"context"
-	"encoding/csv"
-	"errors"
 	"fmt"
-	"io"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
-	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 
 	"github.com/sandilya27/sms/api/internal/access"
 	"github.com/sandilya27/sms/api/internal/db/sqlc"
 	"github.com/sandilya27/sms/api/internal/httpapi"
 )
-
-const maxRows = 2000
 
 type RowError struct {
 	Line    int    `json:"line" doc:"Line in the file, where the headings are line 1"`
@@ -32,106 +25,76 @@ type ImportResult struct {
 	Errors []RowError `json:"errors" nullable:"false"`
 }
 
-type row struct {
-	line  int
-	cells map[string]string
+// ImportFile is the file, and which field each of its columns holds, in order.
+type ImportFile struct {
+	CSV     string   `json:"csv" maxLength:"900000"`
+	Columns []string `json:"columns,omitempty" maxItems:"200" doc:"One field name per column, or an empty string to leave it out. Guessed when missing"`
 }
 
-// heading treats "Date of birth", "date_of_birth" and "DateOfBirth" as the same.
-func heading(s string) string {
-	return strings.NewReplacer(" ", "", "_", "", "-", "", ".", "").Replace(strings.ToLower(strings.TrimSpace(s)))
+type ClassMatch struct {
+	Value     string     `json:"value" maxLength:"200"`
+	SectionID *uuid.UUID `json:"sectionId,omitempty" doc:"Leave out to add these students without a class"`
 }
 
-func readCSV(raw string, required []string) ([]row, error) {
-	raw = strings.TrimPrefix(raw, "\uFEFF") // Excel adds this
-	if !utf8.ValidString(raw) || strings.ContainsRune(raw, utf8.RuneError) {
-		return nil, huma.Error422UnprocessableEntity("Some letters in this file can't be read. In Excel, save it as “CSV UTF-8”.")
-	}
-	r := csv.NewReader(bytes.NewReader([]byte(raw)))
-	r.FieldsPerRecord = -1
-	heads, err := r.Read()
+// load reads the file and settles its columns.
+func (in ImportFile) load(ctx context.Context, q *sqlc.Queries, fields []ImportField, list string) (*file, []string, error) {
+	f, err := readCSV(in.CSV)
 	if err != nil {
-		return nil, huma.Error422UnprocessableEntity("The file is empty or is not a CSV file.")
+		return nil, nil, err
 	}
-	for i := range heads {
-		heads[i] = heading(heads[i])
-	}
-	var missing []string
-	for _, name := range required {
-		if !slices.Contains(heads, heading(name)) {
-			missing = append(missing, name)
-		}
-	}
-	if len(missing) > 0 {
-		return nil, huma.Error422UnprocessableEntity("The first line must have these headings too: " + strings.Join(missing, ", ") + ".")
-	}
-
-	var rows []row
-	for {
-		record, err := r.Read()
-		if errors.Is(err, io.EOF) {
-			break
-		}
+	columns := in.Columns
+	if columns == nil {
+		saved, err := savedMatches(ctx, q, list)
 		if err != nil {
-			return nil, huma.Error422UnprocessableEntity("The file is not a valid CSV file: " + err.Error() + ".")
+			return nil, nil, err
 		}
-		line, _ := r.FieldPos(0)
-		cells := map[string]string{}
-		for i, v := range record {
-			if v = strings.TrimSpace(v); v != "" && i < len(heads) {
-				cells[heads[i]] = v
+		columns = guessColumns(f.heads, fields, saved)
+	}
+	return f, columns, checkColumns(f.heads, columns, fields)
+}
+
+func saveColumns(ctx context.Context, q *sqlc.Queries, school uuid.UUID, list string, heads, columns []string) error {
+	for i, h := range heads {
+		if key := heading(h); key != "" {
+			if err := q.SaveMatch(ctx, sqlc.SaveMatchParams{SchoolID: school, List: list, Source: key, Target: columns[i]}); err != nil {
+				return err
 			}
 		}
-		if len(cells) == 0 {
-			continue // Excel often leaves blank lines at the end
-		}
-		if rows = append(rows, row{line, cells}); len(rows) > maxRows {
-			return nil, huma.Error422UnprocessableEntity(fmt.Sprintf("Import up to %d people at a time. Split the file and import each part.", maxRows))
-		}
 	}
-	if len(rows) == 0 {
-		return nil, huma.Error422UnprocessableEntity("The file has headings but no people.")
-	}
-	return rows, nil
+	return nil
 }
 
-// labels turns API field names into the headings people see in the file.
-var labels = map[string]string{
-	"admissionNo": "Admission no", "name": "Name", "dateOfBirth": "Date of birth", "gender": "Gender", "address": "Address",
-	"admittedOn": "Admitted on", "employeeNo": "Employee no", "kind": "Kind", "jobTitle": "Job title", "phone": "Phone", "email": "Email",
-	"joinedOn": "Joined on",
-}
-
-func (p problems) report(line int, prefix string) (out []RowError) {
+func (p problems) report(line int, fields []ImportField) (out []RowError) {
 	for field, message := range p {
-		label := labels[field]
-		if prefix != "" {
-			label = prefix + " " + strings.ToLower(field)
-		}
+		label := fields[slices.IndexFunc(fields, func(f ImportField) bool { return f.Name == field })].Label
 		out = append(out, RowError{line, label + " " + message + "."})
 	}
 	return out
 }
 
+func (p problems) reportGuardian(line int, who string) (out []RowError) {
+	for field, message := range p {
+		out = append(out, RowError{line, who + " " + field + " " + message + "."})
+	}
+	return out
+}
+
 // repeated finds numbers used twice in the file or already in the school.
-func repeated(rows []row, column, label string, taken func([]string) ([]string, error)) (out []RowError, err error) {
-	first := map[string]int{}
-	for _, r := range rows {
-		n := strings.ToLower(strings.Join(strings.Fields(r.cells[column]), " "))
+func repeated(rows []row, numbers []string, label string, taken func([]string) ([]string, error)) (out []RowError, err error) {
+	first, all := map[string]int{}, []string{}
+	for i, r := range rows {
+		n := strings.ToLower(strings.Join(strings.Fields(numbers[i]), " "))
 		if n == "" {
 			continue
 		}
 		if line, seen := first[n]; seen {
-			out = append(out, RowError{r.line, fmt.Sprintf("%s %s is also on line %d.", label, r.cells[column], line)})
+			out = append(out, RowError{r.line, fmt.Sprintf("%s %s is also on line %d.", label, numbers[i], line)})
 		} else {
 			first[n] = r.line
+			all = append(all, n)
 		}
 	}
-	numbers := make([]string, 0, len(first))
-	for n := range first {
-		numbers = append(numbers, n)
-	}
-	used, err := taken(numbers)
+	used, err := taken(all)
 	for _, n := range used {
 		out = append(out, RowError{first[n], fmt.Sprintf("%s %s is already used in your school.", label, n)})
 	}
@@ -148,27 +111,100 @@ func rejected(errs []RowError) *httpapi.One[ImportResult] {
 	return &httpapi.One[ImportResult]{Body: ImportResult{Errors: errs}}
 }
 
+// guardiansIn finds up to three people in a row. A phone or email with no guardian's name
+// belongs to the family, so it fills in for parents who have none of their own.
+func guardiansIn(c map[string]string, line int) (out []GuardianInput, errs []RowError) {
+	add := func(who string, g GuardianInput) {
+		p := g.check()
+		if g.Phone == "" { // old records often lack one
+			delete(p, "phone")
+		}
+		errs = append(errs, p.reportGuardian(line, who)...)
+		out = append(out, g)
+	}
+	father := GuardianInput{c["fatherName"], c["fatherPhone"], c["fatherEmail"], "father"}
+	mother := GuardianInput{c["motherName"], c["motherPhone"], c["motherEmail"], "mother"}
+	other := GuardianInput{c["guardianName"], c["guardianPhone"], c["guardianEmail"], c["relation"]}
+	if other.Name == "" && father.Name+mother.Name != "" {
+		first := &father
+		if father.Name == "" {
+			first = &mother
+		}
+		if first.Email == "" {
+			first.Email = other.Email
+		}
+		for _, g := range []*GuardianInput{&father, &mother} {
+			if g.Name != "" && g.Phone == "" {
+				g.Phone = other.Phone
+			}
+		}
+		other = GuardianInput{}
+	}
+	if father.Name+father.Phone+father.Email != "" {
+		add("Father", father)
+	}
+	if mother.Name+mother.Phone+mother.Email != "" {
+		add("Mother", mother)
+	}
+	if other.Name+other.Phone+other.Email != "" {
+		add("Guardian", other)
+	}
+	return out, errs
+}
+
 type newStudent struct {
 	StudentInput
-	guardian *GuardianInput
-	section  *uuid.UUID
+	guardians []GuardianInput
+	section   uuid.UUID // uuid.Nil: no class yet
 }
 
 func importRoutes(r httpapi.Router) {
-	// shortcut: rows are saved one at a time inside the request; move to a worker job if 2,000 rows is not enough.
-	httpapi.Route(r, httpapi.Op{Method: "POST", Path: "/students/import", Permission: "students:manage", Summary: "Add students from a CSV file. One mistake stops the whole file"},
+	httpapi.Route(r, httpapi.Op{Method: "POST", Path: "/students/import/preview", Permission: "students:manage", Summary: "Read a students file and suggest how its columns and classes match. Saves nothing"},
 		func(ctx context.Context, req *httpapi.Request, in *struct {
 			Body struct {
-				YearID uuid.UUID `json:"yearId" doc:"The year the class and section columns refer to"`
-				CSV    string    `json:"csv" maxLength:"900000"`
+				ImportFile
+				YearID uuid.UUID `json:"yearId"`
 			}
-		}) (*httpapi.One[ImportResult], error) {
-			rows, err := readCSV(in.Body.CSV, []string{"Admission no", "Name", "Date of birth", "Gender", "Admitted on"})
+		}) (*httpapi.One[ImportPreview], error) {
+			f, err := readCSV(in.Body.CSV)
 			if err != nil {
 				return nil, err
 			}
 			q := sqlc.New(req.Tx)
-			errs, err := repeated(rows, "admissionno", "Admission no", func(n []string) ([]string, error) { return q.TakenAdmissionNumbers(ctx, n) })
+			p, err := preview(ctx, q, f, studentFields, "student_columns", in.Body.Columns)
+			if err != nil {
+				return nil, err
+			}
+			if in.Body.Columns != nil {
+				err = p.addClasses(ctx, q, f, in.Body.Columns, in.Body.YearID)
+			}
+			return &httpapi.One[ImportPreview]{Body: *p}, err
+		})
+
+	httpapi.Route(r, httpapi.Op{Method: "POST", Path: "/employees/import/preview", Permission: "employees:manage", Summary: "Read a staff file and suggest how its columns match. Saves nothing"},
+		func(ctx context.Context, req *httpapi.Request, in *httpapi.One[ImportFile]) (*httpapi.One[ImportPreview], error) {
+			f, err := readCSV(in.Body.CSV)
+			if err != nil {
+				return nil, err
+			}
+			p, err := preview(ctx, sqlc.New(req.Tx), f, employeeFields, "employee_columns", in.Body.Columns)
+			if err != nil {
+				return nil, err
+			}
+			return &httpapi.One[ImportPreview]{Body: *p}, nil
+		})
+
+	// shortcut: rows are saved one at a time inside the request; move to a worker job if 2,000 rows is not enough.
+	httpapi.Route(r, httpapi.Op{Method: "POST", Path: "/students/import", Permission: "students:manage", Summary: "Add students from a CSV file. One mistake stops the whole file"},
+		func(ctx context.Context, req *httpapi.Request, in *struct {
+			Body struct {
+				ImportFile
+				YearID  uuid.UUID    `json:"yearId" doc:"The year the classes belong to"`
+				Classes []ClassMatch `json:"classes,omitempty" maxItems:"500" doc:"Which section each class in the file means. The rest are guessed"`
+			}
+		}) (*httpapi.One[ImportResult], error) {
+			q := sqlc.New(req.Tx)
+			f, columns, err := in.Body.load(ctx, q, studentFields, "student_columns")
 			if err != nil {
 				return nil, err
 			}
@@ -176,27 +212,55 @@ func importRoutes(r httpapi.Router) {
 			if err != nil {
 				return nil, err
 			}
-			byName := map[string]uuid.UUID{}
-			for _, s := range sections {
-				byName[strings.ToLower(s.ClassName+"|"+s.Name)] = s.ID
+
+			// Remember the matches even if a row is wrong, so the corrected file needs no matching.
+			if err := saveColumns(ctx, q, req.School, "student_columns", f.heads, columns); err != nil {
+				return nil, err
+			}
+			for _, m := range in.Body.Classes {
+				target := ""
+				if m.SectionID != nil {
+					i := slices.IndexFunc(sections, func(s sqlc.ListSectionsRow) bool { return s.ID == *m.SectionID })
+					if i < 0 {
+						return nil, httpapi.Invalid(map[string]string{"classes": "a chosen section is not in this year"})
+					}
+					target = sectionName(sections[i])
+				}
+				if err := q.SaveMatch(ctx, sqlc.SaveMatchParams{SchoolID: req.School, List: "classes", Source: strings.ToLower(m.Value), Target: target}); err != nil {
+					return nil, err
+				}
+			}
+
+			people, values, numbers := []map[string]string{}, []string{}, []string{}
+			for _, r := range f.rows {
+				c := person(r, columns)
+				people, values, numbers = append(people, c), append(values, classIn(c)), append(numbers, c["admissionNo"])
+			}
+			saved, err := savedMatches(ctx, q, "classes")
+			if err != nil {
+				return nil, err
+			}
+			placed := guessSections(values, sections, saved)
+			errs, err := repeated(f.rows, numbers, "Admission no", func(n []string) ([]string, error) { return q.TakenAdmissionNumbers(ctx, n) })
+			if err != nil {
+				return nil, err
 			}
 
 			students, wanted := []newStudent{}, map[uuid.UUID][]int{} // wanted: lines asking for each section
-			for _, r := range rows {
-				c := r.cells
-				s := newStudent{StudentInput: StudentInput{AdmissionNo: c["admissionno"], Name: c["name"], DateOfBirth: c["dateofbirth"],
-					Gender: c["gender"], Address: c["address"], AdmittedOn: c["admittedon"]}}
-				errs = append(errs, s.check().report(r.line, "")...)
-				if c["guardianname"]+c["guardianphone"]+c["guardianemail"] != "" {
-					s.guardian = &GuardianInput{c["guardianname"], c["guardianphone"], c["guardianemail"], c["relation"]}
-					errs = append(errs, s.guardian.check().report(r.line, "Guardian")...)
-				}
-				if c["class"]+c["section"] != "" {
-					if id, ok := byName[strings.ToLower(c["class"]+"|"+c["section"])]; ok {
-						s.section = &id
-						wanted[id] = append(wanted[id], r.line)
-					} else {
-						errs = append(errs, RowError{r.line, strings.TrimSpace(fmt.Sprintf("Class %s section %s", c["class"], c["section"])) + " doesn't exist in this year."})
+			for i, c := range people {
+				line := f.rows[i].line
+				s := newStudent{StudentInput: StudentInput{AdmissionNo: c["admissionNo"], Name: c["name"], DateOfBirth: c["dateOfBirth"],
+					Gender: c["gender"], Address: c["address"], AdmittedOn: c["admittedOn"]}}
+				errs = append(errs, s.check().report(line, studentFields)...)
+				var wrong []RowError
+				s.guardians, wrong = guardiansIn(c, line)
+				errs = append(errs, wrong...)
+				if v := values[i]; v != "" {
+					id, ok := placed[v]
+					if !ok {
+						errs = append(errs, RowError{line, fmt.Sprintf("Class “%s” doesn't match a section in this year.", v)})
+					} else if s.section = id; id != uuid.Nil {
+						wanted[id] = append(wanted[id], line)
 					}
 				}
 				students = append(students, s)
@@ -207,7 +271,6 @@ func importRoutes(r httpapi.Router) {
 				ids = append(ids, id)
 			}
 			slices.SortFunc(ids, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) }) // same order every time, so imports can't deadlock
-			years := map[uuid.UUID]uuid.UUID{}
 			for _, id := range ids {
 				section, err := q.LockSection(ctx, id)
 				if err != nil {
@@ -217,7 +280,6 @@ func importRoutes(r httpapi.Router) {
 				if err != nil {
 					return nil, err
 				}
-				years[id] = section.YearID
 				free := max(int(section.Capacity)-int(used), 0)
 				if lines := wanted[id]; len(lines) > free {
 					errs = append(errs, RowError{lines[free], fmt.Sprintf("This section has only %d free seats, and the file has %d students for it.", free, len(lines))})
@@ -232,13 +294,13 @@ func importRoutes(r httpapi.Router) {
 				if err != nil {
 					return nil, err
 				}
-				if s.guardian != nil {
-					if err := saveGuardian(ctx, q, req.School, id, *s.guardian); err != nil {
+				for _, g := range s.guardians {
+					if err := saveGuardian(ctx, q, req.School, id, g); err != nil {
 						return nil, err
 					}
 				}
-				if s.section != nil {
-					if err := q.Enroll(ctx, sqlc.EnrollParams{SchoolID: req.School, StudentID: id, YearID: years[*s.section], SectionID: *s.section}); err != nil {
+				if s.section != uuid.Nil {
+					if err := q.Enroll(ctx, sqlc.EnrollParams{SchoolID: req.School, StudentID: id, YearID: in.Body.YearID, SectionID: s.section}); err != nil {
 						return nil, err
 					}
 				}
@@ -247,28 +309,28 @@ func importRoutes(r httpapi.Router) {
 		})
 
 	httpapi.Route(r, httpapi.Op{Method: "POST", Path: "/employees/import", Permission: "employees:manage", Summary: "Add teachers and staff from a CSV file. One mistake stops the whole file"},
-		func(ctx context.Context, req *httpapi.Request, in *struct {
-			Body struct {
-				CSV string `json:"csv" maxLength:"900000"`
-			}
-		}) (*httpapi.One[ImportResult], error) {
-			rows, err := readCSV(in.Body.CSV, []string{"Employee no", "Name", "Kind", "Joined on"})
-			if err != nil {
-				return nil, err
-			}
+		func(ctx context.Context, req *httpapi.Request, in *httpapi.One[ImportFile]) (*httpapi.One[ImportResult], error) {
 			q := sqlc.New(req.Tx)
-			errs, err := repeated(rows, "employeeno", "Employee no", func(n []string) ([]string, error) { return q.TakenEmployeeNumbers(ctx, n) })
+			f, columns, err := in.Body.load(ctx, q, employeeFields, "employee_columns")
 			if err != nil {
 				return nil, err
 			}
-			people := []EmployeeInput{}
-			for _, r := range rows {
-				c := r.cells
-				e := EmployeeInput{EmployeeNo: c["employeeno"], Name: c["name"], Kind: c["kind"], JobTitle: c["jobtitle"], Phone: c["phone"], Email: c["email"], JoinedOn: c["joinedon"]}
-				errs = append(errs, e.check().report(r.line, "")...)
+			if err := saveColumns(ctx, q, req.School, "employee_columns", f.heads, columns); err != nil {
+				return nil, err
+			}
+			people, numbers, errs := []EmployeeInput{}, []string{}, []RowError{}
+			for _, r := range f.rows {
+				c := person(r, columns)
+				e := EmployeeInput{EmployeeNo: c["employeeNo"], Name: c["name"], Kind: c["kind"], JobTitle: c["jobTitle"], Phone: c["phone"], Email: c["email"], JoinedOn: c["joinedOn"]}
+				numbers = append(numbers, c["employeeNo"])
+				errs = append(errs, e.check().report(r.line, employeeFields)...)
 				people = append(people, e)
 			}
-			if len(errs) > 0 {
+			used, err := repeated(f.rows, numbers, "Employee no", func(n []string) ([]string, error) { return q.TakenEmployeeNumbers(ctx, n) })
+			if err != nil {
+				return nil, err
+			}
+			if errs = append(errs, used...); len(errs) > 0 {
 				return rejected(errs), nil
 			}
 			for _, e := range people {

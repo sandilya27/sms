@@ -274,7 +274,11 @@ A Postgres trigger on every important table saves the old row, new row, user, sc
 | Monthly payroll draft | Accountant starts it; safe to run again |
 | Overdue books and fees | Daily |
 
-CSV imports of up to 2,000 people run inside the request, and save everyone or nobody.
+CSV imports of up to 2,000 people run inside the request, and save everyone or nobody. Files from other software are matched first:
+
+1. The API suggests a field for each column, and a section for each class name such as `V-A`. The user corrects them.
+2. The choices are saved per school in `import_matches`, so the next file needs no matching. They are saved even when a row has a mistake.
+3. A family phone fills in for a father or mother who has none. A parent with no phone is never merged with another person of the same name.
 
 Jobs are queued in the same transaction as the change that caused them. Jobs may run twice, so each one must be safe to repeat.
 
