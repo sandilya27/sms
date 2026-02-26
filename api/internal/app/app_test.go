@@ -296,6 +296,7 @@ func TestLogin(t *testing.T) {
 }
 
 func TestLockout(t *testing.T) {
+	defer owner.Exec(context.Background(), `delete from auth_throttle`)
 	// Parallel guesses must not get past the limit.
 	var wg sync.WaitGroup
 	var mu sync.Mutex
@@ -317,6 +318,7 @@ func TestLockout(t *testing.T) {
 
 func TestPasswordReset(t *testing.T) {
 	ctx := t.Context()
+	defer owner.Exec(context.Background(), `update users u set password_hash = v.password_hash from users v where u.email = 'student@demo.test' and v.email = 'vice@demo.test'`)
 	old := signIn(t, "student")
 	c := &client{t: t}
 	c.want(204, "POST", "/auth/reset-requests", map[string]string{"email": "student@demo.test"}, nil)

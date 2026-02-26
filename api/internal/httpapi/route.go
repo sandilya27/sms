@@ -76,6 +76,9 @@ func Route[I, O any](r Router, op Op, handle func(context.Context, *Request, *I)
 			if req.Person, err = access.Load(ctx, tx, meta.Token, actor); err != nil {
 				return err
 			}
+			if req.Person.MustChangePassword && op.Permission != SignedIn {
+				return huma.Error403Forbidden("Choose your own password first.")
+			}
 			switch {
 			case op.Permission == SignedIn:
 				return nil
@@ -116,6 +119,15 @@ func Route[I, O any](r Router, op Op, handle func(context.Context, *Request, *I)
 
 var errDenied = huma.Error403Forbidden("You don't have permission to do this.")
 
+// What to say when the database refuses something that needs more than "already exists".
+var conflicts = map[string]string{
+	"periods_overlap":        "Those times overlap another period.",
+	"slots_teacher_free":     "That teacher already has a lesson at that time in another section.",
+	"cover_teacher_free":     "That teacher is already covering another lesson then.",
+	"leave_student_overlap":  "There is already leave on some of these dates.",
+	"leave_employee_overlap": "There is already leave on some of these dates.",
+}
+
 // clean keeps internal details out of responses.
 func clean(meta Meta, err error) error {
 	if err == nil {
@@ -131,6 +143,9 @@ func clean(meta Meta, err error) error {
 		return huma.Error404NotFound("Not found. It may have been removed, or you may not have access to it.")
 	}
 	if pg := (*pgconn.PgError)(nil); errors.As(err, &pg) {
+		if message, ok := conflicts[pg.ConstraintName]; ok {
+			return huma.Error409Conflict(message)
+		}
 		switch pg.Code {
 		case "23505":
 			return huma.Error409Conflict("That already exists.")

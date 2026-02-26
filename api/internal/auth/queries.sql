@@ -1,8 +1,11 @@
 -- name: GetUserByEmail :one
-select id, email, name, password_hash, status from users where email = $1;
+select id, name, password_hash, status from users where email = sqlc.arg(email)::text;
 
 -- name: GetUser :one
-select id, email, name, status from users where id = $1;
+select id, coalesce(email, '')::text as email, name, password_hash, status from users where id = $1;
+
+-- name: FindStudentLogin :one
+select u.id, u.name, u.password_hash, u.status from users u where u.id = find_student_login(sqlc.arg(code)::text, sqlc.arg(admission_no)::text);
 
 -- name: CountAttempt :one
 insert into auth_throttle (key, attempts, window_ends)
@@ -28,6 +31,9 @@ update sessions set active_school_id = $2 where token_hash = $1;
 -- name: DeleteSession :exec
 delete from sessions where token_hash = $1;
 
+-- name: DeleteOtherSessions :exec
+delete from sessions where user_id = $1 and token_hash <> $2;
+
 -- name: DeleteUserSessions :exec
 delete from sessions where user_id = $1;
 
@@ -39,10 +45,10 @@ update auth_tokens t set used_at = now()
 from users u
 where t.token_hash = $1 and t.used_at is null and t.expires_at > now()
   and u.id = t.user_id and u.status = 'active'
-returning u.id, u.email;
+returning u.id, coalesce(u.email, '')::text as email;
 
 -- name: SetPassword :exec
-update users set password_hash = $2, updated_at = now() where id = $1;
+update users set password_hash = $2, must_change_password = false, updated_at = now() where id = $1;
 
 -- name: ExpireUserTokens :exec
 update auth_tokens set used_at = now() where user_id = $1 and used_at is null;

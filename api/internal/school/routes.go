@@ -21,15 +21,16 @@ import (
 )
 
 type Settings struct {
-	Name    string `json:"name" minLength:"1" maxLength:"120" pattern:"\\S"`
-	Code    string `json:"code" readOnly:"true"`
-	Colours string `json:"colours" enum:"bottle,maroon,navy,royal,plum,teal,rust,slate"`
-	Phone   string `json:"phone" maxLength:"30"`
-	Email   string `json:"email" maxLength:"254"`
-	Address string `json:"address" maxLength:"300"`
-	City    string `json:"city" maxLength:"80"`
-	State   string `json:"state" maxLength:"80"`
-	Pin     string `json:"pin" pattern:"^([1-9][0-9]{5})?$" patternDescription:"a 6-digit PIN code"`
+	Name           string `json:"name" minLength:"1" maxLength:"120" pattern:"\\S"`
+	Code           string `json:"code" readOnly:"true"`
+	Colours        string `json:"colours" enum:"bottle,maroon,navy,royal,plum,teal,rust,slate"`
+	Phone          string `json:"phone" maxLength:"30"`
+	Email          string `json:"email" maxLength:"254"`
+	Address        string `json:"address" maxLength:"300"`
+	City           string `json:"city" maxLength:"80"`
+	State          string `json:"state" maxLength:"80"`
+	Pin            string `json:"pin" pattern:"^([1-9][0-9]{5})?$" patternDescription:"a 6-digit PIN code"`
+	AttendanceMode string `json:"attendanceMode" enum:"day,period" doc:"Take student attendance once a day, or in every period"`
 }
 
 type Member struct {
@@ -57,6 +58,7 @@ type InvitationInfo struct {
 var errLink = huma.Error400BadRequest("This invitation has expired, was withdrawn or was already used. Ask your school to send a new one.")
 
 func Routes(r httpapi.Router, queue *jobs.Client) {
+	studentRoutes(r)
 	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/school", Permission: "school:read", Summary: "The school's settings"},
 		func(ctx context.Context, req *httpapi.Request, _ *httpapi.None) (*httpapi.One[Settings], error) {
 			s, err := sqlc.New(req.Tx).GetSchool(ctx, req.School)
@@ -66,7 +68,7 @@ func Routes(r httpapi.Router, queue *jobs.Client) {
 		func(ctx context.Context, req *httpapi.Request, in *httpapi.One[Settings]) (*httpapi.None, error) {
 			s := in.Body
 			return nil, sqlc.New(req.Tx).UpdateSchool(ctx, sqlc.UpdateSchoolParams{ID: req.School, Name: s.Name, Colours: s.Colours,
-				Phone: s.Phone, Email: s.Email, Address: s.Address, City: s.City, State: s.State, Pin: s.Pin})
+				Phone: s.Phone, Email: s.Email, Address: s.Address, City: s.City, State: s.State, Pin: s.Pin, AttendanceMode: s.AttendanceMode})
 		})
 
 	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/members", Permission: "roles:read", Summary: "Who can sign in to the school, one row per role"},
@@ -102,11 +104,7 @@ func Routes(r httpapi.Router, queue *jobs.Client) {
 		})
 	httpapi.Route(r, httpapi.Op{Method: "DELETE", Path: "/invitations/{id}", Permission: "roles:manage", Summary: "Withdraw an invitation", Status: 204},
 		func(ctx context.Context, req *httpapi.Request, in *httpapi.ByID) (*httpapi.None, error) {
-			n, err := sqlc.New(req.Tx).DeleteInvitation(ctx, in.ID)
-			if err == nil && n == 0 {
-				err = pgx.ErrNoRows
-			}
-			return nil, err
+			return httpapi.Changed(sqlc.New(req.Tx).DeleteInvitation(ctx, in.ID))
 		})
 
 	send := func(ctx context.Context, req *httpapi.Request, id uuid.UUID, err error) (*httpapi.None, error) {

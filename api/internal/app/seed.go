@@ -63,7 +63,10 @@ on conflict do nothing`, school, p.email, role); err != nil {
 				}
 			}
 		}
-		_, err = tx.Exec(ctx, demoPeople)
+		if _, err = tx.Exec(ctx, demoPeople); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, demoDailyUse)
 		return err
 	})
 }
@@ -132,4 +135,30 @@ insert into teaching_assignments (school_id, section_id, employee_id, subject_id
   join (values ('greenfield', 'E004', null), ('greenfield', 'E004', 'English'), ('greenfield', 'E007', 'Mathematics'), ('greenfield', 'E008', 'Science'), ('st-marys', 'E002', null)) t (code, no, subject) on t.code = f.code
   join employees m on m.school_id = f.school_id and m.employee_no = t.no
   left join subjects j on j.school_id = f.school_id and j.name = t.subject;
+`
+
+// demoDailyUse fills Greenfield if it has no periods yet: a school day, Class 5 A's week and two announcements.
+const demoDailyUse = `
+create temp table fresh_day on commit drop as
+  select s.id as school_id from schools s where s.code = 'greenfield' and not exists (select from periods p where p.school_id = s.id);
+
+insert into periods (school_id, name, starts_at, ends_at)
+  select school_id, p.name, p.starts::time, p.ends::time from fresh_day, (values
+    ('Period 1', '08:30', '09:10'), ('Period 2', '09:10', '09:50'), ('Period 3', '09:50', '10:30'),
+    ('Period 4', '10:50', '11:30'), ('Period 5', '11:30', '12:10'), ('Period 6', '12:10', '12:50'),
+    ('Period 7', '13:30', '14:10'), ('Period 8', '14:10', '14:50')) p (name, starts, ends);
+insert into timetable_slots (school_id, year_id, section_id, day, period_id, assignment_id, employee_id)
+  select f.school_id, x.year_id, x.id, d, p.id, t.id, t.employee_id
+  from fresh_day f
+  join classes c on c.school_id = f.school_id and c.name = '5'
+  join sections x on x.class_id = c.id and x.name = 'A'
+  cross join generate_series(1, 6) d
+  join (select *, row_number() over (partition by school_id order by starts_at) as n from periods) p on p.school_id = f.school_id and (d < 6 or p.n <= 4)
+  join (select a.*, j.name as subject from teaching_assignments a join subjects j on j.id = a.subject_id) t
+    on t.section_id = x.id and t.subject = (array['English', 'Mathematics', 'Science'])[1 + (d + p.n) % 3];
+insert into announcements (school_id, title, body, audience, created_by, created_at)
+  select f.school_id, a.title, a.body, a.audience, u.id, a.at::timestamptz
+  from fresh_day f join users u on u.email = 'admin@demo.test', (values
+    ('Annual sports day', 'Sports day is on Saturday, 28 February, from 8:30 am at the school ground. Families are welcome.', 'everyone', '2026-02-16 10:00+05:30'),
+    ('Staff meeting on Friday', 'We will meet in the library at 3 pm to plan the new academic year.', 'staff', '2026-02-18 09:15+05:30')) a (title, body, audience, at);
 `

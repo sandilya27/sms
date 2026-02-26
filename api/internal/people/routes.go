@@ -8,7 +8,6 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"github.com/sandilya27/sms/api/internal/access"
 	"github.com/sandilya27/sms/api/internal/db/sqlc"
@@ -51,6 +50,7 @@ type Guardian struct {
 type Student struct {
 	ID uuid.UUID `json:"id"`
 	StudentInput
+	CanSignIn   bool         `json:"canSignIn"`
 	Enrollments []Enrollment `json:"enrollments" nullable:"false"`
 	Guardians   []Guardian   `json:"guardians" nullable:"false"`
 }
@@ -117,13 +117,6 @@ func employeeParams(school uuid.UUID, e EmployeeInput) sqlc.CreateEmployeeParams
 		Phone: e.Phone, Email: e.Email, JoinedOn: e.JoinedOn, LeftOn: e.LeftOn}
 }
 
-func changed(n int64, err error) (*httpapi.None, error) {
-	if err == nil && n == 0 {
-		err = pgx.ErrNoRows
-	}
-	return nil, err
-}
-
 func Routes(r httpapi.Router) {
 	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/students", Permission: "students:read", Summary: "List students"},
 		func(ctx context.Context, req *httpapi.Request, in *struct {
@@ -158,7 +151,7 @@ func Routes(r httpapi.Router) {
 				return nil, err
 			}
 			out := Student{ID: s.ID, StudentInput: StudentInput{s.AdmissionNo, s.Name, s.DateOfBirth, s.Gender, s.Address, s.AdmittedOn, s.LeftOn},
-				Enrollments: []Enrollment{}, Guardians: []Guardian{}}
+				CanSignIn: s.CanSignIn, Enrollments: []Enrollment{}, Guardians: []Guardian{}}
 			classes, err := q.ListEnrollments(ctx, in.ID)
 			if err != nil {
 				return nil, err
@@ -203,12 +196,12 @@ func Routes(r httpapi.Router) {
 				return nil, err
 			}
 			q, s := sqlc.New(req.Tx), in.Body
-			if _, err := changed(q.UpdateStudent(ctx, sqlc.UpdateStudentParams{ID: in.ID, AdmissionNo: s.AdmissionNo, Name: s.Name, Gender: s.Gender,
+			if _, err := httpapi.Changed(q.UpdateStudent(ctx, sqlc.UpdateStudentParams{ID: in.ID, AdmissionNo: s.AdmissionNo, Name: s.Name, Gender: s.Gender,
 				Address: s.Address, DateOfBirth: s.DateOfBirth, AdmittedOn: s.AdmittedOn, LeftOn: s.LeftOn})); err != nil {
 				return nil, err
 			}
 			if s.LeftOn != "" {
-				return nil, nil
+				return nil, q.RemoveStudentRole(ctx, in.ID)
 			}
 			// A student who comes back may find the seat taken.
 			classes, err := q.ListEnrollments(ctx, in.ID)
@@ -265,7 +258,7 @@ func Routes(r httpapi.Router) {
 				return nil, err
 			}
 			q := sqlc.New(req.Tx)
-			if _, err := changed(q.UpdateGuardian(ctx, sqlc.UpdateGuardianParams{ID: in.Guardian, Name: g.Name, Phone: g.Phone, Email: g.Email})); err != nil {
+			if _, err := httpapi.Changed(q.UpdateGuardian(ctx, sqlc.UpdateGuardianParams{ID: in.Guardian, Name: g.Name, Phone: g.Phone, Email: g.Email})); err != nil {
 				return nil, err
 			}
 			if err := q.LinkGuardian(ctx, sqlc.LinkGuardianParams{SchoolID: req.School, StudentID: in.ID, GuardianID: in.Guardian, Relation: g.Relation}); err != nil {
@@ -276,7 +269,7 @@ func Routes(r httpapi.Router) {
 
 	httpapi.Route(r, httpapi.Op{Method: "DELETE", Path: "/students/{id}/guardians/{guardian}", Permission: "students:manage", Summary: "Remove a guardian from a student", Status: 204},
 		func(ctx context.Context, req *httpapi.Request, in *GuardianOf) (*httpapi.None, error) {
-			return changed(sqlc.New(req.Tx).UnlinkGuardian(ctx, sqlc.UnlinkGuardianParams{StudentID: in.ID, GuardianID: in.Guardian}))
+			return httpapi.Changed(sqlc.New(req.Tx).UnlinkGuardian(ctx, sqlc.UnlinkGuardianParams{StudentID: in.ID, GuardianID: in.Guardian}))
 		})
 
 	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/employees", Permission: "employees:read", Summary: "List teachers and staff"},

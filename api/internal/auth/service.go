@@ -45,45 +45,69 @@ func (s Service) Allow(ctx context.Context, key string, limit int32) (bool, erro
 	return n <= limit, err
 }
 
-func (s Service) login(ctx context.Context, req *httpapi.Request, email, password string) (token string, err error) {
+// account is what signing in needs to know. A missing account has a zero ID.
+type account struct {
+	id     uuid.UUID
+	hash   *string
+	active bool
+}
+
+func (s Service) login(ctx context.Context, req *httpapi.Request, email, password string) (string, error) {
 	email = Normalise(email)
-	ipKey, emailKey := "login-ip:"+req.IP, "login:"+email
-	for key, limit := range map[string]int32{ipKey: maxPerIP, emailKey: maxPerEmail} {
+	return s.signIn(ctx, req, email, password, "Email or password is incorrect.", func(q *sqlc.Queries) (account, error) {
+		u, err := q.GetUserByEmail(ctx, email)
+		return account{u.ID, u.PasswordHash, u.Status == "active"}, err
+	})
+}
+
+// studentLogin is for students who have no email address.
+func (s Service) studentLogin(ctx context.Context, req *httpapi.Request, code, admissionNo, password string) (string, error) {
+	code, admissionNo = Normalise(code), strings.Join(strings.Fields(strings.ToLower(admissionNo)), " ")
+	return s.signIn(ctx, req, code+"/"+admissionNo, password, "School code, admission number or password is incorrect.", func(q *sqlc.Queries) (account, error) {
+		u, err := q.FindStudentLogin(ctx, sqlc.FindStudentLoginParams{Code: code, AdmissionNo: admissionNo})
+		return account{u.ID, u.PasswordHash, u.Status == "active"}, err
+	})
+}
+
+// signIn takes who as typed, to count attempts and for the audit log.
+func (s Service) signIn(ctx context.Context, req *httpapi.Request, who, password, wrong string, find func(*sqlc.Queries) (account, error)) (token string, err error) {
+	ipKey, whoKey := "login-ip:"+req.IP, "login:"+who
+	for key, limit := range map[string]int32{ipKey: maxPerIP, whoKey: maxPerEmail} {
 		ok, err := s.Allow(ctx, key, limit)
 		if err != nil {
 			return "", err
 		}
 		if !ok {
-			httpapi.Audit(ctx, s.Pool, req, "login.blocked", map[string]string{"email": email, "ip": req.IP})
+			httpapi.Audit(ctx, s.Pool, req, "login.blocked", map[string]string{"who": who, "ip": req.IP})
 			return "", errTooMany
 		}
 	}
 
 	q := sqlc.New(s.Pool)
-	user, err := q.GetUserByEmail(ctx, email)
+	user, err := find(q)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return "", err
 	}
 	hash := dummyHash
-	if user.PasswordHash != nil {
-		hash = *user.PasswordHash
+	if user.hash != nil {
+		hash = *user.hash
 	}
 	match, err := verifyPassword(password, hash)
 	if err != nil {
 		return "", err
 	}
-	if !match || user.PasswordHash == nil || user.Status != "active" {
-		httpapi.Audit(ctx, s.Pool, req, "login.failed", map[string]string{"email": email, "ip": req.IP})
-		return "", huma.Error401Unauthorized("Email or password is incorrect.")
+	if !match || user.hash == nil || !user.active {
+		httpapi.Audit(ctx, s.Pool, req, "login.failed", map[string]string{"who": who, "ip": req.IP})
+		return "", huma.Error401Unauthorized(wrong)
 	}
 
 	token = NewToken()
 	err = pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		q := sqlc.New(tx)
-		if err := db.SetActor(ctx, tx, db.Actor{UserID: user.ID, RequestID: req.RequestID, Action: "login"}); err != nil {
+		if err := db.SetActor(ctx, tx, db.Actor{UserID: user.id, RequestID: req.RequestID, Action: "login"}); err != nil {
 			return err
 		}
-		schools, err := access.Schools(ctx, q, user.ID)
+		schools, err := access.Schools(ctx, q, user.id)
 		if err != nil {
 			return err
 		}
@@ -91,17 +115,17 @@ func (s Service) login(ctx context.Context, req *httpapi.Request, email, passwor
 		if len(schools) == 1 {
 			active = &schools[0].SchoolID
 		}
-		if err := q.ClearAttempts(ctx, emailKey); err != nil {
+		if err := q.ClearAttempts(ctx, whoKey); err != nil {
 			return err
 		}
 		if err := q.ForgiveAttempt(ctx, ipKey); err != nil {
 			return err
 		}
-		if err := audit(ctx, q, req, "login.succeeded", user.ID, active); err != nil {
+		if err := audit(ctx, q, req, "login.succeeded", user.id, active); err != nil {
 			return err
 		}
 		return q.CreateSession(ctx, sqlc.CreateSessionParams{
-			TokenHash: access.HashToken(token), UserID: user.ID, ActiveSchoolID: active,
+			TokenHash: access.HashToken(token), UserID: user.id, ActiveSchoolID: active,
 			Ip: req.IP, UserAgent: req.UserAgent, ExpiresAt: time.Now().Add(sessionLength),
 		})
 	})
@@ -162,6 +186,49 @@ func (s Service) resetPassword(ctx context.Context, req *httpapi.Request, token,
 			return err
 		}
 		return q.ClearAttempts(ctx, "login:"+user.Email)
+	})
+}
+
+// changePassword signs the person out everywhere else.
+func (s Service) changePassword(ctx context.Context, req *httpapi.Request, current, password string) error {
+	key := "password:" + req.Person.UserID.String()
+	if ok, err := s.Allow(ctx, key, maxPerEmail); err != nil {
+		return err
+	} else if !ok {
+		return errTooMany
+	}
+	user, err := sqlc.New(s.Pool).GetUser(ctx, req.Person.UserID)
+	if err != nil {
+		return err
+	}
+	match := false
+	if user.PasswordHash != nil {
+		if match, err = verifyPassword(current, *user.PasswordHash); err != nil {
+			return err
+		}
+	}
+	if !match {
+		return httpapi.Invalid(map[string]string{"current": "is not your current password"})
+	}
+	if current == password {
+		return httpapi.Invalid(map[string]string{"password": "must be different from the current one"})
+	}
+	hash := HashPassword(password)
+	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		q := sqlc.New(tx)
+		if err := db.SetActor(ctx, tx, db.Actor{UserID: user.ID, RequestID: req.RequestID, Action: "password.change"}); err != nil {
+			return err
+		}
+		if err := q.SetPassword(ctx, sqlc.SetPasswordParams{ID: user.ID, PasswordHash: &hash}); err != nil {
+			return err
+		}
+		if err := q.ExpireUserTokens(ctx, user.ID); err != nil {
+			return err
+		}
+		if err := q.DeleteOtherSessions(ctx, sqlc.DeleteOtherSessionsParams{UserID: user.ID, TokenHash: access.HashToken(req.Token)}); err != nil {
+			return err
+		}
+		return q.ClearAttempts(ctx, key)
 	})
 }
 

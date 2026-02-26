@@ -43,13 +43,6 @@ type nameInput struct {
 	}
 }
 
-func changed(n int64, err error) (*httpapi.None, error) {
-	if err == nil && n == 0 {
-		err = pgx.ErrNoRows
-	}
-	return nil, err
-}
-
 func classRoutes(r httpapi.Router) {
 	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/classes", Permission: "classes:read", Summary: "List classes, such as Class 5"},
 		func(ctx context.Context, req *httpapi.Request, _ *httpapi.None) (*httpapi.List[Named], error) {
@@ -67,7 +60,7 @@ func classRoutes(r httpapi.Router) {
 		})
 	httpapi.Route(r, httpapi.Op{Method: "DELETE", Path: "/classes/{id}", Permission: "classes:manage", Summary: "Remove a class that has no sections", Status: 204},
 		func(ctx context.Context, req *httpapi.Request, in *httpapi.ByID) (*httpapi.None, error) {
-			return changed(sqlc.New(req.Tx).DeleteClass(ctx, in.ID))
+			return httpapi.Changed(sqlc.New(req.Tx).DeleteClass(ctx, in.ID))
 		})
 
 	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/subjects", Permission: "classes:read", Summary: "List subjects"},
@@ -86,7 +79,7 @@ func classRoutes(r httpapi.Router) {
 		})
 	httpapi.Route(r, httpapi.Op{Method: "DELETE", Path: "/subjects/{id}", Permission: "classes:manage", Summary: "Remove a subject nobody teaches", Status: 204},
 		func(ctx context.Context, req *httpapi.Request, in *httpapi.ByID) (*httpapi.None, error) {
-			return changed(sqlc.New(req.Tx).DeleteSubject(ctx, in.ID))
+			return httpapi.Changed(sqlc.New(req.Tx).DeleteSubject(ctx, in.ID))
 		})
 
 	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/academic-years/{id}/sections", Permission: "classes:read", Summary: "List a year's sections"},
@@ -139,7 +132,7 @@ func classRoutes(r httpapi.Router) {
 		}) (*httpapi.None, error) {
 			q := sqlc.New(req.Tx)
 			// The update locks the row, so nobody can join while the seats are counted.
-			if _, err := changed(q.UpdateSection(ctx, sqlc.UpdateSectionParams{ID: in.ID, Name: in.Body.Name, Capacity: in.Body.Capacity})); err != nil {
+			if _, err := httpapi.Changed(q.UpdateSection(ctx, sqlc.UpdateSectionParams{ID: in.ID, Name: in.Body.Name, Capacity: in.Body.Capacity})); err != nil {
 				return nil, err
 			}
 			n, err := q.CountSeats(ctx, in.ID)
@@ -150,7 +143,7 @@ func classRoutes(r httpapi.Router) {
 		})
 	httpapi.Route(r, httpapi.Op{Method: "DELETE", Path: "/sections/{id}", Permission: "classes:manage", Summary: "Remove an empty section", Status: 204},
 		func(ctx context.Context, req *httpapi.Request, in *httpapi.ByID) (*httpapi.None, error) {
-			return changed(sqlc.New(req.Tx).DeleteSection(ctx, in.ID))
+			return httpapi.Changed(sqlc.New(req.Tx).DeleteSection(ctx, in.ID))
 		})
 
 	httpapi.Route(r, httpapi.Op{Method: "PUT", Path: "/sections/{id}/teachers", Permission: "classes:manage", Summary: "Set who teaches a subject, or the class teacher", Status: 204},
@@ -168,6 +161,6 @@ func classRoutes(r httpapi.Router) {
 			httpapi.ByID
 			Assignment uuid.UUID `path:"assignment"`
 		}) (*httpapi.None, error) {
-			return changed(sqlc.New(req.Tx).DeleteAssignment(ctx, sqlc.DeleteAssignmentParams{ID: in.Assignment, SectionID: in.ID}))
+			return httpapi.Changed(sqlc.New(req.Tx).DeleteAssignment(ctx, sqlc.DeleteAssignmentParams{ID: in.Assignment, SectionID: in.ID}))
 		})
 }

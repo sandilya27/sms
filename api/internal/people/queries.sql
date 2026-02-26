@@ -16,7 +16,7 @@ limit 50 offset sqlc.arg(skip)::int;
 
 -- name: GetStudent :one
 select id, admission_no, name, to_char(date_of_birth, 'YYYY-MM-DD')::text as date_of_birth, gender, address,
-  to_char(admitted_on, 'YYYY-MM-DD')::text as admitted_on, coalesce(to_char(left_on, 'YYYY-MM-DD'), '')::text as left_on
+  to_char(admitted_on, 'YYYY-MM-DD')::text as admitted_on, coalesce(to_char(left_on, 'YYYY-MM-DD'), '')::text as left_on, (user_id is not null)::boolean as can_sign_in
 from students
 where id = $1 and can_see_student(id, sqlc.arg(scope)::int);
 

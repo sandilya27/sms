@@ -19,6 +19,55 @@ components:
         - startsOn
         - endsOn
       type: object
+    Announcement:
+      additionalProperties: false
+      properties:
+        audience:
+          enum:
+            - everyone
+            - staff
+            - families
+            - section
+          type: string
+        author:
+          type: string
+        body:
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        emailed:
+          type: boolean
+        id:
+          type: string
+        section:
+          type: string
+        title:
+          type: string
+      required:
+        - id
+        - title
+        - body
+        - audience
+        - section
+        - emailed
+        - author
+        - createdAt
+      type: object
+    AnnouncementPage:
+      additionalProperties: false
+      properties:
+        announcements:
+          items:
+            $ref: "#/components/schemas/Announcement"
+          type: array
+        total:
+          format: int64
+          type: integer
+      required:
+        - total
+        - announcements
+      type: object
     Application:
       additionalProperties: false
       properties:
@@ -117,6 +166,60 @@ components:
       required:
         - value
       type: object
+    CoverDay:
+      additionalProperties: false
+      properties:
+        free:
+          items:
+            $ref: "#/components/schemas/FreeTeacher"
+          type: array
+        lessons:
+          items:
+            $ref: "#/components/schemas/CoverLesson"
+          type: array
+      required:
+        - lessons
+        - free
+      type: object
+    CoverLesson:
+      additionalProperties: false
+      properties:
+        cover:
+          type: string
+        coverAway:
+          description: Why the covering teacher is away too
+          type: string
+        coverId:
+          type: string
+        period:
+          type: string
+        periodId:
+          type: string
+        reason:
+          description: Why the teacher is away. Empty if they are back
+          type: string
+        section:
+          type: string
+        slotId:
+          type: string
+        startsAt:
+          type: string
+        subject:
+          type: string
+        teacher:
+          type: string
+      required:
+        - slotId
+        - periodId
+        - period
+        - startsAt
+        - section
+        - subject
+        - teacher
+        - reason
+        - cover
+        - coverAway
+      type: object
     Created:
       additionalProperties: false
       properties:
@@ -124,6 +227,33 @@ components:
           type: string
       required:
         - id
+      type: object
+    Day:
+      additionalProperties: false
+      properties:
+        date:
+          type: string
+        excused:
+          description: Approved leave covers the date
+          type: boolean
+        halfDay:
+          type: boolean
+        late:
+          format: int64
+          type: integer
+        lessons:
+          format: int64
+          type: integer
+        missed:
+          format: int64
+          type: integer
+      required:
+        - date
+        - lessons
+        - missed
+        - late
+        - halfDay
+        - excused
       type: object
     Employee:
       additionalProperties: false
@@ -298,6 +428,20 @@ components:
           format: uri
           type: string
       type: object
+    FreeTeacher:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        periodId:
+          type: string
+      required:
+        - periodId
+        - id
+        - name
+      type: object
     Guardian:
       additionalProperties: false
       properties:
@@ -456,6 +600,112 @@ components:
         - colours
         - hasAccount
       type: object
+    LeavePage:
+      additionalProperties: false
+      properties:
+        leave:
+          items:
+            $ref: "#/components/schemas/LeaveRequest"
+          type: array
+        total:
+          format: int64
+          type: integer
+      required:
+        - total
+        - leave
+      type: object
+    LeaveRequest:
+      additionalProperties: false
+      properties:
+        canCancel:
+          type: boolean
+        canDecide:
+          type: boolean
+        createdAt:
+          format: date-time
+          type: string
+        decidedBy:
+          type: string
+        employeeId:
+          type: string
+        fromDate:
+          type: string
+        id:
+          type: string
+        kind:
+          type: string
+        note:
+          type: string
+        person:
+          type: string
+        reason:
+          type: string
+        status:
+          enum:
+            - pending
+            - approved
+            - rejected
+            - cancelled
+          type: string
+        studentId:
+          type: string
+        toDate:
+          type: string
+      required:
+        - id
+        - person
+        - kind
+        - fromDate
+        - toDate
+        - reason
+        - status
+        - note
+        - decidedBy
+        - createdAt
+        - canDecide
+        - canCancel
+      type: object
+    Lesson:
+      additionalProperties: false
+      properties:
+        assignmentId:
+          type: string
+        day:
+          description: 1 is Monday
+          format: int32
+          type: integer
+        id:
+          type: string
+        periodId:
+          type: string
+        subject:
+          description: Empty for the class teacher's own time
+          type: string
+        teacher:
+          type: string
+      required:
+        - id
+        - day
+        - periodId
+        - assignmentId
+        - subject
+        - teacher
+      type: object
+    Mark:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        status:
+          enum:
+            - present
+            - absent
+            - late
+          type: string
+      required:
+        - id
+        - status
+      type: object
     Me:
       additionalProperties: false
       properties:
@@ -463,6 +713,8 @@ components:
           type: string
         email:
           type: string
+        mustChangePassword:
+          type: boolean
         name:
           type: string
         permissions:
@@ -481,6 +733,7 @@ components:
         - superAdmin
         - schools
         - permissions
+        - mustChangePassword
       type: object
     Member:
       additionalProperties: false
@@ -501,6 +754,72 @@ components:
         - email
         - role
         - isMe
+      type: object
+    MonthStudent:
+      additionalProperties: false
+      properties:
+        admissionNo:
+          type: string
+        attended:
+          description: In days. Missing 2 of 8 periods counts as 0.75
+          format: double
+          type: number
+        days:
+          format: int64
+          type: integer
+        id:
+          type: string
+        marks:
+          description: Newest first
+          items:
+            $ref: "#/components/schemas/Day"
+          type: array
+        name:
+          type: string
+      required:
+        - id
+        - name
+        - admissionNo
+        - days
+        - attended
+        - marks
+      type: object
+    MyLesson:
+      additionalProperties: false
+      properties:
+        coveredBy:
+          description: Someone else takes this lesson of yours
+          type: string
+        coveringFor:
+          description: You take this lesson for someone else
+          type: string
+        date:
+          type: string
+        endsAt:
+          type: string
+        period:
+          type: string
+        periodId:
+          type: string
+        section:
+          type: string
+        sectionId:
+          type: string
+        startsAt:
+          type: string
+        subject:
+          type: string
+      required:
+        - date
+        - periodId
+        - period
+        - startsAt
+        - endsAt
+        - sectionId
+        - section
+        - subject
+        - coveredBy
+        - coveringFor
       type: object
     MySchool:
       additionalProperties: false
@@ -542,6 +861,72 @@ components:
       required:
         - id
         - name
+      type: object
+    Notification:
+      additionalProperties: false
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        href:
+          type: string
+        id:
+          type: string
+        read:
+          type: boolean
+        title:
+          type: string
+      required:
+        - id
+        - title
+        - href
+        - createdAt
+        - read
+      type: object
+    Period:
+      additionalProperties: false
+      properties:
+        endsAt:
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          patternDescription: a time, such as 09:55
+          type: string
+        id:
+          type: string
+        name:
+          maxLength: 30
+          minLength: 1
+          pattern: \S
+          type: string
+        startsAt:
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          patternDescription: a time, such as 09:15
+          type: string
+      required:
+        - id
+        - name
+        - startsAt
+        - endsAt
+      type: object
+    PeriodInput:
+      additionalProperties: false
+      properties:
+        endsAt:
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          patternDescription: a time, such as 09:55
+          type: string
+        name:
+          maxLength: 30
+          minLength: 1
+          pattern: \S
+          type: string
+        startsAt:
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          patternDescription: a time, such as 09:15
+          type: string
+      required:
+        - name
+        - startsAt
+        - endsAt
       type: object
     PlatformSchool:
       additionalProperties: false
@@ -591,6 +976,37 @@ components:
         - name
         - startsOn
         - endsOn
+      type: object
+    Post-announcementsRequest:
+      additionalProperties: false
+      properties:
+        audience:
+          enum:
+            - everyone
+            - staff
+            - families
+            - section
+          type: string
+        body:
+          maxLength: 5000
+          minLength: 1
+          pattern: \S
+          type: string
+        email:
+          description: Also send it by email
+          type: boolean
+        sectionId:
+          description: "For the section audience: its students, guardians and teachers"
+          type: string
+        title:
+          maxLength: 120
+          minLength: 1
+          pattern: \S
+          type: string
+      required:
+        - title
+        - body
+        - audience
       type: object
     Post-auth-invitation-acceptRequest:
       additionalProperties: false
@@ -660,6 +1076,26 @@ components:
       required:
         - email
       type: object
+    Post-auth-student-loginRequest:
+      additionalProperties: false
+      properties:
+        admissionNo:
+          maxLength: 40
+          minLength: 1
+          type: string
+        password:
+          maxLength: 128
+          minLength: 1
+          type: string
+        schoolCode:
+          maxLength: 30
+          minLength: 1
+          type: string
+      required:
+        - schoolCode
+        - admissionNo
+        - password
+      type: object
     Post-employees-by-id-invitationRequest:
       additionalProperties: false
       properties:
@@ -674,6 +1110,39 @@ components:
           type: string
       required:
         - role
+      type: object
+    Post-leaveRequest:
+      additionalProperties: false
+      properties:
+        employeeId:
+          description: Leave out both for the caller's own leave
+          type: string
+        fromDate:
+          format: date
+          type: string
+        kind:
+          enum:
+            - sick
+            - casual
+            - earned
+            - family
+            - other
+          type: string
+        reason:
+          maxLength: 500
+          minLength: 1
+          pattern: \S
+          type: string
+        studentId:
+          type: string
+        toDate:
+          format: date
+          type: string
+      required:
+        - kind
+        - fromDate
+        - toDate
+        - reason
       type: object
     Post-platform-applications-by-id-approveRequest:
       additionalProperties: false
@@ -881,6 +1350,21 @@ components:
         - examples
         - field
       type: object
+    Put-auth-my-passwordRequest:
+      additionalProperties: false
+      properties:
+        current:
+          maxLength: 128
+          minLength: 1
+          type: string
+        password:
+          maxLength: 128
+          minLength: 10
+          type: string
+      required:
+        - current
+        - password
+      type: object
     Put-auth-schoolRequest:
       additionalProperties: false
       properties:
@@ -888,6 +1372,28 @@ components:
           type: string
       required:
         - schoolId
+      type: object
+    Put-cover-by-idRequest:
+      additionalProperties: false
+      properties:
+        employeeId:
+          type: string
+      required:
+        - employeeId
+      type: object
+    Put-leave-by-id-decisionRequest:
+      additionalProperties: false
+      properties:
+        note:
+          maxLength: 300
+          type: string
+        status:
+          enum:
+            - approved
+            - rejected
+          type: string
+      required:
+        - status
       type: object
     Put-platform-schools-by-id-statusRequest:
       additionalProperties: false
@@ -900,6 +1406,18 @@ components:
       required:
         - status
       type: object
+    Put-sections-by-id-registerRequest:
+      additionalProperties: false
+      properties:
+        marks:
+          items:
+            $ref: "#/components/schemas/Mark"
+          maxItems: 600
+          minItems: 1
+          type: array
+      required:
+        - marks
+      type: object
     Put-sections-by-id-teachersRequest:
       additionalProperties: false
       properties:
@@ -911,6 +1429,35 @@ components:
       required:
         - employeeId
       type: object
+    Put-sections-by-id-timetableRequest:
+      additionalProperties: false
+      properties:
+        assignmentId:
+          description: Who teaches what, from the section's teachers. Leave out to clear the lesson
+          type: string
+        day:
+          format: int32
+          maximum: 7
+          minimum: 1
+          type: integer
+        periodId:
+          type: string
+      required:
+        - day
+        - periodId
+      type: object
+    Put-staff-attendanceRequest:
+      additionalProperties: false
+      properties:
+        marks:
+          items:
+            $ref: "#/components/schemas/StaffMark"
+          maxItems: 2000
+          minItems: 1
+          type: array
+      required:
+        - marks
+      type: object
     Put-students-by-id-sectionRequest:
       additionalProperties: false
       properties:
@@ -918,6 +1465,104 @@ components:
           type: string
       required:
         - sectionId
+      type: object
+    Register:
+      additionalProperties: false
+      properties:
+        period:
+          type: string
+        section:
+          type: string
+        students:
+          items:
+            $ref: "#/components/schemas/RegisterStudent"
+          type: array
+        takenAt:
+          format: date-time
+          type: string
+        takenBy:
+          type: string
+      required:
+        - section
+        - period
+        - takenBy
+        - students
+      type: object
+    RegisterDay:
+      additionalProperties: false
+      properties:
+        mode:
+          enum:
+            - day
+            - period
+          type: string
+        registers:
+          items:
+            $ref: "#/components/schemas/RegisterRow"
+          type: array
+      required:
+        - mode
+        - registers
+      type: object
+    RegisterRow:
+      additionalProperties: false
+      properties:
+        absent:
+          format: int64
+          type: integer
+        period:
+          type: string
+        periodId:
+          type: string
+        section:
+          type: string
+        sectionId:
+          type: string
+        startsAt:
+          type: string
+        subject:
+          type: string
+        takenAt:
+          format: date-time
+          type: string
+        takenBy:
+          type: string
+        teacher:
+          type: string
+        yours:
+          description: The caller is the one expected to take it
+          type: boolean
+      required:
+        - sectionId
+        - section
+        - period
+        - startsAt
+        - subject
+        - teacher
+        - takenBy
+        - absent
+        - yours
+      type: object
+    RegisterStudent:
+      additionalProperties: false
+      properties:
+        admissionNo:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        onLeave:
+          type: boolean
+        status:
+          description: Empty before the register is taken
+          type: string
+      required:
+        - id
+        - name
+        - admissionNo
+        - status
+        - onLeave
       type: object
     RowError:
       additionalProperties: false
@@ -1033,11 +1678,36 @@ components:
         - name
         - capacity
       type: object
+    SectionTimetable:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        lessons:
+          items:
+            $ref: "#/components/schemas/Lesson"
+          type: array
+        name:
+          type: string
+        year:
+          type: string
+      required:
+        - lessons
+        - id
+        - name
+        - year
+      type: object
     Settings:
       additionalProperties: false
       properties:
         address:
           maxLength: 300
+          type: string
+        attendanceMode:
+          description: Take student attendance once a day, or in every period
+          enum:
+            - day
+            - period
           type: string
         city:
           maxLength: 80
@@ -1084,6 +1754,46 @@ components:
         - city
         - state
         - pin
+        - attendanceMode
+      type: object
+    StaffMark:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        status:
+          enum:
+            - present
+            - absent
+            - late
+            - half_day
+          type: string
+      required:
+        - id
+        - status
+      type: object
+    StaffRow:
+      additionalProperties: false
+      properties:
+        employeeNo:
+          type: string
+        id:
+          type: string
+        jobTitle:
+          type: string
+        name:
+          type: string
+        onLeave:
+          type: boolean
+        status:
+          type: string
+      required:
+        - id
+        - name
+        - employeeNo
+        - jobTitle
+        - status
+        - onLeave
       type: object
     Student:
       additionalProperties: false
@@ -1094,6 +1804,8 @@ components:
           type: string
         admittedOn:
           type: string
+        canSignIn:
+          type: boolean
         dateOfBirth:
           type: string
         enrollments:
@@ -1115,6 +1827,7 @@ components:
           type: string
       required:
         - id
+        - canSignIn
         - enrollments
         - guardians
         - admissionNo
@@ -1152,6 +1865,24 @@ components:
         - admittedOn
         - leftOn
       type: object
+    StudentLogin:
+      additionalProperties: false
+      properties:
+        admissionNo:
+          type: string
+        name:
+          type: string
+        password:
+          description: "Works once: the student must choose a new one"
+          type: string
+        schoolCode:
+          type: string
+      required:
+        - name
+        - schoolCode
+        - admissionNo
+        - password
+      type: object
     StudentPage:
       additionalProperties: false
       properties:
@@ -1182,6 +1913,49 @@ components:
         - admissionNo
         - name
         - section
+      type: object
+    Summary:
+      additionalProperties: false
+      properties:
+        attended:
+          description: In days. Missing 2 of 8 periods counts as 0.75
+          format: double
+          type: number
+        days:
+          format: int64
+          type: integer
+        marks:
+          description: Newest first
+          items:
+            $ref: "#/components/schemas/Day"
+          type: array
+      required:
+        - days
+        - attended
+        - marks
+      type: object
+    TimetableSection:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        year:
+          type: string
+      required:
+        - id
+        - name
+        - year
+      type: object
+    Unread:
+      additionalProperties: false
+      properties:
+        count:
+          format: int64
+          type: integer
+      required:
+        - count
       type: object
 info:
   title: School ERP API
@@ -1254,6 +2028,74 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: List a year's sections
+  /api/v1/announcements:
+    get:
+      operationId: get-announcements
+      parameters:
+        - explode: false
+          in: query
+          name: page
+          schema:
+            default: 1
+            format: int32
+            maximum: 10000
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnnouncementPage"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Announcements for the caller, newest first
+    post:
+      operationId: post-announcements
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-announcementsRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post an announcement and notify its readers
+  /api/v1/announcements/{id}:
+    delete:
+      operationId: delete-announcements-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Remove an announcement. Emails already sent can't be taken back
   /api/v1/audit-logs:
     get:
       operationId: list-audit-logs
@@ -1381,6 +2223,25 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Who is signed in
+  /api/v1/auth/my-password:
+    put:
+      operationId: put-auth-my-password
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-auth-my-passwordRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Change your own password. Other devices are signed out
   /api/v1/auth/password:
     post:
       operationId: post-auth-password
@@ -1438,6 +2299,29 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Choose the school to work in
+  /api/v1/auth/student-login:
+    post:
+      operationId: post-auth-student-login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-auth-student-loginRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Sign in as a student without an email address
   /api/v1/classes:
     get:
       operationId: list-classes
@@ -1498,6 +2382,88 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Remove a class that has no sections
+  /api/v1/cover:
+    get:
+      operationId: get-cover
+      parameters:
+        - explode: false
+          in: query
+          name: date
+          required: true
+          schema:
+            format: date
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoverDay"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Lessons that need cover on a date, and who is free
+  /api/v1/cover/{id}:
+    delete:
+      operationId: delete-cover-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: date
+          required: true
+          schema:
+            format: date
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Remove the cover for a lesson
+    put:
+      operationId: put-cover-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: date
+          required: true
+          schema:
+            format: date
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-cover-by-idRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Choose who covers a lesson on a date
   /api/v1/employees:
     get:
       operationId: get-employees
@@ -1662,6 +2628,29 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Change a teacher or staff member. Marking them as left ends their access
+  /api/v1/employees/{id}/attendance:
+    get:
+      operationId: get-employees-by-id-attendance
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Summary"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: A teacher or staff member's attendance this year
   /api/v1/employees/{id}/invitation:
     post:
       operationId: post-employees-by-id-invitation
@@ -1744,6 +2733,106 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Withdraw an invitation
+  /api/v1/leave:
+    get:
+      operationId: get-leave
+      parameters:
+        - description: Only requests waiting for the caller's decision
+          explode: false
+          in: query
+          name: waiting
+          schema:
+            description: Only requests waiting for the caller's decision
+            type: boolean
+        - explode: false
+          in: query
+          name: page
+          schema:
+            default: 1
+            format: int32
+            maximum: 10000
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeavePage"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Leave requests the caller may see, newest first
+    post:
+      operationId: post-leave
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-leaveRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Ask for leave
+  /api/v1/leave/{id}/cancel:
+    post:
+      operationId: post-leave-by-id-cancel
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Cancel leave that is waiting, or approved and not started
+  /api/v1/leave/{id}/decision:
+    put:
+      operationId: put-leave-by-id-decision
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-leave-by-id-decisionRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Approve or turn down leave. Nobody can decide their own or their child's
   /api/v1/members:
     get:
       operationId: list-members
@@ -1782,6 +2871,139 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Take a role away. It stops working at once
+  /api/v1/notifications:
+    get:
+      operationId: list-notifications
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Notification"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: The caller's latest 50 notifications
+  /api/v1/notifications/read:
+    post:
+      operationId: post-notifications-read
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Mark every notification as read
+  /api/v1/notifications/unread:
+    get:
+      operationId: get-notifications-unread
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unread"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: How many notifications are unread
+  /api/v1/periods:
+    get:
+      operationId: list-periods
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Period"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: The school's periods, in order
+    post:
+      operationId: post-periods
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PeriodInput"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Period"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Add a period
+  /api/v1/periods/{id}:
+    delete:
+      operationId: delete-periods-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Remove a period that has no lessons or attendance
+    put:
+      operationId: put-periods-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PeriodInput"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Change a period's name or times
   /api/v1/platform/applications:
     get:
       operationId: list-platform-applications
@@ -1920,6 +3142,31 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Suspend or reopen a school. Suspending ends everyone's access at once
+  /api/v1/registers:
+    get:
+      operationId: get-registers
+      parameters:
+        - explode: false
+          in: query
+          name: date
+          required: true
+          schema:
+            format: date
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterDay"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Registers to take on a date
   /api/v1/school:
     get:
       operationId: get-school
@@ -2062,6 +3309,141 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Change a section's name or seats
+  /api/v1/sections/{id}/attendance:
+    get:
+      operationId: list-sections-by-id-attendance
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: month
+          required: true
+          schema:
+            pattern: ^20[0-9]{2}-(0[1-9]|1[0-2])$
+            patternDescription: a month, such as 2026-06
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/MonthStudent"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: A section's register for one month
+  /api/v1/sections/{id}/register:
+    get:
+      operationId: get-sections-by-id-register
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: date
+          required: true
+          schema:
+            format: date
+            type: string
+        - description: Leave out for the whole day
+          explode: false
+          in: query
+          name: period
+          schema:
+            description: Leave out for the whole day
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Register"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: One register, ready to take or correct
+    put:
+      operationId: put-sections-by-id-register
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: date
+          required: true
+          schema:
+            format: date
+            type: string
+        - description: Leave out for the whole day
+          explode: false
+          in: query
+          name: period
+          schema:
+            description: Leave out for the whole day
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-sections-by-id-registerRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Take or correct a register. Guardians are told about new absences
+  /api/v1/sections/{id}/student-logins:
+    post:
+      operationId: post-sections-by-id-student-logins
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/StudentLogin"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Give a sign-in to every student in a section who has none
   /api/v1/sections/{id}/teachers:
     put:
       operationId: put-sections-by-id-teachers
@@ -2111,6 +3493,106 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Remove a teacher from a section
+  /api/v1/sections/{id}/timetable:
+    get:
+      operationId: get-sections-by-id-timetable
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SectionTimetable"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: A section's weekly lessons
+    put:
+      operationId: put-sections-by-id-timetable
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-sections-by-id-timetableRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Set or clear one lesson
+  /api/v1/staff-attendance:
+    get:
+      operationId: list-staff-attendance
+      parameters:
+        - explode: false
+          in: query
+          name: date
+          required: true
+          schema:
+            format: date
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/StaffRow"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Everyone who works at the school, with their mark for a date
+    put:
+      operationId: put-staff-attendance
+      parameters:
+        - explode: false
+          in: query
+          name: date
+          required: true
+          schema:
+            format: date
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-staff-attendanceRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Save staff attendance for a date
   /api/v1/students:
     get:
       operationId: get-students
@@ -2274,6 +3756,29 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Change a student's details
+  /api/v1/students/{id}/attendance:
+    get:
+      operationId: get-students-by-id-attendance
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Summary"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: A student's attendance this year
   /api/v1/students/{id}/guardians:
     post:
       operationId: post-students-by-id-guardians
@@ -2352,6 +3857,29 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Change a guardian
+  /api/v1/students/{id}/login:
+    post:
+      operationId: post-students-by-id-login
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentLogin"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Give a student a sign-in, or a new password if they have one
   /api/v1/students/{id}/section:
     put:
       operationId: put-students-by-id-section
@@ -2437,3 +3965,49 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Remove a subject nobody teaches
+  /api/v1/timetable/mine:
+    get:
+      operationId: list-timetable-mine
+      parameters:
+        - explode: false
+          in: query
+          name: from
+          required: true
+          schema:
+            format: date
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/MyLesson"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: The caller's own lessons for seven days, with cover
+  /api/v1/timetable/sections:
+    get:
+      operationId: list-timetable-sections
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/TimetableSection"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Sections whose timetable the caller may see

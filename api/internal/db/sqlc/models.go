@@ -22,6 +22,30 @@ type AcademicYear struct {
 	UpdatedAt time.Time
 }
 
+type Announcement struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	Title     string
+	Body      string
+	Audience  string
+	SectionID *uuid.UUID
+	Emailed   bool
+	CreatedBy uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type AttendanceRegister struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	SectionID uuid.UUID
+	Date      pgtype.Date
+	PeriodID  *uuid.UUID
+	MarkedBy  uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type AuditLog struct {
 	ID        int64
 	SchoolID  *uuid.UUID
@@ -55,6 +79,17 @@ type Class struct {
 	Position  int32
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+type CoverLesson struct {
+	ID         uuid.UUID
+	SchoolID   uuid.UUID
+	SlotID     uuid.UUID
+	PeriodID   uuid.UUID
+	Date       pgtype.Date
+	EmployeeID uuid.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }
 
 type Employee struct {
@@ -118,6 +153,24 @@ type Invitation struct {
 	UpdatedAt  time.Time
 }
 
+type LeaveRequest struct {
+	ID          uuid.UUID
+	SchoolID    uuid.UUID
+	StudentID   *uuid.UUID
+	EmployeeID  *uuid.UUID
+	Kind        string
+	FromDate    pgtype.Date
+	ToDate      pgtype.Date
+	Reason      string
+	Status      string
+	Note        string
+	RequestedBy uuid.UUID
+	DecidedBy   *uuid.UUID
+	DecidedAt   *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type Membership struct {
 	ID        uuid.UUID
 	SchoolID  uuid.UUID
@@ -127,20 +180,42 @@ type Membership struct {
 	UpdatedAt time.Time
 }
 
-type School struct {
+type Notification struct {
 	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	UserID    uuid.UUID
+	Key       string
+	Title     string
+	Href      string
+	ReadAt    *time.Time
+	CreatedAt time.Time
+}
+
+type Period struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
 	Name      string
-	Code      string
-	Colours   string
-	Status    string
+	StartsAt  pgtype.Time
+	EndsAt    pgtype.Time
 	CreatedAt time.Time
 	UpdatedAt time.Time
-	Phone     string
-	Email     string
-	Address   string
-	City      string
-	State     string
-	Pin       string
+}
+
+type School struct {
+	ID             uuid.UUID
+	Name           string
+	Code           string
+	Colours        string
+	Status         string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	Phone          string
+	Email          string
+	Address        string
+	City           string
+	State          string
+	Pin            string
+	AttendanceMode string
 }
 
 type SchoolApplication struct {
@@ -179,6 +254,17 @@ type Session struct {
 	ExpiresAt      time.Time
 }
 
+type StaffAttendance struct {
+	ID         uuid.UUID
+	SchoolID   uuid.UUID
+	EmployeeID uuid.UUID
+	Date       pgtype.Date
+	Status     string
+	MarkedBy   uuid.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type Student struct {
 	ID          uuid.UUID
 	SchoolID    uuid.UUID
@@ -192,6 +278,18 @@ type Student struct {
 	LeftOn      pgtype.Date
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+}
+
+type StudentAttendance struct {
+	ID         uuid.UUID
+	SchoolID   uuid.UUID
+	RegisterID uuid.UUID
+	StudentID  uuid.UUID
+	Date       pgtype.Date
+	PeriodID   *uuid.UUID
+	Status     string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }
 
 type StudentGuardian struct {
@@ -220,13 +318,27 @@ type TeachingAssignment struct {
 	UpdatedAt  time.Time
 }
 
-type User struct {
+type TimetableSlot struct {
 	ID           uuid.UUID
-	Email        string
-	Name         string
-	PasswordHash *string
-	IsSuperAdmin bool
-	Status       string
+	SchoolID     uuid.UUID
+	YearID       uuid.UUID
+	SectionID    uuid.UUID
+	Day          int32
+	PeriodID     uuid.UUID
+	AssignmentID uuid.UUID
+	EmployeeID   uuid.UUID
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+}
+
+type User struct {
+	ID                 uuid.UUID
+	Email              *string
+	Name               string
+	PasswordHash       *string
+	IsSuperAdmin       bool
+	Status             string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	MustChangePassword bool
 }

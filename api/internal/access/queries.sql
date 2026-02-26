@@ -1,5 +1,5 @@
 -- name: GetSession :one
-select u.id as user_id, u.name, u.email, u.is_super_admin, s.active_school_id
+select u.id as user_id, u.name, coalesce(u.email, '')::text as email, u.must_change_password, u.is_super_admin, s.active_school_id
 from sessions s
 join users u on u.id = s.user_id
 where s.token_hash = $1 and s.expires_at > now() and u.status = 'active';

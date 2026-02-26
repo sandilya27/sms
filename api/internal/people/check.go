@@ -41,7 +41,8 @@ func date(raw string) (string, bool) {
 	return "", false
 }
 
-func today() string { return time.Now().In(india).Format("2006-01-02") }
+// Today is the date in India, as 2026-02-16.
+func Today() string { return time.Now().In(india).Format("2006-01-02") }
 
 type problems map[string]string
 
@@ -61,7 +62,7 @@ func (p problems) date(field string, v *string, required bool) {
 	d, ok := date(*v)
 	if !ok {
 		p[field] = "must be a date, such as 25/06/2015"
-	} else if d > today() {
+	} else if d > Today() {
 		p[field] = "can't be in the future"
 	}
 	*v = d

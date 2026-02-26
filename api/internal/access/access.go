@@ -57,6 +57,21 @@ var schoolPermissions = map[string]grants{
 	"students:manage":  {SchoolAdmin: School, Principal: School, VicePrincipal: School},
 	"employees:read":   {SchoolAdmin: School, Principal: School, VicePrincipal: School, Accountant: School, Teacher: Own, Staff: Own},
 	"employees:manage": {SchoolAdmin: School, Principal: School},
+
+	"timetable:read":          {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: School, Student: Own, Parent: Own},
+	"timetable:manage":        {SchoolAdmin: School, Principal: School, VicePrincipal: School},
+	"attendance:read":         {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Class, Student: Own, Parent: Own},
+	"attendance:manage":       {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Class},
+	"staff_attendance:read":   {SchoolAdmin: School, Principal: School, VicePrincipal: School, Accountant: School, Teacher: Own, Staff: Own},
+	"staff_attendance:manage": {SchoolAdmin: School, Principal: School, VicePrincipal: School},
+
+	"leave:read":    {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Class, Accountant: Own, Student: Own, Parent: Own, Staff: Own},
+	"leave:request": {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Class, Accountant: Own, Student: Own, Parent: Own, Staff: Own},
+	"leave:decide":  {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Class},
+
+	"announcements:read":   {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Own, Accountant: Own, Student: Own, Parent: Own, Staff: Own},
+	"announcements:manage": {SchoolAdmin: School, Principal: School, VicePrincipal: School},
+	"notifications:read":   {SchoolAdmin: Own, Principal: Own, VicePrincipal: Own, Teacher: Own, Accountant: Own, Student: Own, Parent: Own, Staff: Own},
 }
 
 // Held by every Super Admin and nobody else.
@@ -79,6 +94,8 @@ type Person struct {
 	SuperAdmin bool
 	Schools    []Membership
 	Active     *Membership // the school being worked in
+	// Set until a student replaces the password the school gave them. Nothing else works before that.
+	MustChangePassword bool
 }
 
 // Scope is the widest scope any of the person's roles gives in the active school.
@@ -132,7 +149,7 @@ func Load(ctx context.Context, tx pgx.Tx, token string, a db.Actor) (*Person, er
 	if err := db.SetActor(ctx, tx, a); err != nil {
 		return nil, err
 	}
-	p := &Person{UserID: s.UserID, Name: s.Name, Email: s.Email, SuperAdmin: s.IsSuperAdmin}
+	p := &Person{UserID: s.UserID, Name: s.Name, Email: s.Email, SuperAdmin: s.IsSuperAdmin, MustChangePassword: s.MustChangePassword}
 	if p.Schools, err = Schools(ctx, q, s.UserID); err != nil {
 		return nil, err
 	}

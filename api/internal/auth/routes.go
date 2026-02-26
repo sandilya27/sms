@@ -33,6 +33,8 @@ type Me struct {
 	Schools        []MySchool `json:"schools" nullable:"false"`
 	ActiveSchoolID *uuid.UUID `json:"activeSchoolId,omitempty"`
 	Permissions    []string   `json:"permissions" nullable:"false"`
+	// The person must choose their own password before anything else works.
+	MustChangePassword bool `json:"mustChangePassword"`
 }
 
 func Routes(r httpapi.Router, cfg config.Config, s Service) {
@@ -57,6 +59,31 @@ func Routes(r httpapi.Router, cfg config.Config, s Service) {
 			return cookie(token, int(sessionLength.Seconds())), nil
 		})
 
+	httpapi.Route(r, httpapi.Op{Method: "POST", Path: "/auth/student-login", Permission: httpapi.Public, Summary: "Sign in as a student without an email address", Status: 204},
+		func(ctx context.Context, req *httpapi.Request, in *struct {
+			Body struct {
+				SchoolCode  string `json:"schoolCode" minLength:"1" maxLength:"30"`
+				AdmissionNo string `json:"admissionNo" minLength:"1" maxLength:"40"`
+				Password    string `json:"password" minLength:"1" maxLength:"128"`
+			}
+		}) (*cookieOutput, error) {
+			token, err := s.studentLogin(ctx, req, in.Body.SchoolCode, in.Body.AdmissionNo, in.Body.Password)
+			if err != nil {
+				return nil, err
+			}
+			return cookie(token, int(sessionLength.Seconds())), nil
+		})
+
+	httpapi.Route(r, httpapi.Op{Method: "PUT", Path: "/auth/my-password", Permission: httpapi.SignedIn, Summary: "Change your own password. Other devices are signed out", Status: 204},
+		func(ctx context.Context, req *httpapi.Request, in *struct {
+			Body struct {
+				Current  string `json:"current" minLength:"1" maxLength:"128"`
+				Password string `json:"password" minLength:"10" maxLength:"128"`
+			}
+		}) (*empty, error) {
+			return nil, s.changePassword(ctx, req, in.Body.Current, in.Body.Password)
+		})
+
 	httpapi.Route(r, httpapi.Op{Method: "POST", Path: "/auth/logout", Permission: httpapi.Public, Summary: "Sign out", Status: 204},
 		func(ctx context.Context, req *httpapi.Request, _ *empty) (*cookieOutput, error) {
 			return cookie("", -1), sqlc.New(s.Pool).DeleteSession(ctx, access.HashToken(req.Token))
@@ -65,7 +92,7 @@ func Routes(r httpapi.Router, cfg config.Config, s Service) {
 	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/auth/me", Permission: httpapi.SignedIn, Summary: "Who is signed in"},
 		func(_ context.Context, req *httpapi.Request, _ *empty) (*struct{ Body Me }, error) {
 			p := req.Person
-			me := Me{Name: p.Name, Email: p.Email, SuperAdmin: p.SuperAdmin, Schools: []MySchool{}, Permissions: p.Permissions()}
+			me := Me{Name: p.Name, Email: p.Email, SuperAdmin: p.SuperAdmin, Schools: []MySchool{}, Permissions: p.Permissions(), MustChangePassword: p.MustChangePassword}
 			for _, m := range p.Schools {
 				me.Schools = append(me.Schools, MySchool{ID: m.SchoolID, Name: m.Name, Colours: m.Colours, Roles: m.Roles})
 			}

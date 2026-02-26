@@ -85,6 +85,75 @@ func (w *invitationWorker) Work(ctx context.Context, job *river.Job[Invitation])
 			w.cfg.WebOrigin+"/invitation#"+url.QueryEscape(token)+"\n\nIf you don't know this school, ignore this email.")
 }
 
+// Announcement adds one email job per reader, so a failure repeats one email and not all of them.
+type Announcement struct {
+	SchoolID       uuid.UUID `json:"school_id"`
+	AnnouncementID uuid.UUID `json:"announcement_id"`
+}
+
+func (Announcement) Kind() string { return "announcement" }
+
+type announcementWorker struct {
+	river.WorkerDefaults[Announcement]
+	pool *pgxpool.Pool
+}
+
+func (w *announcementWorker) Work(ctx context.Context, job *river.Job[Announcement]) error {
+	return db.WithTenant(ctx, w.pool, job.Args.SchoolID, db.Actor{Action: "announcement.sent"}, func(tx pgx.Tx) error {
+		readers, err := sqlc.New(tx).ListAnnouncementReaders(ctx, job.Args.AnnouncementID)
+		if err != nil || len(readers) == 0 {
+			return err
+		}
+		emails := make([]river.InsertManyParams, len(readers))
+		for i, r := range readers {
+			emails[i].Args = AnnouncementEmail{job.Args.SchoolID, job.Args.AnnouncementID, r.ID}
+		}
+		if _, err := river.ClientFromContext[pgx.Tx](ctx).InsertManyTx(ctx, tx, emails); err != nil {
+			return err
+		}
+		// Finish in the same transaction as the inserts: both happen, or neither. River's tables belong to the login role.
+		if _, err := tx.Exec(ctx, `reset role`); err != nil {
+			return err
+		}
+		_, err = river.JobCompleteTx[*riverpgxv5.Driver](ctx, tx, job)
+		return err
+	})
+}
+
+type AnnouncementEmail struct {
+	SchoolID       uuid.UUID `json:"school_id"`
+	AnnouncementID uuid.UUID `json:"announcement_id"`
+	UserID         uuid.UUID `json:"user_id"`
+}
+
+func (AnnouncementEmail) Kind() string { return "announcement_email" }
+
+type announcementEmailWorker struct {
+	river.WorkerDefaults[AnnouncementEmail]
+	pool *pgxpool.Pool
+	cfg  config.Config
+}
+
+func (w *announcementEmailWorker) Work(ctx context.Context, job *river.Job[AnnouncementEmail]) error {
+	var a sqlc.GetAnnouncementRow
+	err := db.WithTenant(ctx, w.pool, job.Args.SchoolID, db.Actor{Action: "announcement.sent"}, func(tx pgx.Tx) (err error) {
+		a, err = sqlc.New(tx).GetAnnouncement(ctx, job.Args.AnnouncementID)
+		return err
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil // removed since
+	}
+	if err != nil {
+		return err
+	}
+	user, err := sqlc.New(w.pool).GetUser(ctx, job.Args.UserID)
+	if err != nil {
+		return err
+	}
+	return mail.Send(ctx, w.cfg, user.Email, a.School+": "+a.Title,
+		"Hello "+user.Name+",\n\n"+a.Body+"\n\n"+a.School+"\n"+w.cfg.WebOrigin+"/announcements")
+}
+
 // Cleanup removes expired sessions, tokens and login counters.
 type Cleanup struct{}
 
@@ -114,6 +183,8 @@ func NewWorker(pool *pgxpool.Pool, cfg config.Config) (*Client, error) {
 	workers := river.NewWorkers()
 	river.AddWorker(workers, &passwordResetWorker{pool: pool, cfg: cfg})
 	river.AddWorker(workers, &invitationWorker{pool: pool, cfg: cfg})
+	river.AddWorker(workers, &announcementWorker{pool: pool})
+	river.AddWorker(workers, &announcementEmailWorker{pool: pool, cfg: cfg})
 	river.AddWorker(workers, &cleanupWorker{pool: pool})
 	return river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Workers: workers,
