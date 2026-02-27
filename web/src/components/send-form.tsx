@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { Input, Select } from "@/components/ui/input";
+import { Input, Select, Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/status";
 import { send } from "@/lib/api";
 import { useSubmit } from "@/lib/use-submit";
@@ -12,7 +12,7 @@ import { useSubmit } from "@/lib/use-submit";
 const Errors = createContext<Record<string, string>>({});
 
 /** A form that sends its fields to the API as JSON, then refreshes the page. */
-export function SendForm({ method = "POST", path, submit, done, goTo, extra, numbers = [], optional = [], keep = method === "PUT", size, className = "grid max-w-sm content-start gap-4", children }: {
+export function SendForm({ method = "POST", path, submit, done, goTo, extra, numbers = [], booleans = [], optional = [], keep = method === "PUT", size, className = "grid max-w-sm content-start gap-4", children }: {
   method?: "POST" | "PUT";
   path: string;
   submit: string;
@@ -24,6 +24,8 @@ export function SendForm({ method = "POST", path, submit, done, goTo, extra, num
   extra?: Record<string, unknown>;
   /** Fields the API expects as numbers. */
   numbers?: string[];
+  /** Checkboxes. */
+  booleans?: string[];
   /** Fields left out when empty. */
   optional?: string[];
   /** Keep what was typed after saving. */
@@ -38,6 +40,7 @@ export function SendForm({ method = "POST", path, submit, done, goTo, extra, num
     setSaved(false);
     const body: Record<string, unknown> = { ...extra, ...values };
     for (const n of numbers) body[n] = Number(body[n]);
+    for (const b of booleans) body[b] = body[b] === "on";
     for (const o of optional) if (!body[o]) delete body[o];
     const created = await send<{ id?: string } | undefined>(method, path, body);
     if (goTo) router.push(goTo.replace(":id", created?.id ?? ""));
@@ -59,6 +62,10 @@ type Shared = { name: string; label: string; hint?: string };
 
 export function TextField({ label, hint, ...input }: Shared & React.ComponentProps<"input">) {
   return <Field label={label} hint={hint} error={useContext(Errors)[input.name]}><Input {...input} /></Field>;
+}
+
+export function TextArea({ label, hint, ...area }: Shared & React.ComponentProps<"textarea">) {
+  return <Field label={label} hint={hint} error={useContext(Errors)[area.name]}><Textarea {...area} /></Field>;
 }
 
 export function SelectField({ label, hint, options, empty, ...select }: Shared & React.ComponentProps<"select"> & {

@@ -14,13 +14,16 @@ type Entry = Schemas["AuditEntry"];
 
 const events: Record<string, string> = {
   "login.succeeded": "Signed in",
+  "login.failed": "Sign-in failed",
   "permission.denied": "Refused: no permission",
 };
 const verbs: Record<string, string> = { insert: "added", update: "changed", delete: "removed" };
 const things: Record<string, string> = {
   academic_years: "Academic year", memberships: "Role", schools: "School",
   classes: "Class", subjects: "Subject", sections: "Section", students: "Student", guardians: "Guardian", student_guardians: "Guardian link",
-  employees: "Staff record", enrollments: "Class place", teaching_assignments: "Teaching", invitations: "Invitation", import_matches: "Import matching", users: "Account",
+  employees: "Staff record", enrollments: "Class place", teaching_assignments: "Teaching", invitations: "Invitation", import_matches: "Import matching",
+  periods: "Period", timetable_slots: "Lesson", cover_lessons: "Cover", leave_requests: "Leave", attendance_registers: "Register",
+  student_attendance: "Student attendance", staff_attendance: "Staff attendance", announcements: "Announcement", users: "Account",
 };
 const boring = new Set(["id", "created_at", "updated_at", "token_hash"]);
 

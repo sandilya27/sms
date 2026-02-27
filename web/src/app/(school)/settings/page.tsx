@@ -26,6 +26,7 @@ export default async function Page() {
           <TextField name="city" label="City" maxLength={80} defaultValue={s.city} />
           <SelectField name="state" label="State" empty="Choose" defaultValue={s.state} options={states} />
           <TextField name="pin" label="PIN code" inputMode="numeric" maxLength={6} pattern="[1-9][0-9]{5}" title="6 digits" defaultValue={s.pin} />
+          <SelectField name="attendanceMode" label="Student attendance" hint="Every period follows the timetable. Attendance already taken is kept if you change this." defaultValue={s.attendanceMode} options={[{ value: "day", label: "Once a day" }, { value: "period", label: "Every period" }]} />
           <fieldset className="col-span-full">
             <legend className="mb-2 text-sm font-semibold">School colours</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

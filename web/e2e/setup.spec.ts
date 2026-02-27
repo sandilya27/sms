@@ -100,6 +100,26 @@ test("a new school applies, is approved, and gets fully set up", async ({ page, 
   await page.getByRole("button", { name: "Save teacher" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Ravi Shah" })).toContainText("Class teacher");
 
+  // The school makes its timetable and takes attendance in every period.
+  await page.goto("/timetable/periods");
+  await page.getByLabel("Name").fill("Period 1");
+  await page.getByLabel("Starts at").fill("09:00");
+  await page.getByLabel("Ends at").fill("09:40");
+  await page.getByRole("button", { name: "Add period" }).click();
+  await expect(page.getByText("9:00 am to 9:40 am")).toBeVisible();
+  await page.goto("/timetable");
+  await page.getByRole("link", { name: "Edit lessons" }).click();
+  await page.getByLabel("Monday, Period 1").selectOption({ index: 1 });
+  await expect(page.getByLabel("Monday, Period 1")).toBeEnabled();
+  await page.getByRole("link", { name: "Done" }).click();
+  await expect(page.getByRole("region", { name: "Timetable for Class 5 A" })).toContainText("Ravi Shah");
+  await page.goto("/settings");
+  await page.getByLabel("Student attendance").selectOption("Every period");
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.goto(`/attendance?date=${year}-01-${String(((8 - new Date(Date.UTC(year, 0, 1)).getUTCDay()) % 7) + 1).padStart(2, "0")}`); // the first Monday
+  await expect(page.getByRole("row", { name: /Period 1.*Class 5 A/ })).toContainText("To take");
+
   // A file from older software: its own headings and class names. A mistake saves nothing.
   const file = (birth: string) => ({ name: "old-software.csv", mimeType: "text/csv", buffer: Buffer.from(
     `Adm No,Student Name,DOB,Sex,Admission Date,Std/Sec,Father's Name,Mother's Name,Mobile No,Bus Stop\n1,Meera Rao,${birth},F,01/06/2022,V-A,Sunil Rao,Rekha Rao,9845011111,Lake Gate\n2,Vik Rao,02/01/2018,M,01/06/2024,Rose,Sunil Rao,Rekha Rao,9845011111,Lake Gate\n`) });

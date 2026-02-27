@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Details } from "@/components/people-list";
 import { SelectField, SendForm, TextField } from "@/components/send-form";
+import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page";
 import { Tag } from "@/components/ui/status";
 import type { Schemas } from "@/lib/api";
@@ -17,7 +19,13 @@ export default async function Page({ params }: PageProps<"/staff/[id]">) {
   const e = await read<Schemas["Employee"]>(`/employees/${id}`);
   return (
     <>
-      <PageHeader title={e.name} actions={e.leftOn && <Tag tone="warn">{`Left on ${showDate(e.leftOn)}`}</Tag>}>
+      <PageHeader title={e.name} actions={
+        <div className="flex flex-wrap items-center gap-2">
+          {e.leftOn && <Tag tone="warn">{`Left on ${showDate(e.leftOn)}`}</Tag>}
+          {can("staff_attendance:read") && <Link href={`/staff/${id}/attendance`} className={buttonVariants({ variant: "outline" })}>Attendance</Link>}
+          {can("leave:decide") && can("roles:read") && !e.leftOn && <Link href={`/leave/new?employee=${id}`} className={buttonVariants({ variant: "outline" })}>Record leave</Link>}
+        </div>
+      }>
         {`Employee no ${e.employeeNo}. ${e.jobTitle || (e.kind === "teacher" ? "Teacher" : "Staff")}.`}
       </PageHeader>
       <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_20rem]">

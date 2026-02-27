@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ActionButton } from "@/components/action-button";
 import { Pager, toQuery } from "@/components/people-list";
 import { SelectField, SendForm, TextField } from "@/components/send-form";
+import { StudentLogins } from "@/components/student-logins";
+import { buttonVariants } from "@/components/ui/button";
 import { Empty, PageHeader } from "@/components/ui/page";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Schemas } from "@/lib/api";
@@ -23,7 +25,12 @@ export default async function Page({ params, searchParams }: PageProps<"/classes
   const name = className(`${section.className} ${section.name}`);
   return (
     <>
-      <PageHeader title={name}>{`${section.yearName}. ${section.students} of ${section.capacity} seats taken.`}</PageHeader>
+      <PageHeader title={name} actions={
+        <div className="flex flex-wrap gap-2">
+          {can("attendance:manage") && <Link href={`/attendance/${id}/month`} className={buttonVariants({ variant: "outline" })}>Attendance</Link>}
+          {can("timetable:read") && <Link href={`/timetable?section=${id}`} className={buttonVariants({ variant: "outline" })}>Timetable</Link>}
+        </div>
+      }>{`${section.yearName}. ${section.students} of ${section.capacity} seats taken.`}</PageHeader>
       <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <section>
           <h2 className="mb-3 text-lg font-semibold">Students</h2>
@@ -58,6 +65,13 @@ export default async function Page({ params, searchParams }: PageProps<"/classes
             </ul>
             {manage && <ChooseTeacher id={id} />}
           </section>
+          {can("students:manage") && roster.total > 0 && (
+            <section>
+              <h2 className="border-b-2 border-ink pb-2 text-lg font-semibold">Student sign-ins</h2>
+              <p className="my-3 text-ink-soft">For students without an email address. Makes one for everyone here who has none.</p>
+              <StudentLogins path={`/sections/${id}/student-logins`}>Create sign-ins</StudentLogins>
+            </section>
+          )}
           {manage && (
             <section>
               <h2 className="mb-4 text-lg font-semibold">Name and seats</h2>

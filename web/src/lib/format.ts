@@ -12,6 +12,36 @@ export const showPhone = (p: string) => p.replace(/^(\+91)(\d{5})(\d{5})$/, "$1 
 /** Today's date in India, as 2026-02-16. */
 export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
+/** Moves a date such as 2026-02-16 by some days. */
+export function addDays(iso: string, days: number) {
+  const d = new Date(iso);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** "Mon, 16 Feb 2026" */
+export const showDay = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** A date from the address bar, or today if it isn't one. */
+export function dateFrom(value: unknown) {
+  const v = String(value ?? "");
+  return /^\d{4}-\d\d-\d\d$/.test(v) && !isNaN(Date.parse(v)) ? v : today();
+}
+
+/** "09:15" becomes "9:15 am". */
+export function showTime(t: string) {
+  const [h, m] = t.split(":");
+  return `${+h % 12 || 12}:${m} ${+h < 12 ? "am" : "pm"}`;
+}
+
+export const dayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+export const leaveKinds = [
+  { value: "sick", label: "Sick" }, { value: "casual", label: "Casual" }, { value: "earned", label: "Earned" },
+  { value: "family", label: "Family" }, { value: "other", label: "Other" },
+];
+
 /** The running year, or else the most recent one. */
 export function currentYear(years: Schemas["AcademicYear"][]) {
   const now = today();

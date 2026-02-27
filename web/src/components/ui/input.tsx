@@ -12,4 +12,8 @@ function Select({ className, ...props }: React.ComponentProps<"select">) {
   return <select data-slot="select" className={cn(control, className)} {...props} />
 }
 
-export { Input, Select }
+function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+  return <textarea data-slot="textarea" className={cn(control, "h-auto min-h-32 py-2 pointer-coarse:h-auto", className)} {...props} />
+}
+
+export { Input, Select, Textarea }

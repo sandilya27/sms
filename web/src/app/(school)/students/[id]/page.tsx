@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ActionButton } from "@/components/action-button";
 import { Details } from "@/components/people-list";
 import { SelectField, SendForm, TextField } from "@/components/send-form";
+import { StudentLogins } from "@/components/student-logins";
+import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page";
 import { Tag } from "@/components/ui/status";
 import type { Schemas } from "@/lib/api";
@@ -32,7 +35,13 @@ export default async function Page({ params }: PageProps<"/students/[id]">) {
   const now = s.enrollments.find((e) => e.open);
   return (
     <>
-      <PageHeader title={s.name} actions={s.leftOn && <Tag tone="warn">{`Left on ${showDate(s.leftOn)}`}</Tag>}>
+      <PageHeader title={s.name} actions={
+        <div className="flex flex-wrap items-center gap-2">
+          {s.leftOn && <Tag tone="warn">{`Left on ${showDate(s.leftOn)}`}</Tag>}
+          {can("attendance:read") && <Link href={`/students/${id}/attendance`} className={buttonVariants({ variant: "outline" })}>Attendance</Link>}
+          {can("leave:request") && !s.leftOn && <Link href={`/leave/new?student=${id}`} className={buttonVariants({ variant: "outline" })}>Ask for leave</Link>}
+        </div>
+      }>
         {`Admission no ${s.admissionNo}. ${now ? className(now.section) : "Not in a class"}.`}
       </PageHeader>
       <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -95,6 +104,13 @@ export default async function Page({ params }: PageProps<"/students/[id]">) {
               </details>
             )}
           </section>
+          {manage && !s.leftOn && (
+            <section>
+              <h2 className="border-b-2 border-ink pb-2 text-lg font-semibold">Student sign-in</h2>
+              <p className="my-3 text-ink-soft">{s.canSignIn ? "This student can sign in. A new password signs them out everywhere." : "For students without an email address."}</p>
+              <StudentLogins path={`/students/${id}/login`}>{s.canSignIn ? "New password" : "Create sign-in"}</StudentLogins>
+            </section>
+          )}
         </div>
       </div>
     </>

@@ -39,6 +39,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Announcements for the caller, newest first */
+        get: operations["get-announcements"];
+        put?: never;
+        /** Post an announcement and notify its readers */
+        post: operations["post-announcements"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/announcements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an announcement. Emails already sent can't be taken back */
+        delete: operations["delete-announcements-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-logs": {
         parameters: {
             query?: never;
@@ -141,6 +176,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/my-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change your own password. Other devices are signed out */
+        put: operations["put-auth-my-password"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/password": {
         parameters: {
             query?: never;
@@ -192,6 +244,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/student-login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign in as a student without an email address */
+        post: operations["post-auth-student-login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/classes": {
         parameters: {
             query?: never;
@@ -222,6 +291,41 @@ export interface paths {
         post?: never;
         /** Remove a class that has no sections */
         delete: operations["delete-classes-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lessons that need cover on a date, and who is free */
+        get: operations["get-cover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cover/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose who covers a lesson on a date */
+        put: operations["put-cover-by-id"];
+        post?: never;
+        /** Remove the cover for a lesson */
+        delete: operations["delete-cover-by-id"];
         options?: never;
         head?: never;
         patch?: never;
@@ -297,6 +401,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employees/{id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A teacher or staff member's attendance this year */
+        get: operations["get-employees-by-id-attendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employees/{id}/invitation": {
         parameters: {
             query?: never;
@@ -365,6 +486,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Leave requests the caller may see, newest first */
+        get: operations["get-leave"];
+        put?: never;
+        /** Ask for leave */
+        post: operations["post-leave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel leave that is waiting, or approved and not started */
+        post: operations["post-leave-by-id-cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leave/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Approve or turn down leave. Nobody can decide their own or their child's */
+        put: operations["put-leave-by-id-decision"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/members": {
         parameters: {
             query?: never;
@@ -394,6 +567,93 @@ export interface paths {
         post?: never;
         /** Take a role away. It stops working at once */
         delete: operations["delete-members-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's latest 50 notifications */
+        get: operations["list-notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark every notification as read */
+        post: operations["post-notifications-read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many notifications are unread */
+        get: operations["get-notifications-unread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The school's periods, in order */
+        get: operations["list-periods"];
+        put?: never;
+        /** Add a period */
+        post: operations["post-periods"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/periods/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a period's name or times */
+        put: operations["put-periods-by-id"];
+        post?: never;
+        /** Remove a period that has no lessons or attendance */
+        delete: operations["delete-periods-by-id"];
         options?: never;
         head?: never;
         patch?: never;
@@ -501,6 +761,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/registers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registers to take on a date */
+        get: operations["get-registers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/school": {
         parameters: {
             query?: never;
@@ -572,6 +849,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sections/{id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section's register for one month */
+        get: operations["list-sections-by-id-attendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{id}/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One register, ready to take or correct */
+        get: operations["get-sections-by-id-register"];
+        /** Take or correct a register. Guardians are told about new absences */
+        put: operations["put-sections-by-id-register"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{id}/student-logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give a sign-in to every student in a section who has none */
+        post: operations["post-sections-by-id-student-logins"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sections/{id}/teachers": {
         parameters: {
             query?: never;
@@ -601,6 +930,42 @@ export interface paths {
         post?: never;
         /** Remove a teacher from a section */
         delete: operations["delete-sections-by-id-teachers-by-assignment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{id}/timetable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section's weekly lessons */
+        get: operations["get-sections-by-id-timetable"];
+        /** Set or clear one lesson */
+        put: operations["put-sections-by-id-timetable"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff-attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everyone who works at the school, with their mark for a date */
+        get: operations["list-staff-attendance"];
+        /** Save staff attendance for a date */
+        put: operations["put-staff-attendance"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -676,6 +1041,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/students/{id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A student's attendance this year */
+        get: operations["get-students-by-id-attendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/students/{id}/guardians": {
         parameters: {
             query?: never;
@@ -706,6 +1088,23 @@ export interface paths {
         post?: never;
         /** Remove a guardian from a student */
         delete: operations["delete-students-by-id-guardians-by-guardian"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/{id}/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give a student a sign-in, or a new password if they have one */
+        post: operations["post-students-by-id-login"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -763,6 +1162,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/timetable/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's own lessons for seven days, with cover */
+        get: operations["list-timetable-mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timetable/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sections whose timetable the caller may see */
+        get: operations["list-timetable-sections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -774,6 +1207,23 @@ export interface components {
             name: string;
             /** Format: date */
             startsOn: string;
+        };
+        Announcement: {
+            /** @enum {string} */
+            audience: "everyone" | "staff" | "families" | "section";
+            author: string;
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+            emailed: boolean;
+            id: string;
+            section: string;
+            title: string;
+        };
+        AnnouncementPage: {
+            announcements: components["schemas"]["Announcement"][];
+            /** Format: int64 */
+            total: number;
         };
         Application: {
             city: string;
@@ -817,8 +1267,39 @@ export interface components {
             sectionId?: string;
             value: string;
         };
+        CoverDay: {
+            free: components["schemas"]["FreeTeacher"][];
+            lessons: components["schemas"]["CoverLesson"][];
+        };
+        CoverLesson: {
+            cover: string;
+            /** @description Why the covering teacher is away too */
+            coverAway: string;
+            coverId?: string;
+            period: string;
+            periodId: string;
+            /** @description Why the teacher is away. Empty if they are back */
+            reason: string;
+            section: string;
+            slotId: string;
+            startsAt: string;
+            subject: string;
+            teacher: string;
+        };
         Created: {
             id: string;
+        };
+        Day: {
+            date: string;
+            /** @description Approved leave covers the date */
+            excused: boolean;
+            halfDay: boolean;
+            /** Format: int64 */
+            late: number;
+            /** Format: int64 */
+            lessons: number;
+            /** Format: int64 */
+            missed: number;
         };
         Employee: {
             canSignIn: boolean;
@@ -905,6 +1386,11 @@ export interface components {
              */
             type: string;
         };
+        FreeTeacher: {
+            id: string;
+            name: string;
+            periodId: string;
+        };
         Guardian: {
             canSignIn: boolean;
             email: string;
@@ -958,9 +1444,51 @@ export interface components {
             role: string;
             school: string;
         };
+        LeavePage: {
+            leave: components["schemas"]["LeaveRequest"][];
+            /** Format: int64 */
+            total: number;
+        };
+        LeaveRequest: {
+            canCancel: boolean;
+            canDecide: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            decidedBy: string;
+            employeeId?: string;
+            fromDate: string;
+            id: string;
+            kind: string;
+            note: string;
+            person: string;
+            reason: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "cancelled";
+            studentId?: string;
+            toDate: string;
+        };
+        Lesson: {
+            assignmentId: string;
+            /**
+             * Format: int32
+             * @description 1 is Monday
+             */
+            day: number;
+            id: string;
+            periodId: string;
+            /** @description Empty for the class teacher's own time */
+            subject: string;
+            teacher: string;
+        };
+        Mark: {
+            id: string;
+            /** @enum {string} */
+            status: "present" | "absent" | "late";
+        };
         Me: {
             activeSchoolId?: string;
             email: string;
+            mustChangePassword: boolean;
             name: string;
             permissions: string[];
             schools: components["schemas"]["MySchool"][];
@@ -972,6 +1500,34 @@ export interface components {
             isMe: boolean;
             name: string;
             role: string;
+        };
+        MonthStudent: {
+            admissionNo: string;
+            /**
+             * Format: double
+             * @description In days. Missing 2 of 8 periods counts as 0.75
+             */
+            attended: number;
+            /** Format: int64 */
+            days: number;
+            id: string;
+            /** @description Newest first */
+            marks: components["schemas"]["Day"][];
+            name: string;
+        };
+        MyLesson: {
+            /** @description Someone else takes this lesson of yours */
+            coveredBy: string;
+            /** @description You take this lesson for someone else */
+            coveringFor: string;
+            date: string;
+            endsAt: string;
+            period: string;
+            periodId: string;
+            section: string;
+            sectionId: string;
+            startsAt: string;
+            subject: string;
         };
         MySchool: {
             colours: string;
@@ -985,6 +1541,25 @@ export interface components {
         Named: {
             id: string;
             name: string;
+        };
+        Notification: {
+            /** Format: date-time */
+            createdAt: string;
+            href: string;
+            id: string;
+            read: boolean;
+            title: string;
+        };
+        Period: {
+            endsAt: string;
+            id: string;
+            name: string;
+            startsAt: string;
+        };
+        PeriodInput: {
+            endsAt: string;
+            name: string;
+            startsAt: string;
         };
         PlatformSchool: {
             city: string;
@@ -1003,6 +1578,16 @@ export interface components {
             name: string;
             /** Format: date */
             startsOn: string;
+        };
+        "Post-announcementsRequest": {
+            /** @enum {string} */
+            audience: "everyone" | "staff" | "families" | "section";
+            body: string;
+            /** @description Also send it by email */
+            email?: boolean;
+            /** @description For the section audience: its students, guardians and teachers */
+            sectionId?: string;
+            title: string;
         };
         "Post-auth-invitation-acceptRequest": {
             /** @description For a new account */
@@ -1027,9 +1612,26 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        "Post-auth-student-loginRequest": {
+            admissionNo: string;
+            password: string;
+            schoolCode: string;
+        };
         "Post-employees-by-id-invitationRequest": {
             /** @enum {string} */
             role: "school_admin" | "principal" | "vice_principal" | "teacher" | "accountant" | "staff";
+        };
+        "Post-leaveRequest": {
+            /** @description Leave out both for the caller's own leave */
+            employeeId?: string;
+            /** Format: date */
+            fromDate: string;
+            /** @enum {string} */
+            kind: "sick" | "casual" | "earned" | "family" | "other";
+            reason: string;
+            studentId?: string;
+            /** Format: date */
+            toDate: string;
         };
         "Post-platform-applications-by-id-approveRequest": {
             code: string;
@@ -1098,20 +1700,82 @@ export interface components {
             field: string;
             heading: string;
         };
+        "Put-auth-my-passwordRequest": {
+            current: string;
+            password: string;
+        };
         "Put-auth-schoolRequest": {
             schoolId: string;
+        };
+        "Put-cover-by-idRequest": {
+            employeeId: string;
+        };
+        "Put-leave-by-id-decisionRequest": {
+            note?: string;
+            /** @enum {string} */
+            status: "approved" | "rejected";
         };
         "Put-platform-schools-by-id-statusRequest": {
             /** @enum {string} */
             status: "active" | "suspended";
+        };
+        "Put-sections-by-id-registerRequest": {
+            marks: components["schemas"]["Mark"][];
         };
         "Put-sections-by-id-teachersRequest": {
             employeeId: string;
             /** @description Leave out for the class teacher */
             subjectId?: string;
         };
+        "Put-sections-by-id-timetableRequest": {
+            /** @description Who teaches what, from the section's teachers. Leave out to clear the lesson */
+            assignmentId?: string;
+            /** Format: int32 */
+            day: number;
+            periodId: string;
+        };
+        "Put-staff-attendanceRequest": {
+            marks: components["schemas"]["StaffMark"][];
+        };
         "Put-students-by-id-sectionRequest": {
             sectionId: string;
+        };
+        Register: {
+            period: string;
+            section: string;
+            students: components["schemas"]["RegisterStudent"][];
+            /** Format: date-time */
+            takenAt?: string;
+            takenBy: string;
+        };
+        RegisterDay: {
+            /** @enum {string} */
+            mode: "day" | "period";
+            registers: components["schemas"]["RegisterRow"][];
+        };
+        RegisterRow: {
+            /** Format: int64 */
+            absent: number;
+            period: string;
+            periodId?: string;
+            section: string;
+            sectionId: string;
+            startsAt: string;
+            subject: string;
+            /** Format: date-time */
+            takenAt?: string;
+            takenBy: string;
+            teacher: string;
+            /** @description The caller is the one expected to take it */
+            yours: boolean;
+        };
+        RegisterStudent: {
+            admissionNo: string;
+            id: string;
+            name: string;
+            onLeave: boolean;
+            /** @description Empty before the register is taken */
+            status: string;
         };
         RowError: {
             /**
@@ -1157,8 +1821,19 @@ export interface components {
             capacity: number;
             name: string;
         };
+        SectionTimetable: {
+            id: string;
+            lessons: components["schemas"]["Lesson"][];
+            name: string;
+            year: string;
+        };
         Settings: {
             address: string;
+            /**
+             * @description Take student attendance once a day, or in every period
+             * @enum {string}
+             */
+            attendanceMode: "day" | "period";
             city: string;
             readonly code: string;
             /** @enum {string} */
@@ -1169,10 +1844,24 @@ export interface components {
             pin: string;
             state: string;
         };
+        StaffMark: {
+            id: string;
+            /** @enum {string} */
+            status: "present" | "absent" | "late" | "half_day";
+        };
+        StaffRow: {
+            employeeNo: string;
+            id: string;
+            jobTitle: string;
+            name: string;
+            onLeave: boolean;
+            status: string;
+        };
         Student: {
             address: string;
             admissionNo: string;
             admittedOn: string;
+            canSignIn: boolean;
             dateOfBirth: string;
             enrollments: components["schemas"]["Enrollment"][];
             gender: string;
@@ -1192,6 +1881,13 @@ export interface components {
             leftOn: string;
             name: string;
         };
+        StudentLogin: {
+            admissionNo: string;
+            name: string;
+            /** @description Works once: the student must choose a new one */
+            password: string;
+            schoolCode: string;
+        };
         StudentPage: {
             students: components["schemas"]["StudentRow"][];
             /** Format: int64 */
@@ -1202,6 +1898,26 @@ export interface components {
             id: string;
             name: string;
             section: string;
+        };
+        Summary: {
+            /**
+             * Format: double
+             * @description In days. Missing 2 of 8 periods counts as 0.75
+             */
+            attended: number;
+            /** Format: int64 */
+            days: number;
+            /** @description Newest first */
+            marks: components["schemas"]["Day"][];
+        };
+        TimetableSection: {
+            id: string;
+            name: string;
+            year: string;
+        };
+        Unread: {
+            /** Format: int64 */
+            count: number;
         };
     };
     responses: never;
@@ -1293,6 +2009,99 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Section"][];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-announcements": {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-announcementsRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-announcements-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {
@@ -1490,6 +2299,37 @@ export interface operations {
             };
         };
     };
+    "put-auth-my-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-auth-my-passwordRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "post-auth-password": {
         parameters: {
             query?: never;
@@ -1583,6 +2423,38 @@ export interface operations {
             };
         };
     };
+    "post-auth-student-login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-auth-student-loginRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-classes": {
         parameters: {
             query?: never;
@@ -1648,6 +2520,103 @@ export interface operations {
     "delete-classes-by-id": {
         parameters: {
             query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-cover": {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverDay"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-cover-by-id": {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-cover-by-idRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-cover-by-id": {
+        parameters: {
+            query: {
+                date: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -1872,6 +2841,37 @@ export interface operations {
             };
         };
     };
+    "get-employees-by-id-attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "post-employees-by-id-invitation": {
         parameters: {
             query?: never;
@@ -1992,6 +2992,134 @@ export interface operations {
             };
         };
     };
+    "get-leave": {
+        parameters: {
+            query?: {
+                /** @description Only requests waiting for the caller's decision */
+                waiting?: boolean;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeavePage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-leaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-leave-by-id-cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-leave-by-id-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-leave-by-id-decisionRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-members": {
         parameters: {
             query?: never;
@@ -2022,6 +3150,215 @@ export interface operations {
         };
     };
     "delete-members-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notification"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-notifications-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-notifications-unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unread"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Period"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeriodInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Period"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-periods-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeriodInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-periods-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -2228,6 +3565,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-registers": {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisterDay"];
+                };
             };
             /** @description Error */
             default: {
@@ -2457,6 +3825,142 @@ export interface operations {
             };
         };
     };
+    "list-sections-by-id-attendance": {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthStudent"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-sections-by-id-register": {
+        parameters: {
+            query: {
+                date: string;
+                /** @description Leave out for the whole day */
+                period?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Register"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-sections-by-id-register": {
+        parameters: {
+            query: {
+                date: string;
+                /** @description Leave out for the whole day */
+                period?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-sections-by-id-registerRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-sections-by-id-student-logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentLogin"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "put-sections-by-id-teachers": {
         parameters: {
             query?: never;
@@ -2501,6 +4005,134 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-sections-by-id-timetable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionTimetable"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-sections-by-id-timetable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-sections-by-id-timetableRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-staff-attendance": {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRow"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-staff-attendance": {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-staff-attendanceRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -2719,6 +4351,37 @@ export interface operations {
             };
         };
     };
+    "get-students-by-id-attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "post-students-by-id-guardians": {
         parameters: {
             query?: never;
@@ -2804,6 +4467,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-students-by-id-login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentLogin"];
+                };
             };
             /** @description Error */
             default: {
@@ -2928,6 +4622,66 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-timetable-mine": {
+        parameters: {
+            query: {
+                from: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyLesson"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-timetable-sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimetableSection"][];
+                };
             };
             /** @description Error */
             default: {

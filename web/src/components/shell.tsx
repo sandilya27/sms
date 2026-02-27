@@ -43,8 +43,9 @@ export function Shell({ colours, title, person, detail, switchable, nav, childre
     <div className="text-white">
       <p className="font-semibold">{person}</p>
       <p className="text-white/85">{detail}</p>
-      <p className="mt-2 flex gap-4">
+      <p className="mt-2 flex flex-wrap gap-x-4">
         {switchable && <Link href="/choose-school" className="underline">Switch school</Link>}
+        <Link href="/change-password" className="underline">Password</Link>
         <SignOut className="underline" />
       </p>
     </div>
@@ -54,7 +55,7 @@ export function Shell({ colours, title, person, detail, switchable, nav, childre
     <div data-colours={colours} className="lg:grid lg:min-h-dvh lg:grid-cols-[16rem_minmax(0,1fr)]">
       <a href="#page" className="sr-only z-10 bg-ink px-4 py-2 text-paper focus:not-sr-only focus:absolute">Skip to page</a>
 
-      <div className="on-school hidden bg-school lg:sticky lg:top-0 lg:flex lg:h-dvh">
+      <div className="on-school hidden bg-school print:hidden! lg:sticky lg:top-0 lg:flex lg:h-dvh">
         <Stripes />
         <div className="flex min-w-0 flex-1 flex-col overflow-y-auto pt-7 pl-4">
           <p className="pr-4 pl-3 text-lg leading-tight font-bold text-balance text-white">{title}</p>
@@ -63,7 +64,7 @@ export function Shell({ colours, title, person, detail, switchable, nav, childre
         </div>
       </div>
 
-      <details key={path} className="on-school bg-school lg:hidden">
+      <details key={path} className="on-school bg-school lg:hidden print:hidden">
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 border-b-4 border-stripe px-4 text-white [&::-webkit-details-marker]:hidden">
           <span className="flex-1 truncate text-lg font-bold">{title}</span>
           <Menu aria-hidden className="size-6" /><span className="sr-only">Menu</span>

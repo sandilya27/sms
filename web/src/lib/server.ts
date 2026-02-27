@@ -20,6 +20,7 @@ export const getMe = cache(() => read<Schemas["Me"]>("/auth/me"));
 /** The signed-in person and the school they are working in. */
 export async function getSchool() {
   const me = await getMe();
+  if (me.mustChangePassword) redirect("/change-password");
   const school = me.schools.find((s) => s.id === me.activeSchoolId);
   if (!school) redirect(me.superAdmin ? "/admin/schools" : "/choose-school");
   return { me, school, can: (permission: string) => me.permissions.includes(permission) };
