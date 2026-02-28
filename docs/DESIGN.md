@@ -52,8 +52,8 @@ We found little formal research on school software. The evidence is mostly user 
 |---|---|
 | Page title | `PageHeader` |
 | Action | `Button`: `default`, `outline`, `ghost`, `destructive`; `pending` while saving |
-| Form that saves to the API | `SendForm` with `TextField` and `SelectField`. It shows errors, progress and success |
-| Other form control | `Field` around `Input` or `Select` |
+| Form that saves to the API | `SendForm` with `TextField`, `TextArea` and `SelectField`. It shows errors, progress and success |
+| Other form control | `Field` around `Input`, `Select` or `Textarea` |
 | One-click change | `ActionButton`, with `confirm` when it removes something |
 | Bringing in a CSV file | `ImportForm`, in three steps: file, columns, classes |
 | Search, pages and read-only details | `ListFilter`, `Pager`, `Details` |
@@ -61,7 +61,9 @@ We found little formal research on school software. The evidence is mostly user 
 | State in a list | `Tag` |
 | Result of an action | `Notice` |
 | Nothing to show | `Empty` |
-| Attendance mark | `Mark` |
+| Attendance mark | `Mark`, or `DayMark` when a day has several periods |
+| Taking attendance | `MarkForm` |
+| Moving between dates | `DayNav` |
 | Identify a school | `Tie` |
 | Page frame | `Shell` when signed in, `Entry` when not |
 

@@ -2,7 +2,7 @@
 
 A multi-school management platform. Each school gets its own private workspace for academics, attendance, exams, fees and daily operations. A central console manages all the schools.
 
-> **Status: February 2026.** Phases 0 and 1 are built: school isolation, login, permissions, audit log and design system, then school approval, invitations, classes, students, staff and CSV import. The features below are the full plan; the [roadmap](#roadmap) shows what is finished.
+> **Status: February 2026.** Phases 0 to 2 are built: the foundation, then school setup and people, then attendance, leave, timetable and announcements. The features below are the full plan; the [roadmap](#roadmap) shows what is finished.
 
 ## Contents
 
@@ -24,8 +24,8 @@ A multi-school management platform. Each school gets its own private workspace f
 |---|---|
 | Academics | Years, classes, sections, subjects, enrolment with seat limits, year-end promotion |
 | People | Students, guardians, teachers and staff, with CSV import that matches columns and class names from older software |
-| Attendance | Student and staff attendance, monthly registers, absences excused by approved leave |
-| Timetable | Weekly timetable, clash prevention, cover lessons |
+| Attendance | Students once a day or in every period, as each school chooses. Staff attendance, monthly registers, absences excused by approved leave, parents told about absences |
+| Timetable | Weekly timetable, clash prevention, cover lessons when a teacher is away |
 | Leave | Requests, approvals and notes |
 | Exams | Exam schedules, marks, grades, remarks, PDF report cards |
 | Fees | Fee structures, invoices, waivers, payments, receipts, defaulter reports |
@@ -34,7 +34,8 @@ A multi-school management platform. Each school gets its own private workspace f
 | Library | Books, copies, loans, overdue tracking |
 | Transport | Routes, stops, student allocation, seat limits |
 | Hostel | Buildings, rooms, bed allocation, move-in and move-out |
-| Communication | Announcements, in-app notifications, optional email |
+| Communication | Announcements to everyone, staff, families or one class; in-app notifications, optional email |
+| Student sign-in | School code and admission number, for students without an email address |
 | Reports | Role dashboards, charts, filters, CSV export |
 | Platform console | School approval, suspension, plans, users, settings, audit log |
 
@@ -123,7 +124,7 @@ pnpm install
 pnpm dev                        # website on http://localhost:3000
 ```
 
-Invitation and password reset emails need the worker. In a third terminal, run `go run . work` in `api`. In development it prints emails instead of sending them.
+Invitation, password reset and announcement emails need the worker. In a third terminal, run `go run . work` in `api`. In development it prints emails instead of sending them.
 
 ### Demo accounts
 
@@ -145,8 +146,8 @@ The design system is at http://localhost:3000/design.
 
 | Command | Folder | Checks |
 |---|---|---|
-| `go test ./...` | `api` | Isolation, permissions, login, invitations, seat limits, imports and jobs, on a temporary database |
-| `pnpm e2e` | `web` | Main journeys in a real browser. Uses the seeded development database, and leaves a suspended test school behind |
+| `go test ./...` | `api` | Isolation, permissions, login, invitations, seat limits, imports, attendance, leave, timetable clashes, announcements and jobs, on a temporary database |
+| `pnpm e2e` | `web` | Main journeys in a real browser. Uses the seeded development database, and leaves a suspended test school, some test leave and today's register behind |
 | `pnpm lint` and `pnpm types` | `web` | Code style and types |
 
 GitHub runs all of these on every push to `main` and every pull request.
@@ -176,7 +177,7 @@ Docker images and the server setup are not built yet. They come before the pilot
 - [x] Architecture
 - [x] **Phase 0:** foundation, school isolation, login, permissions, audit log, design system
 - [x] **Phase 1:** schools, people, classes, CSV import
-- [ ] **Phase 2:** attendance, leave, timetable, announcements
+- [x] **Phase 2:** attendance, leave, timetable, announcements
 - [ ] **Phase 3:** exams, report cards, promotion
 - [ ] **Phase 4:** fees, receipts, mock online payments
 - [ ] **Pilot:** first real school

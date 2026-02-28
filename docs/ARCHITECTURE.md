@@ -1,6 +1,6 @@
 # School ERP: Architecture
 
-Status: February 2026. Phases 0 and 1 are built and tested. Later phases are plans.
+Status: February 2026. Phases 0 to 2 are built and tested. Later phases are plans.
 
 ## 1. Decisions
 
@@ -72,7 +72,7 @@ docs/
 
 There is no repository layer: services call the sqlc queries directly. A module calls another module's service and never writes to its tables.
 
-Frontend data: server components read from the API. Forms submit with `lib/api.ts`, then refresh the page data. Attendance and the gradebook are client-side grids.
+Frontend data: server components read from the API. Forms submit with `lib/api.ts`, then refresh the page data. The register and the timetable editor are client-side; the gradebook will be too.
 
 ## 4. Keeping schools apart
 
@@ -127,8 +127,9 @@ Every job payload includes `schoolId`, and the job runs through `WithTenant()`. 
 - One `user` account per person. `memberships` links it to schools and roles, so a parent can have children in two schools.
 - Students and staff can exist without a login; `user_id` is optional on their profiles.
 - Accounts are created by invitation. Self-registration only submits a school application.
-- Only the database function `accept_invitation()` can add a role, and it needs the emailed token. No database role the API uses can do it directly.
-- Changing someone's email withdraws invitations sent to the old one. Marking an employee as left ends their staff roles at once. A school always keeps at least one School Admin.
+- Only two database functions can add a role. `accept_invitation()` needs the emailed token. `set_student_password()` gives only the student role, only in the current school, and refuses an account that has an email address. No database role the API uses can add a role directly.
+- Students without an email sign in with the school code, admission number and a password. The school prints the first password, which is shown once and must be replaced before anything else works. A forgotten one is replaced by the school.
+- Changing someone's email withdraws invitations sent to the old one. Marking an employee or student as left ends their access to the school at once. A school always keeps at least one School Admin.
 - Database sessions in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. State-changing requests also check `Origin`.
 - Session, invitation and reset tokens are random. Only their hashes are stored; invitations and resets expire and work once.
 - Changing a password ends all other sessions.
@@ -152,10 +153,10 @@ The role map lives in the API. The web app receives the current user's permissio
 
 ```go
 httpapi.Route(api, httpapi.Op{
-    Method:     "POST",
-    Path:       "/attendance",
-    Permission: "attendance:create", // public routes must say so explicitly
-}, attendance.Mark)
+    Method:     "GET",
+    Path:       "/registers",
+    Permission: "attendance:manage", // public routes must say so explicitly
+}, listRegisters)
 ```
 
 `Route` handles session, permission, validation, the school transaction and errors in one place. The scope passed to the handler tells the service which rows to allow.
@@ -180,7 +181,9 @@ Starting role map (S = school, C = class, O = own, r = read, w = create/update, 
 | Announcements | S rw | S rw | S rw | O r | O r | O r | O r | O r |
 | Audit log | S r | S r | | | | | | |
 
-Super Admin and Plain User are platform-level and get no school access by default. "If assigned" is a flag on the membership, such as librarian. Nobody can approve their own leave, waiver or payroll.
+Super Admin and Plain User are platform-level and get no school access by default. "If assigned" is a flag on the membership, such as librarian. Nobody can approve their own leave, waiver or payroll, or their own child's leave.
+
+A teacher may take the register for any section they teach, and for a lesson they cover on that date. Only the class teacher decides a student's leave; without one, it goes to the school's leaders.
 
 ## 7. Database
 
@@ -192,7 +195,7 @@ Every school table has `id` (uuid), `school_id`, `created_at` and `updated_at`. 
 | Identity | `users`, `sessions`, `auth_tokens`, `auth_throttle`, `memberships`, `invitations` |
 | Academics | `academic_years`, `classes`, `sections`, `subjects`, `class_subjects`, `teaching_assignments` |
 | People | `students`, `guardians`, `student_guardians`, `employees` (teachers and staff), `enrollments` |
-| Attendance | `student_attendance`, `staff_attendance` |
+| Attendance | `attendance_registers`, `student_attendance`, `staff_attendance` |
 | Leave | `leave_requests` |
 | Timetable | `periods`, `timetable_slots`, `cover_lessons` |
 | Exams | `grade_scales`, `exams`, `exam_subjects`, `marks`, `remarks`, `report_cards` |
@@ -209,8 +212,9 @@ Rules the database enforces:
 
 | Rule | How |
 |---|---|
-| One attendance mark per student per day | Unique `(school_id, student_id, date)` |
-| No teacher or section clash | Unique `(school_id, year_id, day, period_id, teacher_id)`; same for `section_id` |
+| One attendance mark per student per day, or per period | Unique `(school_id, student_id, date, period_id)`, where a missing period counts as a value |
+| No teacher or section clash | Unique on year, day, period and teacher; same for section. Periods can't overlap (exclusion constraint) |
+| No overlapping leave for one person | Exclusion constraint on the date range |
 | A book copy is loaned once at a time | Unique on `copy_id` where `returned_at is null` |
 | One active bed or bus seat per student | Partial unique index on active rows |
 | Section, bus or room never overfilled | Lock the parent row, count, insert, all in one transaction |
@@ -218,6 +222,8 @@ Rules the database enforces:
 | Same gateway event never processed twice | Unique `(provider, event_id)` |
 
 Clash prevention assumes one set of non-overlapping periods per school. Schools with several bell schedules will need a time-range check.
+
+Each school chooses in its settings to take student attendance once a day (the default) or in every period. Both are stored the same way, so a school can switch at any time and keep its history. Percentages are worked out per day: missing 2 of 8 periods counts as 0.75 of a day.
 
 Approved leave is not copied into attendance. An absence shows as excused when approved leave covers that date, so the two cannot disagree.
 
@@ -280,6 +286,8 @@ CSV imports of up to 2,000 people run inside the request, and save everyone or n
 2. The choices are saved per school in `import_matches`, so the next file needs no matching. They are saved even when a row has a mistake.
 3. A family phone fills in for a father or mother who has none. A parent with no phone is never merged with another person of the same name.
 
+An announcement email becomes one job per reader, so a failure is retried for that reader only.
+
 Jobs are queued in the same transaction as the change that caused them. Jobs may run twice, so each one must be safe to repeat.
 
 ## 12. Hosting
@@ -328,5 +336,4 @@ Each phase includes its own dashboards, permissions and tests.
 | Question | Needed by | Default |
 |---|---|---|
 | Product name | Phase 0 | `sms` as a placeholder |
-| Attendance once a day or every period? | Phase 2 | Once a day |
-| Can students log in without an email address? | Phase 2 | Yes, with school code + admission number. Not built yet |
+| Holiday calendar, leave balances and half-day leave? | Pilot | Not included. Ask the first schools |
