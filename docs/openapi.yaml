@@ -255,6 +255,23 @@ components:
         - halfDay
         - excused
       type: object
+    DayTotal:
+      additionalProperties: false
+      properties:
+        attended:
+          description: Present or late
+          format: int64
+          type: integer
+        date:
+          type: string
+        marks:
+          format: int64
+          type: integer
+      required:
+        - date
+        - marks
+        - attended
+      type: object
     Employee:
       additionalProperties: false
       properties:
@@ -589,6 +606,10 @@ components:
           type: string
         hasAccount:
           type: boolean
+        logo:
+          type: string
+        motto:
+          type: string
         role:
           type: string
         school:
@@ -598,6 +619,8 @@ components:
         - role
         - school
         - colours
+        - logo
+        - motto
         - hasAccount
       type: object
     LeavePage:
@@ -690,6 +713,39 @@ components:
         - assignmentId
         - subject
         - teacher
+      type: object
+    Look:
+      additionalProperties: false
+      properties:
+        colours:
+          pattern: ^(bottle|maroon|navy|royal|plum|teal|rust|slate|#[0-9a-f]{6})$
+          patternDescription: "one of our colours, or #rrggbb"
+          type: string
+        corners:
+          enum:
+            - square
+            - soft
+            - round
+          type: string
+        logo:
+          description: Address part for GET /logos/{hash}. Empty when there is none
+          readOnly: true
+          type: string
+        menu:
+          enum:
+            - light
+            - colour
+            - dark
+          type: string
+        motto:
+          maxLength: 80
+          type: string
+      required:
+        - colours
+        - menu
+        - corners
+        - motto
+        - logo
       type: object
     Mark:
       additionalProperties: false
@@ -825,8 +881,29 @@ components:
       additionalProperties: false
       properties:
         colours:
+          pattern: ^(bottle|maroon|navy|royal|plum|teal|rust|slate|#[0-9a-f]{6})$
+          patternDescription: "one of our colours, or #rrggbb"
+          type: string
+        corners:
+          enum:
+            - square
+            - soft
+            - round
           type: string
         id:
+          type: string
+        logo:
+          description: Address part for GET /logos/{hash}. Empty when there is none
+          readOnly: true
+          type: string
+        menu:
+          enum:
+            - light
+            - colour
+            - dark
+          type: string
+        motto:
+          maxLength: 80
           type: string
         name:
           type: string
@@ -837,8 +914,12 @@ components:
       required:
         - id
         - name
-        - colours
         - roles
+        - colours
+        - menu
+        - corners
+        - motto
+        - logo
       type: object
     NameInputBody:
       additionalProperties: false
@@ -939,6 +1020,8 @@ components:
           type: string
         id:
           type: string
+        logo:
+          type: string
         name:
           type: string
         people:
@@ -954,6 +1037,7 @@ components:
         - name
         - code
         - colours
+        - logo
         - status
         - city
         - people
@@ -1406,6 +1490,17 @@ components:
       required:
         - status
       type: object
+    Put-school-logoRequest:
+      additionalProperties: false
+      properties:
+        image:
+          contentEncoding: base64
+          description: A PNG, base64
+          maxLength: 700000
+          type: string
+      required:
+        - image
+      type: object
     Put-sections-by-id-registerRequest:
       additionalProperties: false
       properties:
@@ -1577,6 +1672,42 @@ components:
         - line
         - message
       type: object
+    SchoolLook:
+      additionalProperties: false
+      properties:
+        colours:
+          pattern: ^(bottle|maroon|navy|royal|plum|teal|rust|slate|#[0-9a-f]{6})$
+          patternDescription: "one of our colours, or #rrggbb"
+          type: string
+        corners:
+          enum:
+            - square
+            - soft
+            - round
+          type: string
+        logo:
+          description: Address part for GET /logos/{hash}. Empty when there is none
+          readOnly: true
+          type: string
+        menu:
+          enum:
+            - light
+            - colour
+            - dark
+          type: string
+        motto:
+          maxLength: 80
+          type: string
+        name:
+          type: string
+      required:
+        - name
+        - colours
+        - menu
+        - corners
+        - motto
+        - logo
+      type: object
     Section:
       additionalProperties: false
       properties:
@@ -1715,17 +1846,6 @@ components:
         code:
           readOnly: true
           type: string
-        colours:
-          enum:
-            - bottle
-            - maroon
-            - navy
-            - royal
-            - plum
-            - teal
-            - rust
-            - slate
-          type: string
         email:
           maxLength: 254
           type: string
@@ -1747,7 +1867,6 @@ components:
       required:
         - name
         - code
-        - colours
         - phone
         - email
         - address
@@ -2096,6 +2215,33 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Remove an announcement. Emails already sent can't be taken back
+  /api/v1/attendance/recent:
+    get:
+      operationId: list-attendance-recent
+      parameters:
+        - explode: false
+          in: query
+          name: date
+          required: true
+          schema:
+            format: date
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/DayTotal"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Attendance on each day of the three weeks up to a date
   /api/v1/audit-logs:
     get:
       operationId: list-audit-logs
@@ -2833,6 +2979,38 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Approve or turn down leave. Nobody can decide their own or their child's
+  /api/v1/logos/{hash}:
+    get:
+      operationId: list-logos-by-hash
+      parameters:
+        - in: path
+          name: hash
+          required: true
+          schema:
+            pattern: ^[0-9a-f]{32}$
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                contentEncoding: base64
+                type: string
+          description: OK
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+            Content-Type:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: A school's logo
   /api/v1/members:
     get:
       operationId: list-members
@@ -3221,6 +3399,80 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Apply for a school account
+  /api/v1/school/logo:
+    delete:
+      operationId: delete-school-logo
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Remove the school's logo
+    put:
+      operationId: put-school-logo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-school-logoRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Save the school's logo. Anyone with its address can see it
+  /api/v1/school/look:
+    put:
+      operationId: put-school-look
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Look"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Change how the school's pages look
+  /api/v1/schools/{code}/look:
+    get:
+      operationId: get-schools-by-code-look
+      parameters:
+        - in: path
+          name: code
+          required: true
+          schema:
+            maxLength: 30
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchoolLook"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: What a school's own sign-in page shows
   /api/v1/sections:
     post:
       operationId: post-sections

@@ -23,7 +23,6 @@ import (
 type Settings struct {
 	Name           string `json:"name" minLength:"1" maxLength:"120" pattern:"\\S"`
 	Code           string `json:"code" readOnly:"true"`
-	Colours        string `json:"colours" enum:"bottle,maroon,navy,royal,plum,teal,rust,slate"`
 	Phone          string `json:"phone" maxLength:"30"`
 	Email          string `json:"email" maxLength:"254"`
 	Address        string `json:"address" maxLength:"300"`
@@ -52,6 +51,8 @@ type InvitationInfo struct {
 	Role       string `json:"role"`
 	School     string `json:"school"`
 	Colours    string `json:"colours"`
+	Logo       string `json:"logo"`
+	Motto      string `json:"motto"`
 	HasAccount bool   `json:"hasAccount"`
 }
 
@@ -59,6 +60,7 @@ var errLink = huma.Error400BadRequest("This invitation has expired, was withdraw
 
 func Routes(r httpapi.Router, queue *jobs.Client) {
 	studentRoutes(r)
+	lookRoutes(r)
 	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/school", Permission: "school:read", Summary: "The school's settings"},
 		func(ctx context.Context, req *httpapi.Request, _ *httpapi.None) (*httpapi.One[Settings], error) {
 			s, err := sqlc.New(req.Tx).GetSchool(ctx, req.School)
@@ -67,7 +69,7 @@ func Routes(r httpapi.Router, queue *jobs.Client) {
 	httpapi.Route(r, httpapi.Op{Method: "PUT", Path: "/school", Permission: "school:manage", Summary: "Change the school's settings", Status: 204},
 		func(ctx context.Context, req *httpapi.Request, in *httpapi.One[Settings]) (*httpapi.None, error) {
 			s := in.Body
-			return nil, sqlc.New(req.Tx).UpdateSchool(ctx, sqlc.UpdateSchoolParams{ID: req.School, Name: s.Name, Colours: s.Colours,
+			return nil, sqlc.New(req.Tx).UpdateSchool(ctx, sqlc.UpdateSchoolParams{ID: req.School, Name: s.Name,
 				Phone: s.Phone, Email: s.Email, Address: s.Address, City: s.City, State: s.State, Pin: s.Pin, AttendanceMode: s.AttendanceMode})
 		})
 
@@ -135,8 +137,8 @@ func Routes(r httpapi.Router, queue *jobs.Client) {
 
 	// The token is in the body, not the address, so it stays out of server logs.
 	find := func(ctx context.Context, token string) (i InvitationInfo, err error) {
-		err = r.Pool.QueryRow(ctx, `select email, role, school, colours, has_account from find_invitation($1)`, access.HashToken(token)).
-			Scan(&i.Email, &i.Role, &i.School, &i.Colours, &i.HasAccount)
+		err = r.Pool.QueryRow(ctx, `select email, role, school, colours, logo, motto, has_account from find_invitation($1)`, access.HashToken(token)).
+			Scan(&i.Email, &i.Role, &i.School, &i.Colours, &i.Logo, &i.Motto, &i.HasAccount)
 		if errors.Is(err, pgx.ErrNoRows) {
 			err = errLink
 		}

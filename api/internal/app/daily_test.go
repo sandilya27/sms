@@ -199,18 +199,26 @@ func TestAttendance(t *testing.T) {
 			Excused bool
 		}
 	}
-	mine := func() (s summary) {
+	// The seed adds the weeks before today, so look at the one day this test marks.
+	mine := func() (s summary, missed int, excused bool) {
 		t.Helper()
 		parent.want(200, "GET", "/students/"+child+"/attendance", nil, &s)
-		return
+		for _, m := range s.Marks {
+			if m.Date == monday {
+				return s, m.Missed, m.Excused
+			}
+		}
+		return s, 0, false
 	}
-	if s := mine(); s.Days != 2 || s.Attended != 1 || s.Marks[1].Date != monday || s.Marks[1].Excused {
+	days := one[int](t, `select count(distinct date) from student_attendance where student_id = $1`, child)
+	absent := one[int](t, `select count(*) from student_attendance where student_id = $1 and status = 'absent'`, child)
+	if s, missed, excused := mine(); s.Days != days || days < 2 || s.Attended != float64(days-absent) || missed != 1 || excused {
 		t.Errorf("summary: %+v", s)
 	}
 	var asked struct{ ID string }
 	parent.want(201, "POST", "/leave", obj{"studentId": child, "kind": "sick", "fromDate": monday, "toDate": monday, "reason": "Fever"}, &asked)
 	teacher.want(204, "PUT", "/leave/"+asked.ID+"/decision", obj{"status": "approved"}, nil)
-	if s := mine(); !s.Marks[1].Excused {
+	if s, _, excused := mine(); !excused {
 		t.Errorf("approved leave didn't excuse the absence: %+v", s)
 	}
 	parent.want(404, "GET", "/students/"+list[1].ID+"/attendance", nil, nil)

@@ -20,10 +20,10 @@ type cookieOutput struct {
 }
 
 type MySchool struct {
-	ID      uuid.UUID `json:"id"`
-	Name    string    `json:"name"`
-	Colours string    `json:"colours"`
-	Roles   []string  `json:"roles" nullable:"false"`
+	ID    uuid.UUID `json:"id"`
+	Name  string    `json:"name"`
+	Roles []string  `json:"roles" nullable:"false"`
+	access.Look
 }
 
 type Me struct {
@@ -94,7 +94,7 @@ func Routes(r httpapi.Router, cfg config.Config, s Service) {
 			p := req.Person
 			me := Me{Name: p.Name, Email: p.Email, SuperAdmin: p.SuperAdmin, Schools: []MySchool{}, Permissions: p.Permissions(), MustChangePassword: p.MustChangePassword}
 			for _, m := range p.Schools {
-				me.Schools = append(me.Schools, MySchool{ID: m.SchoolID, Name: m.Name, Colours: m.Colours, Roles: m.Roles})
+				me.Schools = append(me.Schools, MySchool{ID: m.SchoolID, Name: m.Name, Roles: m.Roles, Look: m.Look})
 			}
 			if p.Active != nil {
 				me.ActiveSchoolID = &p.Active.SchoolID

@@ -22,6 +22,7 @@ type PlatformSchool struct {
 	Name    string    `json:"name"`
 	Code    string    `json:"code"`
 	Colours string    `json:"colours"`
+	Logo    string    `json:"logo"`
 	Status  string    `json:"status" enum:"active,suspended"`
 	City    string    `json:"city"`
 	People  int64     `json:"people"`

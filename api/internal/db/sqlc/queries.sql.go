@@ -582,6 +582,15 @@ func (q *Queries) DeleteInvitation(ctx context.Context, id uuid.UUID) (int64, er
 	return result.RowsAffected(), nil
 }
 
+const deleteLogo = `-- name: DeleteLogo :exec
+delete from school_logos where school_id = $1
+`
+
+func (q *Queries) DeleteLogo(ctx context.Context, schoolID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteLogo, schoolID)
+	return err
+}
+
 const deleteMembership = `-- name: DeleteMembership :one
 delete from memberships where id = $1 returning role
 `
@@ -843,13 +852,12 @@ func (q *Queries) GetRegister(ctx context.Context, arg GetRegisterParams) (GetRe
 }
 
 const getSchool = `-- name: GetSchool :one
-select name, code, colours, phone, email, address, city, state, pin, attendance_mode from schools where id = $1
+select name, code, phone, email, address, city, state, pin, attendance_mode from schools where id = $1
 `
 
 type GetSchoolRow struct {
 	Name           string
 	Code           string
-	Colours        string
 	Phone          string
 	Email          string
 	Address        string
@@ -865,7 +873,6 @@ func (q *Queries) GetSchool(ctx context.Context, id uuid.UUID) (GetSchoolRow, er
 	err := row.Scan(
 		&i.Name,
 		&i.Code,
-		&i.Colours,
 		&i.Phone,
 		&i.Email,
 		&i.Address,
@@ -1931,7 +1938,7 @@ func (q *Queries) ListMembers(ctx context.Context) ([]ListMembersRow, error) {
 }
 
 const listMemberships = `-- name: ListMemberships :many
-select s.id as school_id, s.name, s.colours, m.role
+select s.id as school_id, s.name, s.colours, s.menu, s.corners, s.motto, s.logo, m.role
 from memberships m
 join schools s on s.id = m.school_id
 where m.user_id = $1 and s.status = 'active'
@@ -1942,6 +1949,10 @@ type ListMembershipsRow struct {
 	SchoolID uuid.UUID
 	Name     string
 	Colours  string
+	Menu     string
+	Corners  string
+	Motto    string
+	Logo     string
 	Role     string
 }
 
@@ -1958,6 +1969,10 @@ func (q *Queries) ListMemberships(ctx context.Context, userID uuid.UUID) ([]List
 			&i.SchoolID,
 			&i.Name,
 			&i.Colours,
+			&i.Menu,
+			&i.Corners,
+			&i.Motto,
+			&i.Logo,
 			&i.Role,
 		); err != nil {
 			return nil, err
@@ -2244,6 +2259,48 @@ func (q *Queries) ListPeriods(ctx context.Context) ([]ListPeriodsRow, error) {
 	return items, nil
 }
 
+const listRecentDays = `-- name: ListRecentDays :many
+select to_char(r.date, 'YYYY-MM-DD')::text as date, count(*) as marks, count(*) filter (where a.status <> 'absent') as attended
+from attendance_registers r
+join student_attendance a on a.register_id = r.id
+where r.date > $1::text::date - 21 and r.date <= $1::text::date
+  and ($2::int >= 3 or teaches_section(r.section_id))
+group by r.date
+order by r.date
+`
+
+type ListRecentDaysParams struct {
+	Date  string
+	Scope int32
+}
+
+type ListRecentDaysRow struct {
+	Date     string
+	Marks    int64
+	Attended int64
+}
+
+// Every mark taken on each of the last few weeks' days, in the sections the caller teaches or leads.
+func (q *Queries) ListRecentDays(ctx context.Context, arg ListRecentDaysParams) ([]ListRecentDaysRow, error) {
+	rows, err := q.db.Query(ctx, listRecentDays, arg.Date, arg.Scope)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRecentDaysRow
+	for rows.Next() {
+		var i ListRecentDaysRow
+		if err := rows.Scan(&i.Date, &i.Marks, &i.Attended); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRegisterStudents = `-- name: ListRegisterStudents :many
 select s.id, s.name, s.admission_no, coalesce(a.status, '')::text as status, student_on_leave(s.id, $1::text::date)::boolean as on_leave
 from students s
@@ -2299,7 +2356,7 @@ func (q *Queries) ListRegisterStudents(ctx context.Context, arg ListRegisterStud
 }
 
 const listSchools = `-- name: ListSchools :many
-select s.id, s.name, s.code, s.colours, s.status, s.city, count(distinct m.user_id) as people
+select s.id, s.name, s.code, s.colours, s.logo, s.status, s.city, count(distinct m.user_id) as people
 from schools s
 left join memberships m on m.school_id = s.id
 group by s.id
@@ -2311,6 +2368,7 @@ type ListSchoolsRow struct {
 	Name    string
 	Code    string
 	Colours string
+	Logo    string
 	Status  string
 	City    string
 	People  int64
@@ -2330,6 +2388,7 @@ func (q *Queries) ListSchools(ctx context.Context) ([]ListSchoolsRow, error) {
 			&i.Name,
 			&i.Code,
 			&i.Colours,
+			&i.Logo,
 			&i.Status,
 			&i.City,
 			&i.People,
@@ -2989,6 +3048,22 @@ func (q *Queries) SaveGuardian(ctx context.Context, arg SaveGuardianParams) (uui
 	return id, err
 }
 
+const saveLogo = `-- name: SaveLogo :exec
+insert into school_logos (school_id, hash, image) values ($1, $2, $3)
+on conflict (school_id) do update set hash = excluded.hash, image = excluded.image, updated_at = now()
+`
+
+type SaveLogoParams struct {
+	SchoolID uuid.UUID
+	Hash     string
+	Image    []byte
+}
+
+func (q *Queries) SaveLogo(ctx context.Context, arg SaveLogoParams) error {
+	_, err := q.db.Exec(ctx, saveLogo, arg.SchoolID, arg.Hash, arg.Image)
+	return err
+}
+
 const saveMarks = `-- name: SaveMarks :exec
 insert into student_attendance (school_id, register_id, student_id, date, period_id, status)
 select r.school_id, r.id, m.student_id, r.date, r.period_id, m.status
@@ -3175,6 +3250,20 @@ func (q *Queries) SetLesson(ctx context.Context, arg SetLessonParams) (int64, er
 	return result.RowsAffected(), nil
 }
 
+const setLogo = `-- name: SetLogo :exec
+update schools set logo = $2, updated_at = now() where id = $1
+`
+
+type SetLogoParams struct {
+	ID   uuid.UUID
+	Logo string
+}
+
+func (q *Queries) SetLogo(ctx context.Context, arg SetLogoParams) error {
+	_, err := q.db.Exec(ctx, setLogo, arg.ID, arg.Logo)
+	return err
+}
+
 const setPassword = `-- name: SetPassword :exec
 update users set password_hash = $2, must_change_password = false, updated_at = now() where id = $1
 `
@@ -3347,6 +3436,29 @@ func (q *Queries) UpdateGuardian(ctx context.Context, arg UpdateGuardianParams) 
 	return result.RowsAffected(), nil
 }
 
+const updateLook = `-- name: UpdateLook :exec
+update schools set colours = $2, menu = $3, corners = $4, motto = $5, updated_at = now() where id = $1
+`
+
+type UpdateLookParams struct {
+	ID      uuid.UUID
+	Colours string
+	Menu    string
+	Corners string
+	Motto   string
+}
+
+func (q *Queries) UpdateLook(ctx context.Context, arg UpdateLookParams) error {
+	_, err := q.db.Exec(ctx, updateLook,
+		arg.ID,
+		arg.Colours,
+		arg.Menu,
+		arg.Corners,
+		arg.Motto,
+	)
+	return err
+}
+
 const updatePeriod = `-- name: UpdatePeriod :execrows
 update periods set name = $2, starts_at = $3::text::time, ends_at = $4::text::time, updated_at = now() where id = $1
 `
@@ -3372,14 +3484,13 @@ func (q *Queries) UpdatePeriod(ctx context.Context, arg UpdatePeriodParams) (int
 }
 
 const updateSchool = `-- name: UpdateSchool :exec
-update schools set name = $2, colours = $3, phone = $4, email = $5, address = $6, city = $7, state = $8, pin = $9, attendance_mode = $10, updated_at = now()
+update schools set name = $2, phone = $3, email = $4, address = $5, city = $6, state = $7, pin = $8, attendance_mode = $9, updated_at = now()
 where id = $1
 `
 
 type UpdateSchoolParams struct {
 	ID             uuid.UUID
 	Name           string
-	Colours        string
 	Phone          string
 	Email          string
 	Address        string
@@ -3393,7 +3504,6 @@ func (q *Queries) UpdateSchool(ctx context.Context, arg UpdateSchoolParams) erro
 	_, err := q.db.Exec(ctx, updateSchool,
 		arg.ID,
 		arg.Name,
-		arg.Colours,
 		arg.Phone,
 		arg.Email,
 		arg.Address,

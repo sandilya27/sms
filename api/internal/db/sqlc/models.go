@@ -216,6 +216,10 @@ type School struct {
 	State          string
 	Pin            string
 	AttendanceMode string
+	Motto          string
+	Menu           string
+	Corners        string
+	Logo           string
 }
 
 type SchoolApplication struct {
@@ -231,6 +235,15 @@ type SchoolApplication struct {
 	OpenedSchool *uuid.UUID
 	CreatedAt    time.Time
 	DecidedAt    *time.Time
+}
+
+type SchoolLogo struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	Hash      string
+	Image     []byte
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type Section struct {

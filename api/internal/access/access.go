@@ -80,10 +80,19 @@ var platformPermissions = []string{"platform_schools:read", "platform_schools:ma
 func IsSchoolPermission(p string) bool   { _, ok := schoolPermissions[p]; return ok }
 func IsPlatformPermission(p string) bool { return slices.Contains(platformPermissions, p) }
 
+// Look is how a school's pages appear.
+type Look struct {
+	Colours string `json:"colours" pattern:"^(bottle|maroon|navy|royal|plum|teal|rust|slate|#[0-9a-f]{6})$" patternDescription:"one of our colours, or #rrggbb"`
+	Menu    string `json:"menu" enum:"light,colour,dark"`
+	Corners string `json:"corners" enum:"square,soft,round"`
+	Motto   string `json:"motto" maxLength:"80"`
+	Logo    string `json:"logo" readOnly:"true" doc:"Address part for GET /logos/{hash}. Empty when there is none"`
+}
+
 type Membership struct {
 	SchoolID uuid.UUID
 	Name     string
-	Colours  string
+	Look     Look
 	Roles    []string
 }
 
@@ -171,7 +180,7 @@ func Schools(ctx context.Context, q *sqlc.Queries, user uuid.UUID) ([]Membership
 	for _, r := range rows {
 		i := slices.IndexFunc(out, func(m Membership) bool { return m.SchoolID == r.SchoolID })
 		if i < 0 {
-			out = append(out, Membership{SchoolID: r.SchoolID, Name: r.Name, Colours: r.Colours})
+			out = append(out, Membership{SchoolID: r.SchoolID, Name: r.Name, Look: Look{r.Colours, r.Menu, r.Corners, r.Motto, r.Logo}})
 			i = len(out) - 1
 		}
 		out[i].Roles = append(out[i].Roles, r.Role)

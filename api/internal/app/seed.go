@@ -20,9 +20,9 @@ func Seed(ctx context.Context, owner *pgx.Conn) error {
 			return err
 		}
 		if _, err = tx.Exec(ctx, `
-insert into schools (name, code, colours, created_at) values
-  ('Greenfield Public School', 'greenfield', 'bottle', '2026-02-02'),
-  ('St. Mary''s High School', 'st-marys', 'maroon', '2026-02-03')
+insert into schools (name, code, colours, menu, motto, created_at) values
+  ('Greenfield Public School', 'greenfield', 'bottle', 'colour', 'Learn, grow, serve', '2026-02-02'),
+  ('St. Mary''s High School', 'st-marys', 'maroon', 'light', 'Truth and light', '2026-02-03')
 on conflict (code) do nothing`); err != nil {
 			return err
 		}
@@ -66,7 +66,10 @@ on conflict do nothing`, school, p.email, role); err != nil {
 		if _, err = tx.Exec(ctx, demoPeople); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, demoDailyUse)
+		if _, err = tx.Exec(ctx, demoDailyUse); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, demoAttendance)
 		return err
 	})
 }
@@ -161,4 +164,22 @@ insert into announcements (school_id, title, body, audience, created_by, created
   from fresh_day f join users u on u.email = 'admin@demo.test', (values
     ('Annual sports day', 'Sports day is on Saturday, 28 February, from 8:30 am at the school ground. Families are welcome.', 'everyone', '2026-02-16 10:00+05:30'),
     ('Staff meeting on Friday', 'We will meet in the library at 3 pm to plan the new academic year.', 'staff', '2026-02-18 09:15+05:30')) a (title, body, audience, at);
+`
+
+// demoAttendance gives Greenfield registers for the three weeks before today, if it has none,
+// so the home page has something to show on any date.
+const demoAttendance = `
+create temp table fresh_marks on commit drop as
+  select s.id as school_id, u.id as user_id, d::date as date
+  from schools s, users u, generate_series(current_date - 20, current_date - 1, interval '1 day') d
+  where s.code = 'greenfield' and u.email = 'admin@demo.test' and extract(isodow from d) < 7
+    and not exists (select from attendance_registers r where r.school_id = s.id);
+insert into attendance_registers (school_id, section_id, date, marked_by)
+  select f.school_id, x.id, f.date, f.user_id
+  from fresh_marks f join sections x on x.school_id = f.school_id join academic_years y on y.id = x.year_id and f.date between y.starts_on and y.ends_on;
+insert into student_attendance (school_id, register_id, student_id, date, status)
+  select r.school_id, r.id, s.id, r.date, case when n < 6 then 'absent' when n < 9 then 'late' else 'present' end
+  from attendance_registers r join fresh_marks f on f.school_id = r.school_id and f.date = r.date
+  join enrollments e on e.section_id = r.section_id join students s on s.id = e.student_id
+  cross join lateral (select abs(hashtext(s.admission_no || r.date)) % 100 as n) x;
 `

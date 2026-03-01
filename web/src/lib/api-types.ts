@@ -74,6 +74,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/attendance/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attendance on each day of the three weeks up to a date */
+        get: operations["list-attendance-recent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-logs": {
         parameters: {
             query?: never;
@@ -538,6 +555,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/logos/{hash}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A school's logo */
+        get: operations["list-logos-by-hash"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/members": {
         parameters: {
             query?: never;
@@ -807,6 +841,58 @@ export interface paths {
         put?: never;
         /** Apply for a school account */
         post: operations["post-school-applications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/school/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the school's logo. Anyone with its address can see it */
+        put: operations["put-school-logo"];
+        post?: never;
+        /** Remove the school's logo */
+        delete: operations["delete-school-logo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/school/look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change how the school's pages look */
+        put: operations["put-school-look"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{code}/look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a school's own sign-in page shows */
+        get: operations["get-schools-by-code-look"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1301,6 +1387,16 @@ export interface components {
             /** Format: int64 */
             missed: number;
         };
+        DayTotal: {
+            /**
+             * Format: int64
+             * @description Present or late
+             */
+            attended: number;
+            date: string;
+            /** Format: int64 */
+            marks: number;
+        };
         Employee: {
             canSignIn: boolean;
             email: string;
@@ -1441,6 +1537,8 @@ export interface components {
             colours: string;
             email: string;
             hasAccount: boolean;
+            logo: string;
+            motto: string;
             role: string;
             school: string;
         };
@@ -1479,6 +1577,16 @@ export interface components {
             /** @description Empty for the class teacher's own time */
             subject: string;
             teacher: string;
+        };
+        Look: {
+            colours: string;
+            /** @enum {string} */
+            corners: "square" | "soft" | "round";
+            /** @description Address part for GET /logos/{hash}. Empty when there is none */
+            readonly logo: string;
+            /** @enum {string} */
+            menu: "light" | "colour" | "dark";
+            motto: string;
         };
         Mark: {
             id: string;
@@ -1531,7 +1639,14 @@ export interface components {
         };
         MySchool: {
             colours: string;
+            /** @enum {string} */
+            corners: "square" | "soft" | "round";
             id: string;
+            /** @description Address part for GET /logos/{hash}. Empty when there is none */
+            readonly logo: string;
+            /** @enum {string} */
+            menu: "light" | "colour" | "dark";
+            motto: string;
             name: string;
             roles: string[];
         };
@@ -1566,6 +1681,7 @@ export interface components {
             code: string;
             colours: string;
             id: string;
+            logo: string;
             name: string;
             /** Format: int64 */
             people: number;
@@ -1719,6 +1835,10 @@ export interface components {
             /** @enum {string} */
             status: "active" | "suspended";
         };
+        "Put-school-logoRequest": {
+            /** @description A PNG, base64 */
+            image: string;
+        };
         "Put-sections-by-id-registerRequest": {
             marks: components["schemas"]["Mark"][];
         };
@@ -1785,6 +1905,17 @@ export interface components {
             line: number;
             message: string;
         };
+        SchoolLook: {
+            colours: string;
+            /** @enum {string} */
+            corners: "square" | "soft" | "round";
+            /** @description Address part for GET /logos/{hash}. Empty when there is none */
+            readonly logo: string;
+            /** @enum {string} */
+            menu: "light" | "colour" | "dark";
+            motto: string;
+            name: string;
+        };
         Section: {
             /** Format: int32 */
             capacity: number;
@@ -1836,8 +1967,6 @@ export interface components {
             attendanceMode: "day" | "period";
             city: string;
             readonly code: string;
-            /** @enum {string} */
-            colours: "bottle" | "maroon" | "navy" | "royal" | "plum" | "teal" | "rust" | "slate";
             email: string;
             name: string;
             phone: string;
@@ -2102,6 +2231,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-attendance-recent": {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayTotal"][];
+                };
             };
             /** @description Error */
             default: {
@@ -3120,6 +3280,39 @@ export interface operations {
             };
         };
     };
+    "list-logos-by-hash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hash: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-members": {
         parameters: {
             query?: never;
@@ -3687,6 +3880,126 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-school-logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-school-logoRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-school-logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-school-look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Look"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-schools-by-code-look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolLook"];
+                };
             };
             /** @description Error */
             default: {

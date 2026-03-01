@@ -1,9 +1,22 @@
 -- name: GetSchool :one
-select name, code, colours, phone, email, address, city, state, pin, attendance_mode from schools where id = $1;
+select name, code, phone, email, address, city, state, pin, attendance_mode from schools where id = $1;
 
 -- name: UpdateSchool :exec
-update schools set name = $2, colours = $3, phone = $4, email = $5, address = $6, city = $7, state = $8, pin = $9, attendance_mode = $10, updated_at = now()
+update schools set name = $2, phone = $3, email = $4, address = $5, city = $6, state = $7, pin = $8, attendance_mode = $9, updated_at = now()
 where id = $1;
+
+-- name: UpdateLook :exec
+update schools set colours = $2, menu = $3, corners = $4, motto = $5, updated_at = now() where id = $1;
+
+-- name: SaveLogo :exec
+insert into school_logos (school_id, hash, image) values ($1, $2, $3)
+on conflict (school_id) do update set hash = excluded.hash, image = excluded.image, updated_at = now();
+
+-- name: DeleteLogo :exec
+delete from school_logos where school_id = $1;
+
+-- name: SetLogo :exec
+update schools set logo = $2, updated_at = now() where id = $1;
 
 -- name: LockSchool :exec
 select from schools where id = $1 for update;

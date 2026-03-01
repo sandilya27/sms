@@ -82,8 +82,8 @@ func TestNewSchool(t *testing.T) {
 
 	asha := &client{t: t}
 	asha.want(204, "POST", "/auth/login", creds("asha@sunrise.test", "a-long-password"), nil)
-	asha.want(204, "PUT", "/school", obj{"name": "Sunrise Academy", "colours": "rust", "phone": "", "email": "", "address": "", "city": "Pune", "state": "Maharashtra", "pin": "411001", "attendanceMode": "day"}, nil)
-	asha.want(422, "PUT", "/school", obj{"name": "Sunrise Academy", "colours": "rust", "phone": "", "email": "", "address": "", "city": "", "state": "", "pin": "011001", "attendanceMode": "day"}, nil)
+	asha.want(204, "PUT", "/school", obj{"name": "Sunrise Academy", "phone": "", "email": "", "address": "", "city": "Pune", "state": "Maharashtra", "pin": "411001", "attendanceMode": "day"}, nil)
+	asha.want(422, "PUT", "/school", obj{"name": "Sunrise Academy", "phone": "", "email": "", "address": "", "city": "", "state": "", "pin": "011001", "attendanceMode": "day"}, nil)
 
 	var year, class, section, employee, student struct{ ID string }
 	asha.want(201, "POST", "/academic-years", obj{"name": "2026–27", "startsOn": "2026-04-01", "endsOn": "2027-03-31"}, &year)
@@ -155,7 +155,7 @@ func TestWhoSeesWhichStudents(t *testing.T) {
 		t.Errorf("teacher sees %d staff records, want only their own", staff.Total)
 	}
 	signIn(t, "vice").want(403, "POST", "/employees/import", obj{"csv": ""}, nil)
-	signIn(t, "principal").want(403, "PUT", "/school", obj{"name": "x", "colours": "rust", "phone": "", "email": "", "address": "", "city": "", "state": "", "pin": "", "attendanceMode": "day"}, nil)
+	signIn(t, "principal").want(403, "PUT", "/school", obj{"name": "x", "phone": "", "email": "", "address": "", "city": "", "state": "", "pin": "", "attendanceMode": "day"}, nil)
 }
 
 func TestLastSeatGoesToOneStudent(t *testing.T) {

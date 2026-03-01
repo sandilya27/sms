@@ -36,6 +36,16 @@ where s.day = extract(isodow from sqlc.arg(date)::text::date)
   and (sqlc.arg(scope)::int >= 3 or coalesce(cm.user_id, m.user_id) = current_app_user())
 order by p.starts_at, c.position, c.name, x.name;
 
+-- name: ListRecentDays :many
+-- Every mark taken on each of the last few weeks' days, in the sections the caller teaches or leads.
+select to_char(r.date, 'YYYY-MM-DD')::text as date, count(*) as marks, count(*) filter (where a.status <> 'absent') as attended
+from attendance_registers r
+join student_attendance a on a.register_id = r.id
+where r.date > sqlc.arg(date)::text::date - 21 and r.date <= sqlc.arg(date)::text::date
+  and (sqlc.arg(scope)::int >= 3 or teaches_section(r.section_id))
+group by r.date
+order by r.date;
+
 -- name: GetRegister :one
 -- Found only for people who may take it.
 select (c.name || ' ' || x.name)::text as section, (sqlc.arg(date)::text::date between y.starts_on and y.ends_on)::boolean as in_year,

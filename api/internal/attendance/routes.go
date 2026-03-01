@@ -30,6 +30,11 @@ type RegisterDay struct {
 	Mode      string        `json:"mode" enum:"day,period"`
 	Registers []RegisterRow `json:"registers" nullable:"false"`
 }
+type DayTotal struct {
+	Date     string `json:"date"`
+	Marks    int64  `json:"marks"`
+	Attended int64  `json:"attended" doc:"Present or late"`
+}
 type RegisterStudent struct {
 	ID          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
@@ -150,6 +155,18 @@ func Routes(r httpapi.Router) {
 				out.Registers = append(out.Registers, RegisterRow{SectionID: x.SectionID, Section: x.Section, TakenAt: x.TakenAt, TakenBy: x.TakenBy, Absent: x.Absent, Yours: x.Yours})
 			}
 			return &httpapi.One[RegisterDay]{Body: out}, err
+		})
+
+	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/attendance/recent", Permission: "attendance:manage", Summary: "Attendance on each day of the three weeks up to a date"},
+		func(ctx context.Context, req *httpapi.Request, in *struct {
+			Date string `query:"date" required:"true" format:"date"`
+		}) (*httpapi.List[DayTotal], error) {
+			rows, err := sqlc.New(req.Tx).ListRecentDays(ctx, sqlc.ListRecentDaysParams{Date: in.Date, Scope: int32(req.Scope)})
+			out := []DayTotal{}
+			for _, x := range rows {
+				out = append(out, DayTotal(x))
+			}
+			return &httpapi.List[DayTotal]{Body: out}, err
 		})
 
 	students := func(ctx context.Context, q *sqlc.Queries, req *httpapi.Request, w Which) (sqlc.GetRegisterRow, []sqlc.ListRegisterStudentsRow, *uuid.UUID, error) {
