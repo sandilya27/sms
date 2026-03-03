@@ -2,13 +2,29 @@
 
 February 2026. The tokens are in [globals.css](../web/src/app/globals.css) and the components in [components/ui](../web/src/components/ui). Run the website and open `/design` to see every piece.
 
-## The idea: Uniform
+## The idea: every school's own letterhead
 
-Every school already has colours. They are on the tie, the badge and the bus. So the app wears them.
+Every school already has a crest, a colour and a motto. They are on the gate, the diary and every letter home. So the app carries them too.
 
-- **The frame belongs to the school.** The sidebar and its stripes use the school's two colours. A parent with children in two schools can see at once which one is open.
-- **The page belongs to the work.** Everything inside the frame is white, ruled and dense enough for a full class list.
-- **The selected menu item is a tab joined to the page**, like the index of a register.
+- **It looks like the school's own software.** The crest, name and motto lead the menu and the sign-in page. The school's colour is on the menu, the main buttons and the day's headline panel.
+- **One colour does all the work.** A school picks one. Every other shade, the greys included, is worked out from it.
+- **The work stays calm.** White panels on a faintly tinted page, one typeface, and colour only where it means something.
+
+## What a school can change
+
+An admin does this under **Branding**, with a live preview. The API stores it in `schools`, and `lookOf()` in [look.ts](../web/src/lib/look.ts) puts it on the page.
+
+| Choice | Options |
+|---|---|
+| Logo | Any picture the browser can open. The browser turns it into a PNG of at most 512 pixels. Without one, we draw the school's initials on a shield |
+| Colour | Eight ready ones, or any colour of its own |
+| Menu | Light, school colour or dark |
+| Corners | Square, soft or round |
+| Motto | Up to 80 characters |
+
+Each school also has its own sign-in page at `/s/<school code>`, dressed the same way. Invitations are too.
+
+Schools can't change type, spacing, layout or status colours. That keeps every school readable, and keeps help pages and training true for all of them.
 
 ## What the research said
 
@@ -16,7 +32,7 @@ We found little formal research on school software. The evidence is mostly user 
 
 | Finding | What we do |
 |---|---|
-| Teachers complain about [too many icons, buttons and windows](https://berkeleyhighjacket.com/2022/features/switch-to-infinite-campus-proves-difficult) | A menu of words, no decorative icons, one main button per view |
+| Teachers complain about [too many icons, buttons and windows](https://berkeleyhighjacket.com/2022/features/switch-to-infinite-campus-proves-difficult) | A short menu in named groups, words beside every icon, one main button per view |
 | Attendance is faster when [everyone starts present](https://www.albert.io/blog/attendance-quick-take/) and only exceptions are marked | Present is a quiet letter; absent, late and excused are filled in |
 | Tables are easier to compare with [right-aligned numbers](https://eui.elastic.co/docs/components/tables/layout-guidelines/) and [equal-width digits](https://data.europa.eu/apps/data-visualisation-guide/table-design-scannability) | `numeric` columns, and equal-width digits everywhere |
 | Generated interfaces look alike because they [keep the same default font, components and icons](https://geekyants.com/blog/why-everything-your-ai-builds-looks-the-same) | Our own type, colour and shape, applied over shadcn/ui |
@@ -24,19 +40,23 @@ We found little formal research on school software. The evidence is mostly user 
 ## Rules
 
 **Colour**
-1. School colours go on the frame, the year strip and the text selection. Never on buttons or status.
-2. Main buttons are ink in every school. In a maroon school, a maroon button would look like a warning.
-3. Status colours are the same in every school, and always come with a word or letter.
-4. Schools choose from eight tested pairs, not a colour picker. White text has at least 9:1 contrast on every field, and every stripe at least 4.8:1. To add a pair, check it reaches 7:1 and 3:1, then add it to `globals.css`, `colours.tsx` and the `schools` table's check.
+1. A school's colour may be anything, so its lightness is capped before use. White text on it has at least 8:1 contrast, and the text shades made from it at least 5.8:1 on their backgrounds. We measured 24 hues at 5 lightnesses in all three menus.
+2. Use the tokens: `school` for buttons and selected things, `school-deep` for large areas, `school-wash` for quiet ones, `school-light` for text on `school-deep`. Never write a colour in a page. The only exceptions are the timetable's subject tints.
+3. Status colours are the same in every school, and always come with a word or a letter. A button that removes something has a red outline, so it differs from the main button in a maroon school too.
 
 **Type**
-- One family, [Anek](https://github.com/EkType/Anek), at fixed sizes. It is open source and has matching families for the major Indian scripts, so translated screens can keep the same look.
-- Headings are bold and close-set. Body text stops at 65 characters a line.
+- [Geist](https://github.com/vercel/geist-font) for everything, Geist Mono for codes and passwords. Fixed sizes, and equal-width digits everywhere.
+- Geist has no Indian scripts. When we translate the app, pair it with a Noto Sans family for each script.
+- Body text stops at 65 characters a line.
 
 **Layout**
-- No boxes around content. Structure comes from space, a 2px ink rule under table headings, and hairlines between rows.
-- Corners are 3px. No shadows on the page; only things that float, such as menus, may have one.
-- On a phone the frame becomes a top bar and wide tables scroll inside themselves. Touch targets are at least 44px high.
+- Related things share a `Panel`: white, with a 1px border and no shadow. A `Table` is its own panel. Never put a panel inside a panel.
+- Only things that float, such as a menu, have a shadow.
+- The menu groups pages by the job they belong to. An icon always has its name beside it.
+- On a phone, the four pages used most sit in a bar at the bottom, next to the full menu. Wide tables scroll inside themselves. Touch targets are at least 44px high.
+
+**Charts**
+- A chart answers one question, starts at zero and prints its numbers. The home page shows how many were absent each day, not a percentage line that never seems to move.
 
 **Motion**
 - 150ms colour changes for hover and press. Nothing animates on page load. Reduced-motion settings are respected.
@@ -64,10 +84,11 @@ We found little formal research on school software. The evidence is mostly user 
 | Attendance mark | `Mark`, or `DayMark` when a day has several periods |
 | Taking attendance | `MarkForm` |
 | Moving between dates | `DayNav` |
-| Identify a school | `Tie` |
+| Group related things | `Panel`; `flush` when it holds a list |
+| Identify a school, a person | `Crest`, `Avatar` |
 | Page frame | `Shell` when signed in, `Entry` when not |
 
-Adding a component: check this table, then shadcn/ui (`pnpm dlx shadcn@latest add <name>`; our tokens apply automatically, but remove extra rounding and shadows), then write one. Add it to `/design` and this table.
+Adding a component: check this table, then shadcn/ui (`pnpm dlx shadcn@latest add <name>`; our tokens apply automatically, but remove extra rounding and shadows), then write one. Add it to `/design` and this table. Icons are [Phosphor](https://phosphoricons.com); add new ones to `components/icons.ts`.
 
 ## Not included
 

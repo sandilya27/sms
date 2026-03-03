@@ -191,7 +191,7 @@ Every school table has `id` (uuid), `school_id`, `created_at` and `updated_at`. 
 
 | Module | Tables |
 |---|---|
-| Platform | `schools`, `school_applications`, `platform_settings`, `feature_flags`, `email_templates`, `admin_transfers` |
+| Platform | `schools`, `school_logos`, `school_applications`, `platform_settings`, `feature_flags`, `email_templates`, `admin_transfers` |
 | Identity | `users`, `sessions`, `auth_tokens`, `auth_throttle`, `memberships`, `invitations` |
 | Academics | `academic_years`, `classes`, `sections`, `subjects`, `class_subjects`, `teaching_assignments` |
 | People | `students`, `guardians`, `student_guardians`, `employees` (teachers and staff), `enrollments` |
@@ -224,6 +224,8 @@ Rules the database enforces:
 Clash prevention assumes one set of non-overlapping periods per school. Schools with several bell schedules will need a time-range check.
 
 Each school chooses in its settings to take student attendance once a day (the default) or in every period. Both are stored the same way, so a school can switch at any time and keep its history. Percentages are worked out per day: missing 2 of 8 periods counts as 0.75 of a day.
+
+Each school's look (colour, menu, corners, motto) is in `schools`, and its logo in `school_logos`. A logo is a PNG of at most 512 pixels a side. It sits in Postgres until R2 is set up, and is served at `/logos/<hash>`; a new logo has a new address, so browsers can keep it for good. Logos and looks are public, because the sign-in page shows them. A school's name and look can be read by anyone who knows its code.
 
 Approved leave is not copied into attendance. An absence shows as excused when approved leave covers that date, so the two cannot disagree.
 

@@ -35,6 +35,7 @@ A multi-school management platform. Each school gets its own private workspace f
 | Transport | Routes, stops, student allocation, seat limits |
 | Hostel | Buildings, rooms, bed allocation, move-in and move-out |
 | Communication | Announcements to everyone, staff, families or one class; in-app notifications, optional email |
+| School branding | Logo, any colour, motto, three menu styles, three corner styles, and a sign-in page of the school's own |
 | Student sign-in | School code and admission number, for students without an email address |
 | Reports | Role dashboards, charts, filters, CSV export |
 | Platform console | School approval, suspension, plans, users, settings, audit log |
@@ -61,7 +62,7 @@ The full permission table is in the [architecture document](docs/ARCHITECTURE.md
 
 | Part | Choice |
 |---|---|
-| Web | Next.js, TypeScript, Tailwind CSS, shadcn/ui |
+| Web | Next.js, TypeScript, Tailwind CSS, shadcn/ui, Phosphor icons |
 | API and worker | Go, Huma |
 | Database | PostgreSQL, pgx, sqlc, goose |
 | Background jobs | River |
@@ -140,13 +141,15 @@ The password for all of them is `DemoPassword` in [seed.go](api/internal/app/see
 
 There is also `principal`, `vice`, `accounts`, `student` and `staff`, all at `@demo.test`.
 
-The design system is at http://localhost:3000/design.
+Greenfield's own sign-in page is at http://localhost:3000/s/greenfield. Sign in as `admin@demo.test` and open **Branding** to change how the school looks. The design system is at http://localhost:3000/design.
+
+The seed fills in attendance for the three weeks before the day you run it.
 
 ## Tests
 
 | Command | Folder | Checks |
 |---|---|---|
-| `go test ./...` | `api` | Isolation, permissions, login, invitations, seat limits, imports, attendance, leave, timetable clashes, announcements and jobs, on a temporary database |
+| `go test ./...` | `api` | Isolation, permissions, login, invitations, seat limits, imports, attendance, leave, timetable clashes, announcements, school branding and jobs, on a temporary database |
 | `pnpm e2e` | `web` | Main journeys in a real browser. Uses the seeded development database, and leaves a suspended test school, some test leave and today's register behind |
 | `pnpm lint` and `pnpm types` | `web` | Code style and types |
 
