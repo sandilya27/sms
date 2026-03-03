@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Avatar } from "@/components/crest";
 import { ListFilter, Pager, toQuery } from "@/components/people-list";
 import { buttonVariants } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
@@ -46,10 +47,10 @@ export default async function Page({ searchParams }: PageProps<"/staff">) {
           <TableBody>
             {employees.map((e) => (
               <TableRow key={e.id}>
-                <TableCell><Link href={`/staff/${e.id}`} className="font-semibold underline">{e.name}</Link></TableCell>
-                <TableCell>{e.employeeNo}</TableCell>
-                <TableCell>{e.kind === "teacher" ? "Teacher" : "Staff"}</TableCell>
-                <TableCell>{e.jobTitle}</TableCell>
+                <TableCell><span className="flex items-center gap-3"><Avatar name={e.name} /><Link href={`/staff/${e.id}`} className="link">{e.name}</Link></span></TableCell>
+                <TableCell className="align-middle">{e.employeeNo}</TableCell>
+                <TableCell className="align-middle">{e.kind === "teacher" ? "Teacher" : "Staff"}</TableCell>
+                <TableCell className="align-middle">{e.jobTitle}</TableCell>
               </TableRow>
             ))}
           </TableBody>

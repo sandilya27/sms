@@ -22,16 +22,19 @@ export function AttendanceSummary({ summary }: { summary: Schemas["Summary"] }) 
   if (!summary.days) return <Empty title="No attendance yet">It appears here after the first register of the year.</Empty>;
   return (
     <>
-      <p className="mb-8 text-lg"><strong>{percent(summary)}</strong> this year: {Math.round(summary.attended * 100) / 100} of {summary.days} {summary.days === 1 ? "day" : "days"}.</p>
+      <div className="mb-6 max-w-3xl rounded-lg border bg-paper p-5">
+        <p className="text-lg"><strong className="mr-1 text-3xl font-semibold tracking-[-0.03em]">{percent(summary)}</strong> this year: {Math.round(summary.attended * 100) / 100} of {summary.days} {summary.days === 1 ? "day" : "days"}.</p>
+        <div aria-hidden className="mt-3 h-2 overflow-hidden rounded-full bg-school-wash"><div className="h-full bg-school" style={{ width: `${(summary.attended / summary.days) * 100}%` }} /></div>
+      </div>
       <h2 className="mb-3 text-lg font-semibold">Absent or late</h2>
-      {days.length === 0 ? <p className="border-y border-rule py-6 text-ink-soft">Never absent or late.</p> : (
-        <div className="max-w-xl">
+      {days.length === 0 ? <p className="max-w-3xl rounded-lg border bg-paper px-5 py-5 text-ink-soft">Never absent or late.</p> : (
+        <div className="max-w-3xl">
           <Table label="Absent or late">
             <TableHeader><tr><TableHead>Date</TableHead><TableHead>Mark</TableHead><TableHead>Details</TableHead></tr></TableHeader>
             <TableBody>
               {days.map((d) => (
                 <TableRow key={d.date}>
-                  <TableCell className="align-middle font-semibold whitespace-nowrap">{showDay(d.date)}</TableCell>
+                  <TableCell className="align-middle font-medium whitespace-nowrap">{showDay(d.date)}</TableCell>
                   <TableCell className="py-1 align-middle"><DayMark day={d} /></TableCell>
                   <TableCell className="align-middle">{[d.lessons > 1 && d.missed && `Missed ${d.missed} of ${d.lessons} periods`, d.missed && d.excused && "On approved leave", !d.missed && d.late && "Late"].filter(Boolean).join(". ")}</TableCell>
                 </TableRow>

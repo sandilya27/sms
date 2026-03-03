@@ -4,103 +4,165 @@
 
 /* The design system. The reasons behind it are in docs/DESIGN.md. */
 
-:root {
-  color-scheme: light;
+/* One colour per school. Everything else is worked out from it below. */
+:root, [data-colours="slate"] { --pick: #35506b; }
+[data-colours="bottle"] { --pick: #0b5d43; }
+[data-colours="maroon"] { --pick: #7d1a33; }
+[data-colours="navy"]   { --pick: #1f3a70; }
+[data-colours="royal"]  { --pick: #2348b5; }
+[data-colours="plum"]   { --pick: #64286f; }
+[data-colours="teal"]   { --pick: #0b5f6a; }
+[data-colours="rust"]   { --pick: #8e3b17; }
+/* A school's own colour arrives as an inline --pick. */
 
-  /* Neutrals: a faint green-grey, never pure grey */
-  --ink: #16201c;
-  --ink-soft: #54605b;
-  --rule-strong: #87928d;
-  --rule: #dce2df;
-  --wash: #f2f5f3;
-  --paper: #ffffff;
+/* Lightness is capped, so white text reads on --school whatever a school picks. */
+:root, [data-colours] {
+  --school:        oklch(from var(--pick) min(l, 0.42) min(c, 0.17) h);
+  --school-strong: oklch(from var(--pick) min(calc(l - 0.06), 0.35) min(c, 0.15) h);
+  --school-deep:   oklch(from var(--pick) 0.29 min(c, 0.075) h);
+  --school-light:  oklch(from var(--pick) 0.86 min(c, 0.07) h);
+  --school-wash:   oklch(from var(--pick) 0.955 min(c, 0.022) h);
 
-  /* Status. Fixed for every school, and always shown with a letter or words. */
-  --good: #17693b;
-  --good-wash: #e2f2e8;
-  --bad: #ad1f1f;
-  --bad-wash: #fbe8e6;
-  --warn: #7f5200;
-  --warn-wash: #fdf0cf;
-  --note: #1a5694;
-  --note-wash: #e4eefa;
-
-  --focus: #1a5694;
+  /* Neutrals lean a little towards the school's colour, so nothing looks grey beside it. */
+  --ink:         oklch(from var(--pick) 0.235 min(c, 0.014) h);
+  --ink-soft:    oklch(from var(--pick) 0.48 min(c, 0.016) h);
+  --rule-strong: oklch(from var(--pick) 0.63 min(c, 0.014) h);
+  --rule:        oklch(from var(--pick) 0.915 min(c, 0.007) h);
+  --wash:        oklch(from var(--pick) 0.967 min(c, 0.004) h);
+  --canvas:      oklch(from var(--pick) 0.978 min(c, 0.003) h);
+  --paper:       #ffffff;
+  --focus:       var(--school);
 }
 
-/* School colours: [field, stripe]. White text passes 7:1 on every field, and
-   every stripe passes 3:1 against its field. Check both before adding one. */
-:root, [data-colours="slate"] { --school: #2a333b; --stripe: #ff8b7e; }
-[data-colours="bottle"] { --school: #0e4834; --stripe: #f5bb32; }
-[data-colours="maroon"] { --school: #6c1429; --stripe: #ebc766; }
-[data-colours="navy"]   { --school: #15284d; --stripe: #7fc4f2; }
-[data-colours="royal"]  { --school: #1e3da3; --stripe: #ffd84a; }
-[data-colours="plum"]   { --school: #511f5a; --stripe: #d5d9e0; }
-[data-colours="teal"]   { --school: #094c55; --stripe: #ffa26b; }
-[data-colours="rust"]   { --school: #7a3012; --stripe: #f6deb6; }
+:root {
+  color-scheme: light;
+  /* Status. The same in every school, and always shown with a letter, an icon or words. */
+  --good: #176b3f;  --good-wash: #e4f3ea;
+  --bad: #b3261e;   --bad-wash: #fcebe9;
+  --warn: #7a5000;  --warn-wash: #fcf1d6;
+  --note: #1d5a96;  --note-wash: #e7f0fa;
+  --late: #f7c548;
+}
+
+/* The menu's three looks. */
+:root, [data-menu="light"] {
+  --menu: var(--paper); --menu-ink: var(--ink-soft); --menu-strong: var(--ink); --menu-line: var(--rule);
+  --menu-hover: var(--wash); --menu-on: var(--school-wash); --menu-on-ink: var(--school);
+}
+[data-menu="colour"] {
+  --menu: var(--school-deep); --menu-ink: oklch(from var(--pick) 0.87 min(c, 0.03) h); --menu-strong: #fff; --menu-line: rgb(255 255 255 / 0.14);
+  --menu-hover: rgb(255 255 255 / 0.08); --menu-on: rgb(255 255 255 / 0.16); --menu-on-ink: #fff;
+}
+[data-menu="dark"] {
+  --menu: oklch(from var(--pick) 0.205 min(c, 0.012) h); --menu-ink: oklch(from var(--pick) 0.78 min(c, 0.012) h); --menu-strong: #fff; --menu-line: rgb(255 255 255 / 0.12);
+  --menu-hover: rgb(255 255 255 / 0.07); --menu-on: var(--school); --menu-on-ink: #fff;
+}
+
+/* Corners: small controls, buttons and fields, panels. */
+:root, [data-corners="soft"] { --corner-sm: 5px; --corner-md: 8px; --corner-lg: 12px; }
+[data-corners="square"]      { --corner-sm: 1px; --corner-md: 2px; --corner-lg: 2px; }
+[data-corners="round"]       { --corner-sm: 9px; --corner-md: 14px; --corner-lg: 16px; }
 
 @theme inline {
-  --font-sans: var(--font-anek);
+  --font-sans: var(--font-geist);
+  --font-mono: var(--font-geist-mono);
 
-  /* Fixed sizes, a 1.2 step. Line heights suit Anek's tall ascenders. */
   --text-xs: 0.8125rem;   --text-xs--line-height: 1.4;
-  --text-sm: 0.9375rem;   --text-sm--line-height: 1.45;
-  --text-base: 1.0625rem; --text-base--line-height: 1.5;
-  --text-lg: 1.25rem;     --text-lg--line-height: 1.35;
-  --text-xl: 1.5rem;      --text-xl--line-height: 1.25;
-  --text-2xl: 2rem;       --text-2xl--line-height: 1.15;
-  --text-3xl: 2.75rem;    --text-3xl--line-height: 1.05;
+  --text-sm: 0.875rem;    --text-sm--line-height: 1.5;
+  --text-base: 0.9375rem; --text-base--line-height: 1.5;
+  --text-lg: 1.0625rem;   --text-lg--line-height: 1.4;
+  --text-xl: 1.3125rem;   --text-xl--line-height: 1.3;
+  --text-2xl: 1.625rem;   --text-2xl--line-height: 1.2;
+  --text-3xl: 2.125rem;   --text-3xl--line-height: 1.12;
 
-  --radius-sm: 2px;
-  --radius-md: 3px;
-  --radius-lg: 3px;
-  --radius-xl: 4px;
+  --radius-sm: var(--corner-sm);
+  --radius-md: var(--corner-md);
+  --radius-lg: var(--corner-lg);
+  --radius-xl: var(--corner-lg);
+
+  --shadow-float: 0 12px 32px -12px color-mix(in oklab, var(--ink) 32%, transparent);
 
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-rule: var(--rule);
   --color-rule-strong: var(--rule-strong);
   --color-wash: var(--wash);
+  --color-canvas: var(--canvas);
   --color-paper: var(--paper);
   --color-school: var(--school);
-  --color-stripe: var(--stripe);
+  --color-school-strong: var(--school-strong);
+  --color-school-deep: var(--school-deep);
+  --color-school-light: var(--school-light);
+  --color-school-wash: var(--school-wash);
+  --color-menu: var(--menu);
+  --color-menu-ink: var(--menu-ink);
+  --color-menu-strong: var(--menu-strong);
+  --color-menu-line: var(--menu-line);
+  --color-menu-hover: var(--menu-hover);
+  --color-menu-on: var(--menu-on);
+  --color-menu-on-ink: var(--menu-on-ink);
   --color-good: var(--good);   --color-good-wash: var(--good-wash);
   --color-bad: var(--bad);     --color-bad-wash: var(--bad-wash);
   --color-warn: var(--warn);   --color-warn-wash: var(--warn-wash);
   --color-note: var(--note);   --color-note-wash: var(--note-wash);
+  --color-late: var(--late);
 
   /* shadcn's names, so components added later match without editing. */
-  --color-background: var(--paper);
+  --color-background: var(--canvas);
   --color-foreground: var(--ink);
   --color-card: var(--paper);
   --color-card-foreground: var(--ink);
   --color-popover: var(--paper);
   --color-popover-foreground: var(--ink);
-  --color-primary: var(--ink);
+  --color-primary: var(--school);
   --color-primary-foreground: var(--paper);
   --color-secondary: var(--wash);
   --color-secondary-foreground: var(--ink);
   --color-muted: var(--wash);
   --color-muted-foreground: var(--ink-soft);
-  --color-accent: var(--wash);
-  --color-accent-foreground: var(--ink);
+  --color-accent: var(--school-wash);
+  --color-accent-foreground: var(--school);
   --color-destructive: var(--bad);
   --color-border: var(--rule);
   --color-input: var(--rule-strong);
   --color-ring: var(--focus);
 }
 
+/* A name in a list that opens its page. In running text, links stay underlined instead. */
+@utility link {
+  font-weight: 550;
+  color: var(--ink);
+  text-decoration-line: underline;
+  text-decoration-color: var(--rule-strong);
+  transition: color 150ms, text-decoration-color 150ms;
+  &:hover { color: var(--school); text-decoration-color: currentColor; }
+}
+/* The line that opens a hidden form. */
+@utility disclose {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--school);
+  list-style: none;
+  &::-webkit-details-marker { display: none; }
+  &::before { content: "+"; width: 1.1em; font-weight: 400; }
+  [open] > &::before { content: "\2212"; }
+  &:hover { text-decoration-line: underline; }
+}
+
 @layer base {
   * { @apply border-rule; }
-  html { @apply font-sans bg-paper text-ink; scrollbar-color: var(--rule-strong) transparent; }
-  body { @apply text-sm; font-variant-numeric: tabular-nums; }
+  html { @apply font-sans bg-canvas text-ink; scrollbar-color: var(--rule-strong) transparent; }
+  body { @apply text-sm antialiased; font-variant-numeric: tabular-nums; }
   h1, h2, h3 { text-wrap: balance; }
   ::selection { background: var(--school); color: #fff; }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  /* On a school's field, blue would vanish. */
-  .on-school :focus-visible { outline-color: #fff; }
+  .on-dark :focus-visible, [data-menu="colour"] .on-menu nav :focus-visible, [data-menu="dark"] .on-menu nav :focus-visible { outline-color: #fff; }
   input, textarea { caret-color: var(--school); }
-  a { text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--school); }
+  a { text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
   @media (prefers-reduced-motion: reduce) {
     *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   }

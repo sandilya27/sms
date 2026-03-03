@@ -25,10 +25,8 @@ export function LoginForm() {
       <Field label="Password" error={fields.password}>
         <Input name="password" type="password" autoComplete="current-password" required maxLength={128} />
       </Field>
-      <div className="flex items-center justify-between">
-        <Button type="submit" size="lg" pending={pending}>Sign in</Button>
-        <Link href="/forgot-password" className="underline hover:decoration-2">Forgot password?</Link>
-      </div>
+      <Button type="submit" size="lg" pending={pending}>Sign in</Button>
+      <Link href="/forgot-password" className="w-fit text-ink-soft underline hover:text-ink">Forgot password?</Link>
     </form>
   );
 }

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Details } from "@/components/people-list";
 import { SelectField, SendForm, TextField } from "@/components/send-form";
 import { buttonVariants } from "@/components/ui/button";
-import { PageHeader } from "@/components/ui/page";
+import { PageHeader, Panel } from "@/components/ui/page";
 import { Tag } from "@/components/ui/status";
 import type { Schemas } from "@/lib/api";
 import { showDate, showPhone, today } from "@/lib/format";
@@ -28,28 +28,26 @@ export default async function Page({ params }: PageProps<"/staff/[id]">) {
       }>
         {`Employee no ${e.employeeNo}. ${e.jobTitle || (e.kind === "teacher" ? "Teacher" : "Staff")}.`}
       </PageHeader>
-      <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <section>
-          <h2 className="mb-4 text-lg font-semibold">Details</h2>
-          {can("employees:manage") ? (
-            <SendForm method="PUT" path={`/employees/${id}`} submit="Save details" done="Saved." className="grid max-w-2xl gap-x-6 gap-y-5 sm:grid-cols-2">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        {can("employees:manage") ? (
+          <Panel title="Details">
+            <SendForm method="PUT" path={`/employees/${id}`} submit="Save details" done="Saved." className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
               <StaffFields person={e} />
               <TextField name="leftOn" label="Left on" type="date" hint="Leave empty while they work here. Saving a date ends their access at once." max={today()} defaultValue={e.leftOn} />
             </SendForm>
-          ) : (
-            <Details items={[["Kind", e.kind === "teacher" ? "Teacher" : "Staff"], ["Mobile number", showPhone(e.phone)], ["Email", e.email], ["Joined on", showDate(e.joinedOn)]]} />
-          )}
-        </section>
+          </Panel>
+        ) : (
+          <Details items={[["Kind", e.kind === "teacher" ? "Teacher" : "Staff"], ["Mobile number", showPhone(e.phone)], ["Email", e.email], ["Joined on", showDate(e.joinedOn)]]} />
+        )}
         {can("roles:manage") && !e.leftOn && (
-          <section>
-            <h2 className="mb-4 text-lg font-semibold">Signing in</h2>
+          <Panel title="Signing in">
             <p className="mb-4">{e.canSignIn ? <Tag tone="good">Can sign in</Tag> : e.invited ? <Tag tone="note">Invitation sent</Tag> : <span className="text-ink-soft">No account yet.</span>}</p>
             {e.email ? (
               <SendForm path={`/employees/${id}/invitation`} submit={e.canSignIn ? "Send role invitation" : e.invited ? "Send invitation again" : "Send invitation"} done={`Sent to ${e.email}. The link works for 7 days.`} keep>
                 <SelectField name="role" label={e.canSignIn ? "Give another role" : "Role"} hint="What they will be able to see and do" defaultValue={e.kind} options={staffRoles} />
               </SendForm>
             ) : <p className="text-ink-soft">Add an email address to invite them.</p>}
-          </section>
+          </Panel>
         )}
       </div>
     </>

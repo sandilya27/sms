@@ -2,7 +2,7 @@ import * as React from "react"
 import { cn } from "cn"
 
 const control =
-  "h-9 w-full min-w-0 rounded-md border border-rule-strong bg-paper px-3 text-base text-ink transition-colors duration-150 placeholder:text-ink-soft hover:border-ink focus-visible:border-focus disabled:cursor-not-allowed disabled:bg-wash disabled:text-ink-soft aria-invalid:border-bad pointer-coarse:h-11 md:text-sm"
+  "h-9 w-full min-w-0 rounded-md border border-rule-strong/70 bg-paper px-3 text-base text-ink transition-[border-color,box-shadow] duration-150 placeholder:text-ink-soft hover:border-rule-strong focus-visible:border-school focus-visible:ring-3 focus-visible:ring-school/20 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-wash disabled:text-ink-soft aria-invalid:border-bad pointer-coarse:h-11 md:text-sm"
 
 function Input({ className, ...props }: React.ComponentProps<"input">) {
   return <input data-slot="input" className={cn(control, className)} {...props} />

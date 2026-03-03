@@ -19,7 +19,7 @@ const events: Record<string, string> = {
 };
 const verbs: Record<string, string> = { insert: "added", update: "changed", delete: "removed" };
 const things: Record<string, string> = {
-  academic_years: "Academic year", memberships: "Role", schools: "School",
+  academic_years: "Academic year", memberships: "Role", schools: "School", school_logos: "Logo",
   classes: "Class", subjects: "Subject", sections: "Section", students: "Student", guardians: "Guardian", student_guardians: "Guardian link",
   employees: "Staff record", enrollments: "Class place", teaching_assignments: "Teaching", invitations: "Invitation", import_matches: "Import matching",
   periods: "Period", timetable_slots: "Lesson", cover_lessons: "Cover", leave_requests: "Leave", attendance_registers: "Register",
@@ -60,7 +60,7 @@ export default async function Page({ searchParams }: PageProps<"/audit-log">) {
               <TableRow key={e.id}>
                 <TableCell className="whitespace-nowrap"><LocalTime value={e.at} /></TableCell>
                 <TableCell className="whitespace-nowrap">{e.user ?? "System"}</TableCell>
-                <TableCell className="font-semibold whitespace-nowrap">{what(e)}</TableCell>
+                <TableCell className="font-medium whitespace-nowrap">{what(e)}</TableCell>
                 <TableCell>
                   <ul className="flex flex-wrap gap-x-5 gap-y-1">
                     {changes(e).map((c) => (

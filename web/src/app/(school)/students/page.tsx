@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Avatar } from "@/components/crest";
 import { ListFilter, Pager, toQuery } from "@/components/people-list";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty, PageHeader } from "@/components/ui/page";
@@ -41,9 +42,9 @@ export default async function Page({ searchParams }: PageProps<"/students">) {
           <TableBody>
             {students.map((s) => (
               <TableRow key={s.id}>
-                <TableCell><Link href={`/students/${s.id}`} className="font-semibold underline">{s.name}</Link></TableCell>
-                <TableCell>{s.admissionNo}</TableCell>
-                <TableCell>{s.section ? className(s.section) : <span className="text-ink-soft">Not placed</span>}</TableCell>
+                <TableCell><span className="flex items-center gap-3"><Avatar name={s.name} /><Link href={`/students/${s.id}`} className="link">{s.name}</Link></span></TableCell>
+                <TableCell className="align-middle">{s.admissionNo}</TableCell>
+                <TableCell className="align-middle">{s.section ? className(s.section) : <span className="text-ink-soft">Not placed</span>}</TableCell>
               </TableRow>
             ))}
           </TableBody>

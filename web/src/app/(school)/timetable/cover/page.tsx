@@ -21,12 +21,12 @@ export default async function Page({ searchParams }: PageProps<"/timetable/cover
       {lessons.length === 0 ? (
         <Empty title="No lessons need cover">Lessons appear here when their teacher has approved leave or is marked absent.</Empty>
       ) : (
-        <ul className="max-w-3xl border-t-2 border-ink">
+        <ul className="max-w-4xl divide-y rounded-lg border bg-paper">
           {lessons.map((l) => {
             const options = free.filter((t) => t.periodId === l.periodId).map((t) => ({ value: t.id, label: t.name }));
             const path = `/cover/${l.slotId}?date=${date}`;
             return (
-              <li key={l.slotId} className="grid gap-4 border-b border-rule py-4 sm:grid-cols-2">
+              <li key={l.slotId} className="grid gap-4 px-5 py-4 sm:grid-cols-2">
                 <div>
                   <p className="font-semibold">{l.period}, {showTime(l.startsAt)}: {className(l.section)}, {l.subject || "class teacher"}</p>
                   <p className="text-ink-soft">{l.teacher}{l.reason ? `: ${l.reason.toLowerCase()}` : " is back"}</p>

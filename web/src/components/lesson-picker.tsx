@@ -34,7 +34,7 @@ export function LessonPicker({ section, day, periodId, label, value, options }: 
   }
   return (
     <>
-      <Select aria-label={label} aria-invalid={error ? true : undefined} value={chosen} disabled={saving} onChange={(e) => choose(e.target.value)} className="min-w-28 px-1.5">
+      <Select aria-label={label} aria-invalid={error ? true : undefined} value={chosen} disabled={saving} onChange={(e) => choose(e.target.value)} className="min-w-32 px-1.5">
         <option value="">Free</option>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </Select>

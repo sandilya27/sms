@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LocalTime } from "@/components/local-time";
 import { SendForm, TextField } from "@/components/send-form";
-import { Empty, PageHeader } from "@/components/ui/page";
+import { Empty, PageHeader, Panel } from "@/components/ui/page";
 import { Tag } from "@/components/ui/status";
 import type { Schemas } from "@/lib/api";
 import { showPhone } from "@/lib/format";
@@ -20,7 +20,7 @@ export default async function Page() {
       {waiting.length === 0 && <Empty title="Nothing to review">Schools apply at /apply, and new applications appear here.</Empty>}
       <ul>
         {waiting.map((a) => (
-          <li key={a.id} className="grid gap-6 border-t-2 border-ink py-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <li key={a.id} className="mb-4 grid gap-6 rounded-lg border bg-paper p-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
             <div>
               <h2 className="text-lg font-semibold">{a.schoolName}</h2>
               <p className="text-ink-soft">{a.city}, {a.state}. Applied <LocalTime value={a.createdAt} /></p>
@@ -33,7 +33,7 @@ export default async function Page() {
                 <TextField name="code" label="School code" hint="Short and permanent" required pattern="[a-z0-9\-]{2,30}" title="Small letters, numbers and hyphens" defaultValue={codeFor(a.schoolName)} />
               </SendForm>
               <details>
-                <summary className="w-fit cursor-pointer underline">Turn down</summary>
+                <summary className="disclose">Turn down</summary>
                 <SendForm path={`/platform/applications/${a.id}/reject`} submit="Turn down" className="mt-3 grid gap-3">
                   <TextField name="reason" label="Reason" hint="Kept in our records. The school is not emailed." required maxLength={300} />
                 </SendForm>
@@ -43,18 +43,17 @@ export default async function Page() {
         ))}
       </ul>
       {decided.length > 0 && (
-        <section className="mt-12">
-          <h2 className="border-b-2 border-ink pb-2 text-lg font-semibold">Already decided</h2>
-          <ul>
+        <Panel title="Already decided" flush className="mt-8">
+          <ul className="divide-y">
             {decided.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule py-2.5">
-                <span className="font-semibold">{a.schoolName}</span>
+              <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
+                <span className="font-medium">{a.schoolName}</span>
                 <Tag tone={a.status === "approved" ? "good" : "bad"}>{a.status === "approved" ? "Approved" : "Turned down"}</Tag>
                 <span className="text-ink-soft">{a.reason}</span>
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       )}
     </>
   );

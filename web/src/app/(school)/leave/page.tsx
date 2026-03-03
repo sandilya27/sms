@@ -4,7 +4,7 @@ import { ActionButton } from "@/components/action-button";
 import { Pager } from "@/components/people-list";
 import { SendForm, TextField } from "@/components/send-form";
 import { buttonVariants } from "@/components/ui/button";
-import { Empty, PageHeader } from "@/components/ui/page";
+import { Empty, PageHeader, Panel } from "@/components/ui/page";
 import { Tag, type Tone } from "@/components/ui/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Schemas } from "@/lib/api";
@@ -39,11 +39,10 @@ export default async function Page({ searchParams }: PageProps<"/leave">) {
         {can("leave:decide") ? "To record leave for someone else, open their page." : undefined}
       </PageHeader>
       {waiting && waiting.total > 0 && (
-        <section className="mb-12 max-w-3xl">
-          <h2 className="border-b-2 border-ink pb-2 text-lg font-semibold">Waiting for you ({waiting.total})</h2>
-          <ul>
+        <Panel title={`Waiting for you (${waiting.total})`} flush className="mb-8">
+          <ul className="divide-y">
             {waiting.leave.map((l) => (
-              <li key={l.id} className="grid gap-3 border-b border-rule py-4">
+              <li key={l.id} className="grid gap-3 px-5 py-4 md:grid-cols-[minmax(0,1fr)_auto]">
                 <div>
                   <p className="text-base font-semibold">{l.person}</p>
                   <p>{dates(l)}. {kind(l)}: {l.reason}</p>
@@ -51,7 +50,7 @@ export default async function Page({ searchParams }: PageProps<"/leave">) {
                 <div className="flex flex-wrap items-start gap-4">
                   <ActionButton method="PUT" path={`/leave/${l.id}/decision`} body={{ status: "approved" }}>Approve</ActionButton>
                   <details>
-                    <summary className="w-fit cursor-pointer py-1 underline">Turn down</summary>
+                    <summary className="disclose min-h-8">Turn down</summary>
                     <SendForm method="PUT" path={`/leave/${l.id}/decision`} extra={{ status: "rejected" }} submit="Turn down" className="mt-3 grid gap-3">
                       <TextField name="note" label="Reason" hint="They will see this" required maxLength={300} />
                     </SendForm>
@@ -60,7 +59,7 @@ export default async function Page({ searchParams }: PageProps<"/leave">) {
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       )}
       <h2 className="mb-3 text-lg font-semibold">All requests</h2>
       {all.total === 0 ? <Empty title="No leave yet">Requests appear here with what was decided.</Empty> : (
@@ -69,7 +68,7 @@ export default async function Page({ searchParams }: PageProps<"/leave">) {
           <TableBody>
             {all.leave.map((l) => (
               <TableRow key={l.id}>
-                <TableCell className="font-semibold">{l.person}</TableCell>
+                <TableCell className="font-medium">{l.person}</TableCell>
                 <TableCell className="min-w-32">{dates(l)}</TableCell>
                 <TableCell className="min-w-40"><span className="text-ink-soft">{kind(l)}.</span> {l.reason}</TableCell>
                 <TableCell className="min-w-32"><Tag tone={states[l.status][0]}>{states[l.status][1]}</Tag>{l.decidedBy && <span className="block text-ink-soft">{l.decidedBy}</span>}{l.note && <span className="block">{l.note}</span>}</TableCell>

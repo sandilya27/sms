@@ -25,3 +25,11 @@ export async function getSchool() {
   if (!school) redirect(me.superAdmin ? "/admin/schools" : "/choose-school");
   return { me, school, can: (permission: string) => me.permissions.includes(permission) };
 }
+
+/** How a school looks to people who haven't signed in, or nothing if no school has that code. */
+export const getLook = cache(async (code: string) => {
+  const res = await fetch(`${base}/api/v1/schools/${encodeURIComponent(code)}/look`, { cache: "no-store" });
+  if (res.status === 404 || res.status === 422) return null;
+  if (!res.ok) throw await readError(res);
+  return res.json() as Promise<Schemas["SchoolLook"]>;
+});

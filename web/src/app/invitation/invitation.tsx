@@ -29,15 +29,16 @@ export function Invitation() {
     return <Entry title="This link doesn't work"><Notice tone="bad">{failed}</Notice><Link href="/login" className="mt-6 inline-block underline">Go to sign in</Link></Entry>;
   }
   if (!info) return <Entry title="Opening your invitation"><p role="status" className="text-ink-soft">One moment.</p></Entry>;
+  const school = { ...info, name: info.school };
   if (done) {
     return (
-      <Entry title="You're in" intro={`${info.email} can now sign in to ${info.school}.`}>
+      <Entry school={school} title="You're in" intro={`${info.email} can now sign in to ${info.school}.`}>
         <Link href="/login" className={buttonVariants({ size: "lg" })}>Sign in</Link>
       </Entry>
     );
   }
   return (
-    <Entry title={`Join ${info.school}`} intro={`You are invited as ${roleNames([info.role])}, using ${info.email}.`}>
+    <Entry school={school} title={`Join ${info.school}`} intro={`You are invited as ${roleNames([info.role])}, using ${info.email}.`}>
       <form method="post" onSubmit={onSubmit} className="grid gap-5">
         {message && <Notice tone="bad">{message}</Notice>}
         {info.hasAccount ? (
@@ -50,7 +51,7 @@ export function Invitation() {
             </Field>
           </>
         )}
-        <Button type="submit" size="lg" pending={pending} className="justify-self-start">Accept invitation</Button>
+        <Button type="submit" size="lg" pending={pending}>Accept invitation</Button>
       </form>
     </Entry>
   );

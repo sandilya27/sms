@@ -70,7 +70,7 @@ export function ImportForm({ path, list, years, currentYear }: { path: string; l
           <Notice tone="good">{result.added} {result.added === 1 ? "person" : "people"} added. <Link href={list} className="underline">See the list</Link></Notice>
         )}
         {result && result.errors.length > 0 && <Problems errors={result.errors} />}
-        <form method="post" onSubmit={choose.onSubmit} className="grid max-w-sm gap-4">
+        <form method="post" onSubmit={choose.onSubmit} className="grid max-w-xl gap-4 rounded-lg border bg-paper p-5">
           {heading(result?.errors.length ? "choose the corrected file" : "choose a file")}
           {choose.message && <Notice tone="bad">{choose.message}</Notice>}
           {years && (
@@ -136,7 +136,7 @@ export function ImportForm({ path, list, years, currentYear }: { path: string; l
           <TableBody>
             {preview!.classes.map((c) => (
               <TableRow key={c.value}>
-                <TableCell className="font-semibold">{c.value}</TableCell>
+                <TableCell className="font-medium">{c.value}</TableCell>
                 <TableCell numeric>{c.students}</TableCell>
                 <TableCell className="w-60">
                   <Select aria-label={`${c.value} goes to`} value={classes![c.value]} onChange={(e) => setClasses({ ...classes, [c.value]: e.target.value })} className="min-w-44 font-semibold">

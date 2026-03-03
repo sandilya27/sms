@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: PageProps<"/attendance">) {
               return (
                 <TableRow key={r.sectionId + r.periodId}>
                   {periods && <TableCell className="whitespace-nowrap">{r.period}<span className="block text-ink-soft">{showTime(r.startsAt)}</span></TableCell>}
-                  <TableCell>{future ? <span className="font-semibold">{name}</span> : <Link className="font-semibold underline" href={`/attendance/${r.sectionId}?date=${date}${r.periodId ? `&period=${r.periodId}` : ""}`}>{name}</Link>}</TableCell>
+                  <TableCell>{future ? <span className="font-semibold">{name}</span> : <Link className="link" href={`/attendance/${r.sectionId}?date=${date}${r.periodId ? `&period=${r.periodId}` : ""}`}>{name}</Link>}</TableCell>
                   {periods && <TableCell>{r.subject || "Class teacher"}<span className="block text-ink-soft">{r.teacher}</span></TableCell>}
                   <TableCell>{r.takenAt ? <><Tag tone="good">Taken</Tag> <span className="text-ink-soft">{r.takenBy}</span></> : <Tag tone="warn">To take</Tag>}</TableCell>
                   <TableCell numeric>{r.takenAt ? r.absent : ""}</TableCell>

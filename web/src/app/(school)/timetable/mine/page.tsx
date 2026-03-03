@@ -27,9 +27,9 @@ export default async function Page({ searchParams }: PageProps<"/timetable/mine"
           <TableBody>
             {lessons.map((l, i) => (
               <TableRow key={l.date + l.periodId + l.sectionId}>
-                <TableCell className="font-semibold whitespace-nowrap">{lessons[i - 1]?.date !== l.date && showDay(l.date)}</TableCell>
+                <TableCell className="font-medium whitespace-nowrap">{lessons[i - 1]?.date !== l.date && showDay(l.date)}</TableCell>
                 <TableCell className="whitespace-nowrap">{l.period}<span className="block text-ink-soft">{showTime(l.startsAt)}</span></TableCell>
-                <TableCell className="font-semibold">{className(l.section)}</TableCell>
+                <TableCell className="font-medium">{className(l.section)}</TableCell>
                 <TableCell>{l.subject || "Class teacher"}</TableCell>
                 <TableCell>{l.coveringFor && <Tag tone="note">{`You cover for ${l.coveringFor}`}</Tag>}{l.coveredBy && <Tag tone="warn">{`Covered by ${l.coveredBy}`}</Tag>}</TableCell>
               </TableRow>

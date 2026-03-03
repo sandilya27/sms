@@ -5,7 +5,7 @@ import { Details } from "@/components/people-list";
 import { SelectField, SendForm, TextField } from "@/components/send-form";
 import { StudentLogins } from "@/components/student-logins";
 import { buttonVariants } from "@/components/ui/button";
-import { PageHeader } from "@/components/ui/page";
+import { PageHeader, Panel } from "@/components/ui/page";
 import { Tag } from "@/components/ui/status";
 import type { Schemas } from "@/lib/api";
 import { className, showDate, showPhone, today } from "@/lib/format";
@@ -44,36 +44,33 @@ export default async function Page({ params }: PageProps<"/students/[id]">) {
       }>
         {`Admission no ${s.admissionNo}. ${now ? className(now.section) : "Not in a class"}.`}
       </PageHeader>
-      <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <section>
-          <h2 className="mb-4 text-lg font-semibold">Details</h2>
-          {manage ? (
-            <SendForm method="PUT" path={`/students/${id}`} submit="Save details" done="Saved." className="grid max-w-2xl gap-x-6 gap-y-5 sm:grid-cols-2">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        {manage ? (
+          <Panel title="Details">
+            <SendForm method="PUT" path={`/students/${id}`} submit="Save details" done="Saved." className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
               <StudentFields student={s} />
               <TextField name="leftOn" label="Left on" type="date" hint="Leave empty while they study here. This frees their seat." max={today()} defaultValue={s.leftOn} />
               <span className="hidden sm:block" />
             </SendForm>
-          ) : (
-            <Details items={[["Date of birth", showDate(s.dateOfBirth)], ["Gender", s.gender[0].toUpperCase() + s.gender.slice(1)], ["Admitted on", showDate(s.admittedOn)], ["Address", s.address]]} />
-          )}
-        </section>
-        <div className="grid content-start gap-10">
-          <section>
-            <h2 className="border-b-2 border-ink pb-2 text-lg font-semibold">Classes</h2>
-            {s.enrollments.length === 0 && <p className="border-b border-rule py-3 text-ink-soft">Not placed in a class yet.</p>}
-            <ul>
+          </Panel>
+        ) : (
+          <Details items={[["Date of birth", showDate(s.dateOfBirth)], ["Gender", s.gender[0].toUpperCase() + s.gender.slice(1)], ["Admitted on", showDate(s.admittedOn)], ["Address", s.address]]} />
+        )}
+        <div className="grid gap-5">
+          <Panel title="Classes" flush>
+            {s.enrollments.length === 0 && <p className="px-5 py-4 text-ink-soft">Not placed in a class yet.</p>}
+            <ul className="divide-y">
               {s.enrollments.map((e) => (
-                <li key={e.sectionId} className="flex justify-between border-b border-rule py-2"><span className="font-semibold">{className(e.section)}</span><span className="text-ink-soft">{e.year}</span></li>
+                <li key={e.sectionId} className="flex justify-between px-5 py-3"><span className="font-medium">{className(e.section)}</span><span className="text-ink-soft">{e.year}</span></li>
               ))}
             </ul>
-            {manage && !s.leftOn && <Place id={id} current={now?.sectionId} />}
-          </section>
-          <section>
-            <h2 className="border-b-2 border-ink pb-2 text-lg font-semibold">Guardians</h2>
-            {s.guardians.length === 0 && <p className="border-b border-rule py-3 text-ink-soft">Nobody is recorded yet.</p>}
-            <ul>
+            {manage && !s.leftOn && <div className="border-t px-5 py-4"><Place id={id} current={now?.sectionId} /></div>}
+          </Panel>
+          <Panel title="Guardians" flush>
+            {s.guardians.length === 0 && <p className="px-5 py-4 text-ink-soft">Nobody is recorded yet.</p>}
+            <ul className="divide-y">
               {s.guardians.map((g) => (
-                <li key={g.id} className="grid gap-2 border-b border-rule py-3">
+                <li key={g.id} className="grid gap-2 px-5 py-4">
                   <div className="flex flex-wrap justify-between gap-x-4">
                     <span className="font-semibold">{g.name}</span>
                     <span className="text-ink-soft">{relations.find((r) => r.value === g.relation)?.label}</span>
@@ -89,7 +86,7 @@ export default async function Page({ params }: PageProps<"/students/[id]">) {
                         <ActionButton method="DELETE" path={`/students/${id}/guardians/${g.id}`} confirm={`Remove ${g.name} from ${s.name}?`} danger>Remove</ActionButton>
                       </div>
                       <details>
-                        <summary className="w-fit cursor-pointer underline">Edit</summary>
+                        <summary className="disclose">Edit</summary>
                         <SendForm key={g.phone + g.email + g.name + g.relation} method="PUT" path={`/students/${id}/guardians/${g.id}`} submit="Save guardian" className="mt-4 grid gap-4"><GuardianFields g={g} /></SendForm>
                       </details>
                     </>
@@ -98,18 +95,16 @@ export default async function Page({ params }: PageProps<"/students/[id]">) {
               ))}
             </ul>
             {manage && (
-              <details className="mt-4" open={s.guardians.length === 0}>
-                <summary className="w-fit cursor-pointer font-semibold underline">Add a guardian</summary>
+              <details className="border-t px-5 py-4" open={s.guardians.length === 0}>
+                <summary className="disclose">Add a guardian</summary>
                 <SendForm path={`/students/${id}/guardians`} submit="Add guardian" done="Guardian added." className="mt-4 grid gap-4"><GuardianFields /></SendForm>
               </details>
             )}
-          </section>
+          </Panel>
           {manage && !s.leftOn && (
-            <section>
-              <h2 className="border-b-2 border-ink pb-2 text-lg font-semibold">Student sign-in</h2>
-              <p className="my-3 text-ink-soft">{s.canSignIn ? "This student can sign in. A new password signs them out everywhere." : "For students without an email address."}</p>
+            <Panel title="Student sign-in" note={s.canSignIn ? "This student can sign in. A new password signs them out everywhere." : "For students without an email address."}>
               <StudentLogins path={`/students/${id}/login`}>{s.canSignIn ? "New password" : "Create sign-in"}</StudentLogins>
-            </section>
+            </Panel>
           )}
         </div>
       </div>
@@ -119,9 +114,9 @@ export default async function Page({ params }: PageProps<"/students/[id]">) {
 
 async function Place({ id, current }: { id: string; current?: string }) {
   const sections = await openSections();
-  if (sections.length === 0) return <p className="mt-4 text-ink-soft">Add sections under Classes to place students.</p>;
+  if (sections.length === 0) return <p className="text-ink-soft">Add sections under Classes to place students.</p>;
   return (
-    <SendForm key={current} method="PUT" path={`/students/${id}/section`} submit={current ? "Move" : "Place in class"} className="mt-4 grid gap-4">
+    <SendForm key={current} method="PUT" path={`/students/${id}/section`} submit={current ? "Move" : "Place in class"} className="grid gap-4">
       <SelectField name="sectionId" label={current ? "Move to" : "Class"} required defaultValue={current} options={sections} />
     </SendForm>
   );

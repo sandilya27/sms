@@ -39,7 +39,7 @@ export function StudentLogins({ path, children }: { path: string; children: stri
             <Table label="Student sign-ins">
               <TableHeader><tr><TableHead>Name</TableHead><TableHead>Admission no</TableHead><TableHead>First password</TableHead></tr></TableHeader>
               <TableBody>
-                {logins.map((l) => <TableRow key={l.admissionNo}><TableCell className="font-semibold">{l.name}</TableCell><TableCell>{l.admissionNo}</TableCell><TableCell className="font-mono whitespace-nowrap">{l.password}</TableCell></TableRow>)}
+                {logins.map((l) => <TableRow key={l.admissionNo}><TableCell className="font-medium">{l.name}</TableCell><TableCell>{l.admissionNo}</TableCell><TableCell className="font-mono whitespace-nowrap">{l.password}</TableCell></TableRow>)}
               </TableBody>
             </Table>
           </div>

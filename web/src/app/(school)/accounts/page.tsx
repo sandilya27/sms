@@ -23,7 +23,7 @@ export default async function Page() {
         <TableBody>
           {members.map((m) => (
             <TableRow key={m.id}>
-              <TableCell className="font-semibold">{m.name}{m.isMe && <span className="font-normal text-ink-soft"> (you)</span>}</TableCell>
+              <TableCell className="font-medium">{m.name}{m.isMe && <span className="font-normal text-ink-soft"> (you)</span>}</TableCell>
               <TableCell>{m.email}</TableCell>
               <TableCell>{roleNames([m.role])}</TableCell>
               {manage && <TableCell><ActionButton method="DELETE" path={`/members/${m.id}`} confirm={m.isMe ? "Remove your own access?" : `Stop ${m.name} signing in as ${roleNames([m.role])}?`} danger>Remove</ActionButton></TableCell>}
@@ -40,7 +40,7 @@ export default async function Page() {
           <TableBody>
             {invitations.map((i) => (
               <TableRow key={i.id}>
-                <TableCell className="font-semibold">{i.email}</TableCell>
+                <TableCell className="font-medium">{i.email}</TableCell>
                 <TableCell>{roleNames([i.role])}</TableCell>
                 <TableCell className="whitespace-nowrap"><LocalTime value={i.createdAt} /></TableCell>
                 <TableCell>{i.expired ? <Tag tone="warn">Expired</Tag> : <Tag tone="note">Open</Tag>}</TableCell>

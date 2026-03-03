@@ -8,6 +8,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { Schemas } from "@/lib/api";
 import { className, dayNames, showTime } from "@/lib/format";
 import { getSchool, read } from "@/lib/server";
+import { cn } from "@/lib/utils";
+
+/** A quiet colour for each subject, so a week can be read at a glance. The name is always there too. */
+const tints = ["bg-[oklch(0.95_0.035_155)]", "bg-[oklch(0.95_0.035_250)]", "bg-[oklch(0.95_0.04_85)]", "bg-[oklch(0.95_0.03_20)]", "bg-[oklch(0.95_0.03_310)]", "bg-[oklch(0.95_0.035_200)]", "bg-[oklch(0.95_0.035_120)]"];
 
 export const metadata: Metadata = { title: "Timetable" };
 
@@ -53,13 +57,15 @@ export default async function Page({ searchParams }: PageProps<"/timetable">) {
 
 async function Week({ id, periods, edit }: { id: string; periods: Schemas["Period"][]; edit: boolean }) {
   const t = await read<Schemas["SectionTimetable"]>(`/sections/${id}/timetable`);
+  const subjects = [...new Set(t.lessons.map((l) => l.subject))].sort();
   const options = edit ? (await read<Schemas["SectionDetail"]>(`/sections/${id}`)).teachers.map((x) => ({ value: x.id, label: `${x.subject || "Class teacher"} (${x.teacher})` })) : [];
   return (
     <>
       <h2 className="mb-3 text-lg font-semibold">{className(t.name)}</h2>
       {edit && options.length === 0 && <p className="mb-4 text-ink-soft">Nobody teaches this class yet. <Link href={`/classes/${id}`} className="text-ink underline">Choose its teachers</Link> first.</p>}
+      {!edit && t.lessons.length === 0 && <p className="mb-4 text-ink-soft">This class has no lessons yet.</p>}
       <Table label={`Timetable for ${className(t.name)}`}>
-        <TableHeader><tr><TableHead className="sticky left-0 bg-paper">Period</TableHead>{dayNames.map((d) => <TableHead key={d}>{d}</TableHead>)}</tr></TableHeader>
+        <TableHeader><tr><TableHead className="sticky left-0">Period</TableHead>{dayNames.map((d) => <TableHead key={d}>{d}</TableHead>)}</tr></TableHeader>
         <TableBody>
           {periods.map((p) => (
             <TableRow key={p.id} className="group">
@@ -67,9 +73,9 @@ async function Week({ id, periods, edit }: { id: string; periods: Schemas["Perio
               {dayNames.map((name, i) => {
                 const l = t.lessons.find((x) => x.day === i + 1 && x.periodId === p.id);
                 return (
-                  <TableCell key={name} className="min-w-28">
+                  <TableCell key={name} className="min-w-32 px-1 py-1">
                     {edit ? <LessonPicker key={id} section={id} day={i + 1} periodId={p.id} label={`${name}, ${p.name}`} value={l?.assignmentId ?? ""} options={options} />
-                      : l && <><span className="block font-semibold">{l.subject || "Class teacher"}</span><span className="text-ink-soft">{l.teacher}</span></>}
+                      : l && <div className={cn("h-full rounded-sm px-2.5 py-2", tints[subjects.indexOf(l.subject) % tints.length])}><span className="block font-medium">{l.subject || "Class teacher"}</span><span className="text-xs text-ink-soft">{l.teacher}</span></div>}
                   </TableCell>
                 );
               })}

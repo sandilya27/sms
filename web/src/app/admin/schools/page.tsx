@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ActionButton } from "@/components/action-button";
+import { Crest } from "@/components/crest";
 import { SendForm, TextField } from "@/components/send-form";
-import { Tie } from "@/components/ui/colours";
 import { Empty, PageHeader } from "@/components/ui/page";
 import { Tag } from "@/components/ui/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -26,9 +26,9 @@ export default async function Page() {
             {schools.map((s) => (
               <TableRow key={s.id}>
                 <TableCell>
-                  <span className="flex h-6 items-center gap-3 font-semibold"><Tie colours={s.colours} />{s.name}</span>
+                  <span className="flex items-center gap-3 font-medium"><Crest name={s.name} colours={s.colours} logo={s.logo} className="size-9" />{s.name}</span>
                 </TableCell>
-                <TableCell>{s.code}</TableCell>
+                <TableCell className="font-mono">{s.code}</TableCell>
                 <TableCell>{s.city}</TableCell>
                 <TableCell numeric>{s.people}</TableCell>
                 <TableCell><Tag tone={s.status === "active" ? "good" : "bad"}>{s.status === "active" ? "Active" : "Suspended"}</Tag></TableCell>
@@ -39,7 +39,7 @@ export default async function Page() {
                     <ActionButton key="reopen" method="PUT" path={`/platform/schools/${s.id}/status`} body={{ status: "active" }}>Reopen</ActionButton>
                   )}
                   <details className="mt-1">
-                    <summary className="w-fit cursor-pointer underline">Invite an admin</summary>
+                    <summary className="disclose">Invite an admin</summary>
                     <SendForm path={`/platform/schools/${s.id}/admin-invitation`} submit="Send invitation" done="Invitation sent." className="mt-2 grid w-60 gap-3">
                       <TextField name="email" label="Email" type="email" required maxLength={254} />
                     </SendForm>

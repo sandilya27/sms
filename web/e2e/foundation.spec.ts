@@ -39,7 +39,7 @@ test("a parent chooses between two schools, on a phone", async ({ page }) => {
   await signIn(page, "parent");
   await page.getByRole("button", { name: /St. Mary's/ }).click();
   await expect(page).toHaveURL("/home");
-  await page.getByText("St. Mary's High School").locator("visible=true").click(); // opens the menu
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("link", { name: "Switch school" }).locator("visible=true").click();
   await page.getByRole("button", { name: /Greenfield/ }).click();
   await expect(page).toHaveURL("/home");
@@ -50,6 +50,7 @@ test("a parent chooses between two schools, on a phone", async ({ page }) => {
 test("the Super Admin sees every school, and can sign out", async ({ page }) => {
   await signIn(page, "owner");
   await expect(page.getByRole("cell", { name: "St. Mary's High School" })).toBeVisible();
+  await page.getByRole("button", { name: /^Account:/ }).click();
   await page.getByRole("button", { name: "Sign out" }).locator("visible=true").click();
   await expect(page).toHaveURL("/login");
   await page.goto("/admin/schools");

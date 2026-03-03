@@ -37,7 +37,7 @@ async function accept(page: Page, email: string, name: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("a-long-test-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText(`Welcome, ${name}.`)).toBeVisible();
+  await expect(page.getByRole("heading", { name: `Welcome, ${name}.` })).toBeVisible();
 }
 
 test("a new school applies, is approved, and gets fully set up", async ({ page, browser }) => {
@@ -66,10 +66,21 @@ test("a new school applies, is approved, and gets fully set up", async ({ page, 
 
   await accept(page, email, "Asha Kulkarni");
 
-  await page.goto("/settings");
+  // The school puts its own colour, motto and logo on everything, its sign-in page included.
+  await page.goto("/branding");
   await page.getByText("Teal").click();
-  await page.getByRole("button", { name: "Save settings" }).click();
-  await expect(page.locator("[data-colours=teal]").first()).toBeVisible();
+  await page.getByLabel("Motto").fill("Work and play");
+  await page.getByRole("button", { name: "Save look" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.getByLabel("Choose a logo").setInputFiles({ name: "logo.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><circle cx="450" cy="300" r="280" fill="teal"/></svg>') });
+  await expect(page.getByText("Replace logo")).toBeVisible();
+  const address = await page.getByRole("link", { name: /^\/s\// }).innerText();
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(address);
+  await expect(visitor.locator("[data-colours=teal]").first()).toBeVisible();
+  await expect(visitor.getByText("Work and play").locator("visible=true")).toBeVisible();
+  const logo = visitor.locator("img").locator("visible=true").first();
+  await expect.poll(() => logo.evaluate((i: HTMLImageElement) => `${i.naturalWidth}x${i.naturalHeight}`)).toBe("512x341");
 
   await page.goto("/academic-years");
   const year = new Date().getFullYear();

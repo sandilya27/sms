@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ActionButton } from "@/components/action-button";
 import { LocalTime } from "@/components/local-time";
 import { Pager } from "@/components/people-list";
-import { Empty, PageHeader } from "@/components/ui/page";
+import { Empty, PageHeader, Panel } from "@/components/ui/page";
 import type { Schemas } from "@/lib/api";
 import { className } from "@/lib/format";
 import { getSchool, read } from "@/lib/server";
@@ -21,11 +21,11 @@ export default async function Page({ searchParams }: PageProps<"/announcements">
   return (
     <>
       <PageHeader title="Announcements" />
-      <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <section>
           {announcements.length === 0 && <Empty title="No announcements yet">{manage ? "Post the first one. Its readers are notified at once." : "News from the school appears here."}</Empty>}
           {announcements.map((a) => (
-            <article key={a.id} className="border-t border-rule py-5 first:border-t-2 first:border-ink">
+            <article key={a.id} className="mb-3 rounded-lg border bg-paper p-5">
               <h2 className="text-lg font-semibold">{a.title}</h2>
               <p className="text-ink-soft"><LocalTime value={a.createdAt} />, {a.author}, for {audience(a)}{a.emailed && ", also by email"}</p>
               <p className="mt-2 max-w-[65ch] text-base break-words whitespace-pre-line">{a.body}</p>
@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: PageProps<"/announcements">
           ))}
           <Pager path="/announcements" query={{ page }} total={total} />
         </section>
-        {manage && <section><h2 className="mb-4 text-lg font-semibold">New announcement</h2><AnnouncementForm sections={await openSections()} /></section>}
+        {manage && <Panel title="New announcement"><AnnouncementForm sections={await openSections()} /></Panel>}
       </div>
     </>
   );

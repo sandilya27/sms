@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Panel } from "@/components/ui/page";
 import { Notice } from "@/components/ui/status";
 import { send } from "@/lib/api";
 import { useSubmit } from "@/lib/use-submit";
@@ -20,8 +21,7 @@ export function AddYear() {
     router.refresh();
   });
   return (
-    <form method="post" onSubmit={onSubmit} className="grid max-w-sm content-start gap-4">
-      <h2 className="text-lg font-semibold">Add a year</h2>
+    <Panel title="Add a year"><form method="post" onSubmit={onSubmit} className="grid gap-4">
       {message && <Notice tone="bad">{message}</Notice>}
       {added && !message && <Notice tone="good">{added} added.</Notice>}
       <Field label="Name" hint="For example, 2026–27" error={fields.name}>
@@ -34,6 +34,6 @@ export function AddYear() {
         <Input name="endsOn" type="date" required />
       </Field>
       <Button type="submit" pending={pending} className="justify-self-start">Add year</Button>
-    </form>
+    </form></Panel>
   );
 }

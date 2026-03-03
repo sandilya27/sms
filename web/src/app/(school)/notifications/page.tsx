@@ -15,11 +15,11 @@ export default async function Page() {
     <>
       <PageHeader title="Notifications" actions={all.some((n) => !n.read) && <ActionButton method="POST" path="/notifications/read">Mark all as read</ActionButton>} />
       {all.length === 0 ? <Empty title="Nothing yet">You will be told here about announcements, leave, absences and cover.</Empty> : (
-        <ul className="max-w-3xl border-t-2 border-ink">
+        <ul className="max-w-4xl divide-y overflow-clip rounded-lg border bg-paper">
           {all.map((n) => (
-            <li key={n.id} className="border-b border-rule">
-              <Link href={n.href} className="flex min-h-12 flex-wrap items-center gap-x-4 py-2 hover:bg-wash">
-                <span className={"flex-1 basis-56 text-base " + (n.read ? "" : "font-semibold")}>{n.title}</span>
+            <li key={n.id}>
+              <Link href={n.href} className="flex min-h-14 flex-wrap items-center gap-x-4 px-5 py-2.5 transition-colors duration-100 hover:bg-wash">
+                <span className={"flex-1 basis-56 text-base " + (n.read ? "" : "font-medium")}>{n.title}</span>
                 {!n.read && <Tag tone="note">New</Tag>}
                 <span className="text-ink-soft"><LocalTime value={n.createdAt} /></span>
               </Link>

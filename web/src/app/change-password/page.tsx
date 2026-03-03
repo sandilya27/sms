@@ -8,9 +8,9 @@ import { ChangePasswordForm } from "./form";
 export const metadata: Metadata = { title: "Change password" };
 
 export default async function Page() {
-  const { name, mustChangePassword: first } = await getMe();
+  const { name, mustChangePassword: first, schools, activeSchoolId } = await getMe();
   return (
-    <Entry title={first ? "Choose your own password" : "Change password"} intro={first ? `Welcome, ${name}. The password from your school works only once.` : undefined}>
+    <Entry school={schools.find((s) => s.id === activeSchoolId)} title={first ? "Choose your own password" : "Change password"} intro={first ? `Welcome, ${name}. The password from your school works only once.` : undefined}>
       <ChangePasswordForm first={first} />
       <p className="mt-10 flex gap-6">{!first && <Link href="/home" className="underline">Back to your school</Link>}<SignOut className="underline" /></p>
     </Entry>

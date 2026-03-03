@@ -26,7 +26,7 @@ export default async function Page({ params, searchParams }: PageProps<"/attenda
   return (
     <>
       <PageHeader title={className(`${section.className} ${section.name}`)}>{`Attendance in ${title}.`}</PageHeader>
-      <nav aria-label="Months" className="mb-6 flex flex-wrap gap-2 print:hidden">
+      <nav aria-label="Months" className="mb-4 flex flex-wrap gap-2 print:hidden">
         <Link href={`?month=${move(month, -1)}`} className={style}>{"Previous month"}</Link>
         {month < today().slice(0, 7) && <Link href={`?month=${move(month, 1)}`} className={style}>Next month</Link>}
       </nav>
@@ -37,7 +37,7 @@ export default async function Page({ params, searchParams }: PageProps<"/attenda
           <Table label={`Attendance in ${title}`} className="w-auto">
             <TableHeader>
               <tr>
-                <TableHead className="sticky left-0 bg-paper pr-4">Student</TableHead>
+                <TableHead className="sticky left-0 pr-4">Student</TableHead>
                 {dates.map((d) => <TableHead key={d} className="px-1 text-center"><Link href={`/attendance?date=${d}`} className="underline">{+d.slice(8)}</Link></TableHead>)}
                 <TableHead numeric>Attended</TableHead>
               </tr>
@@ -45,7 +45,7 @@ export default async function Page({ params, searchParams }: PageProps<"/attenda
             <TableBody>
               {students.map((s) => (
                 <TableRow key={s.id} className="group">
-                  <TableCell className="sticky left-0 bg-paper py-1 pr-4 align-middle font-semibold group-hover:bg-wash sm:whitespace-nowrap"><Link href={`/students/${s.id}/attendance`} className="underline">{s.name}</Link></TableCell>
+                  <TableCell className="sticky left-0 bg-paper py-1 pr-4 align-middle font-medium group-hover:bg-wash sm:whitespace-nowrap"><Link href={`/students/${s.id}/attendance`} className="underline">{s.name}</Link></TableCell>
                   {dates.map((d) => {
                     const day = s.marks.find((m) => m.date === d);
                     return <TableCell key={d} className="px-1 py-1 text-center align-middle">{day && <DayMark day={day} />}</TableCell>;
