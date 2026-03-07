@@ -118,6 +118,40 @@ type Enrollment struct {
 	UpdatedAt time.Time
 }
 
+type Exam struct {
+	ID          uuid.UUID
+	SchoolID    uuid.UUID
+	YearID      uuid.UUID
+	Name        string
+	PublishedAt *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type ExamSubject struct {
+	ID          uuid.UUID
+	SchoolID    uuid.UUID
+	ExamID      uuid.UUID
+	ClassID     uuid.UUID
+	SubjectID   uuid.UUID
+	MaxMarks    int32
+	InternalMax int32
+	Date        pgtype.Date
+	StartsAt    pgtype.Time
+	EndsAt      pgtype.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type GradeScale struct {
+	ID          uuid.UUID
+	SchoolID    uuid.UUID
+	Bands       json.RawMessage
+	PassPercent int32
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type Guardian struct {
 	ID        uuid.UUID
 	SchoolID  uuid.UUID
@@ -171,6 +205,18 @@ type LeaveRequest struct {
 	UpdatedAt   time.Time
 }
 
+type Mark struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	PaperID   uuid.UUID
+	StudentID uuid.UUID
+	Absent    bool
+	Score     *float64
+	Internal  *float64
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Membership struct {
 	ID        uuid.UUID
 	SchoolID  uuid.UUID
@@ -197,6 +243,27 @@ type Period struct {
 	Name      string
 	StartsAt  pgtype.Time
 	EndsAt    pgtype.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type Remark struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	ExamID    uuid.UUID
+	StudentID uuid.UUID
+	Body      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type ReportCard struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	ExamID    uuid.UUID
+	StudentID uuid.UUID
+	SectionID uuid.UUID
+	Data      json.RawMessage
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }

@@ -2,10 +2,13 @@ package app
 
 import (
 	"context"
+	"errors"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/sandilya27/sms/api/internal/auth"
+	"github.com/sandilya27/sms/api/internal/exams"
 )
 
 // DemoPassword is shared by every demo account. Seed refuses to run in production.
@@ -69,8 +72,10 @@ on conflict do nothing`, school, p.email, role); err != nil {
 		if _, err = tx.Exec(ctx, demoDailyUse); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, demoAttendance)
-		return err
+		if _, err = tx.Exec(ctx, demoAttendance); err != nil {
+			return err
+		}
+		return seedExams(ctx, tx)
 	})
 }
 
@@ -183,3 +188,47 @@ insert into student_attendance (school_id, register_id, student_id, date, status
   join enrollments e on e.section_id = r.section_id join students s on s.id = e.student_id
   cross join lateral (select abs(hashtext(s.admission_no || r.date)) % 100 as n) x;
 `
+
+// demoExams gives Greenfield a finished half-yearly exam and a final exam that is being marked, if it has no exams.
+const demoExams = `
+create temp table fresh_exams on commit drop as
+  select e.*, gen_random_uuid() as id from (
+    select y.school_id, y.id as year_id, x.name, x.starts::date from schools s join academic_years y on y.school_id = s.id and y.name = '2026–27',
+      (values ('Half-yearly', '2026-09-14'), ('Final', '2027-03-01')) x (name, starts)
+    where s.code = 'greenfield' and not exists (select from exams e where e.school_id = s.id)) e;
+insert into exams (id, school_id, year_id, name) select id, school_id, year_id, name from fresh_exams;
+insert into exam_subjects (school_id, exam_id, class_id, subject_id, max_marks, internal_max, date, starts_at, ends_at)
+  select f.school_id, f.id, c.id, j.id, 80, 20, f.starts + j.n, '09:00', '11:30'
+  from fresh_exams f join classes c on c.school_id = f.school_id
+  join (select *, row_number() over (partition by school_id order by name)::int - 1 as n from subjects) j on j.school_id = f.school_id;
+insert into marks (school_id, paper_id, student_id, score, internal)
+  select p.school_id, p.id, s.id, 34 + (h.able * 3 + h.day) % 47, 11 + (h.able + h.day) % 10
+  from fresh_exams f join exam_subjects p on p.exam_id = f.id
+  join sections x on x.class_id = p.class_id and x.year_id = f.year_id
+  join enrollments e on e.section_id = x.id join students s on s.id = e.student_id
+  join subjects j on j.id = p.subject_id join classes c on c.id = p.class_id
+  cross join lateral (select abs(hashtext(s.admission_no)) % 13 as able, abs(hashtext(s.admission_no || j.name)) % 12 as day) h
+  where f.name = 'Half-yearly' or c.name = '5' and x.name = 'A' and j.name = 'Mathematics';
+insert into remarks (school_id, exam_id, student_id, body)
+  select s.school_id, f.id, s.id, (array[
+    'A steady term. Reads well and asks good questions.', 'Works hard in class. More practice at home will help with written answers.',
+    'Cheerful and helpful. Should take more care with presentation.'])[1 + abs(hashtext(s.admission_no)) % 3]
+  from fresh_exams f join sections x on x.year_id = f.year_id join classes c on c.id = x.class_id and c.name = '5' and x.name = 'A'
+  join enrollments e on e.section_id = x.id join students s on s.id = e.student_id
+  where f.name = 'Half-yearly';
+`
+
+func seedExams(ctx context.Context, tx pgx.Tx) error {
+	if _, err := tx.Exec(ctx, demoExams); err != nil {
+		return err
+	}
+	var school, exam uuid.UUID
+	err := tx.QueryRow(ctx, `select school_id, id from fresh_exams where name = 'Half-yearly'`).Scan(&school, &exam)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil // it already has exams
+	}
+	if err != nil {
+		return err
+	}
+	return exams.Publish(ctx, tx, school, exam)
+}

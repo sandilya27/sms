@@ -121,6 +121,54 @@ func (q *Queries) ClearLesson(ctx context.Context, arg ClearLessonParams) error 
 	return err
 }
 
+const clearMark = `-- name: ClearMark :exec
+delete from marks where paper_id = $1 and student_id = $2
+`
+
+type ClearMarkParams struct {
+	PaperID   uuid.UUID
+	StudentID uuid.UUID
+}
+
+func (q *Queries) ClearMark(ctx context.Context, arg ClearMarkParams) error {
+	_, err := q.db.Exec(ctx, clearMark, arg.PaperID, arg.StudentID)
+	return err
+}
+
+const copyPapers = `-- name: CopyPapers :exec
+insert into exam_subjects (school_id, exam_id, class_id, subject_id, max_marks, internal_max)
+select p.school_id, $1::uuid, p.class_id, p.subject_id, p.max_marks, p.internal_max from exam_subjects p where p.exam_id = $2
+`
+
+type CopyPapersParams struct {
+	ToExam   uuid.UUID
+	FromExam uuid.UUID
+}
+
+// Dates are left out: they belong to the older exam.
+func (q *Queries) CopyPapers(ctx context.Context, arg CopyPapersParams) error {
+	_, err := q.db.Exec(ctx, copyPapers, arg.ToExam, arg.FromExam)
+	return err
+}
+
+const copySections = `-- name: CopySections :execrows
+insert into sections (school_id, year_id, class_id, name, capacity)
+select x.school_id, y.id, x.class_id, x.name, x.capacity
+from academic_years y
+join sections x on x.year_id = (select z.id from academic_years z where z.starts_on < y.starts_on order by z.starts_on desc limit 1)
+where y.id = $1
+on conflict do nothing
+`
+
+// From the year before. Students and teachers are not copied.
+func (q *Queries) CopySections(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, copySections, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const countAdmins = `-- name: CountAdmins :one
 select count(*) from memberships where role = 'school_admin'
 `
@@ -282,6 +330,23 @@ func (q *Queries) CreateEmployee(ctx context.Context, arg CreateEmployeeParams) 
 	return id, err
 }
 
+const createExam = `-- name: CreateExam :one
+insert into exams (school_id, year_id, name) values ($1, $2, $3) returning id
+`
+
+type CreateExamParams struct {
+	SchoolID uuid.UUID
+	YearID   uuid.UUID
+	Name     string
+}
+
+func (q *Queries) CreateExam(ctx context.Context, arg CreateExamParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createExam, arg.SchoolID, arg.YearID, arg.Name)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createPeriod = `-- name: CreatePeriod :one
 insert into periods (school_id, name, starts_at, ends_at) values ($1, $2, $3::text::time, $4::text::time) returning id
 `
@@ -303,6 +368,23 @@ func (q *Queries) CreatePeriod(ctx context.Context, arg CreatePeriodParams) (uui
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const createReportCards = `-- name: CreateReportCards :exec
+insert into report_cards (school_id, exam_id, student_id, section_id, data)
+select $1, $2, (r->>'studentId')::uuid, (r->>'sectionId')::uuid, r->'card'
+from jsonb_array_elements($3::jsonb) as r
+`
+
+type CreateReportCardsParams struct {
+	SchoolID uuid.UUID
+	ExamID   uuid.UUID
+	Cards    json.RawMessage
+}
+
+func (q *Queries) CreateReportCards(ctx context.Context, arg CreateReportCardsParams) error {
+	_, err := q.db.Exec(ctx, createReportCards, arg.SchoolID, arg.ExamID, arg.Cards)
+	return err
 }
 
 const createResetToken = `-- name: CreateResetToken :exec
@@ -534,6 +616,18 @@ func (q *Queries) DeleteClass(ctx context.Context, id uuid.UUID) (int64, error) 
 	return result.RowsAffected(), nil
 }
 
+const deleteExam = `-- name: DeleteExam :execrows
+delete from exams where id = $1
+`
+
+func (q *Queries) DeleteExam(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExam, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteExpiredSessions = `-- name: DeleteExpiredSessions :execrows
 delete from sessions where expires_at < now()
 `
@@ -628,6 +722,29 @@ func (q *Queries) DeletePeriod(ctx context.Context, id uuid.UUID) (int64, error)
 	return result.RowsAffected(), nil
 }
 
+const deleteRemark = `-- name: DeleteRemark :exec
+delete from remarks where exam_id = $1 and student_id = $2
+`
+
+type DeleteRemarkParams struct {
+	ExamID    uuid.UUID
+	StudentID uuid.UUID
+}
+
+func (q *Queries) DeleteRemark(ctx context.Context, arg DeleteRemarkParams) error {
+	_, err := q.db.Exec(ctx, deleteRemark, arg.ExamID, arg.StudentID)
+	return err
+}
+
+const deleteReportCards = `-- name: DeleteReportCards :exec
+delete from report_cards where exam_id = $1
+`
+
+func (q *Queries) DeleteReportCards(ctx context.Context, examID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteReportCards, examID)
+	return err
+}
+
 const deleteSection = `-- name: DeleteSection :execrows
 delete from sections where id = $1
 `
@@ -667,6 +784,21 @@ delete from sessions where user_id = $1
 
 func (q *Queries) DeleteUserSessions(ctx context.Context, userID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteUserSessions, userID)
+	return err
+}
+
+const dropPapers = `-- name: DropPapers :exec
+delete from exam_subjects where exam_id = $1 and class_id = $2 and subject_id <> all ($3::uuid[])
+`
+
+type DropPapersParams struct {
+	ExamID  uuid.UUID
+	ClassID uuid.UUID
+	Keep    []uuid.UUID
+}
+
+func (q *Queries) DropPapers(ctx context.Context, arg DropPapersParams) error {
+	_, err := q.db.Exec(ctx, dropPapers, arg.ExamID, arg.ClassID, arg.Keep)
 	return err
 }
 
@@ -801,6 +933,139 @@ func (q *Queries) GetEmployee(ctx context.Context, arg GetEmployeeParams) (GetEm
 	return i, err
 }
 
+const getExam = `-- name: GetExam :one
+select e.id, e.name, e.year_id, y.name as year, e.published_at,
+  to_char(y.starts_on, 'YYYY-MM-DD')::text as year_starts, to_char(y.ends_on, 'YYYY-MM-DD')::text as year_ends
+from exams e join academic_years y on y.id = e.year_id
+where e.id = $1
+`
+
+type GetExamRow struct {
+	ID          uuid.UUID
+	Name        string
+	YearID      uuid.UUID
+	Year        string
+	PublishedAt *time.Time
+	YearStarts  string
+	YearEnds    string
+}
+
+func (q *Queries) GetExam(ctx context.Context, id uuid.UUID) (GetExamRow, error) {
+	row := q.db.QueryRow(ctx, getExam, id)
+	var i GetExamRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.YearID,
+		&i.Year,
+		&i.PublishedAt,
+		&i.YearStarts,
+		&i.YearEnds,
+	)
+	return i, err
+}
+
+const getGradeScale = `-- name: GetGradeScale :one
+select bands, pass_percent from grade_scales where school_id = $1
+`
+
+type GetGradeScaleRow struct {
+	Bands       json.RawMessage
+	PassPercent int32
+}
+
+func (q *Queries) GetGradeScale(ctx context.Context, schoolID uuid.UUID) (GetGradeScaleRow, error) {
+	row := q.db.QueryRow(ctx, getGradeScale, schoolID)
+	var i GetGradeScaleRow
+	err := row.Scan(&i.Bands, &i.PassPercent)
+	return i, err
+}
+
+const getMarkSheet = `-- name: GetMarkSheet :one
+select a.id as exam_id, a.name as exam, a.published_at, (c.name || ' ' || x.name)::text as section, j.name as subject, p.max_marks, p.internal_max
+from exam_subjects p
+join exams a on a.id = p.exam_id
+join sections x on x.id = $1 and x.class_id = p.class_id and x.year_id = a.year_id
+join classes c on c.id = x.class_id
+join subjects j on j.id = p.subject_id
+where p.id = $2 and ($3::int >= 3 or enters_marks(x.id, p.subject_id))
+`
+
+type GetMarkSheetParams struct {
+	SectionID uuid.UUID
+	PaperID   uuid.UUID
+	Scope     int32
+}
+
+type GetMarkSheetRow struct {
+	ExamID      uuid.UUID
+	Exam        string
+	PublishedAt *time.Time
+	Section     string
+	Subject     string
+	MaxMarks    int32
+	InternalMax int32
+}
+
+// Found only for people who may enter these marks.
+func (q *Queries) GetMarkSheet(ctx context.Context, arg GetMarkSheetParams) (GetMarkSheetRow, error) {
+	row := q.db.QueryRow(ctx, getMarkSheet, arg.SectionID, arg.PaperID, arg.Scope)
+	var i GetMarkSheetRow
+	err := row.Scan(
+		&i.ExamID,
+		&i.Exam,
+		&i.PublishedAt,
+		&i.Section,
+		&i.Subject,
+		&i.MaxMarks,
+		&i.InternalMax,
+	)
+	return i, err
+}
+
+const getPromotion = `-- name: GetPromotion :one
+select x.id, x.year_id, y.name as year, (c.name || ' ' || x.name)::text as section, x.class_id, c.name as class,
+  n.id as next_year_id, coalesce(n.name, '')::text as next_year, u.id as next_class_id, coalesce(u.name, '')::text as next_class
+from sections x
+join academic_years y on y.id = x.year_id
+join classes c on c.id = x.class_id
+left join academic_years n on n.id = (select z.id from academic_years z where z.starts_on > y.starts_on order by z.starts_on limit 1)
+left join classes u on u.id = (select k.id from classes k where (k.position, k.name) > (c.position, c.name) order by k.position, k.name limit 1)
+where x.id = $1
+`
+
+type GetPromotionRow struct {
+	ID          uuid.UUID
+	YearID      uuid.UUID
+	Year        string
+	Section     string
+	ClassID     uuid.UUID
+	Class       string
+	NextYearID  *uuid.UUID
+	NextYear    string
+	NextClassID *uuid.UUID
+	NextClass   string
+}
+
+// A section, the year after it and the class above it. Either may not exist yet.
+func (q *Queries) GetPromotion(ctx context.Context, id uuid.UUID) (GetPromotionRow, error) {
+	row := q.db.QueryRow(ctx, getPromotion, id)
+	var i GetPromotionRow
+	err := row.Scan(
+		&i.ID,
+		&i.YearID,
+		&i.Year,
+		&i.Section,
+		&i.ClassID,
+		&i.Class,
+		&i.NextYearID,
+		&i.NextYear,
+		&i.NextClassID,
+		&i.NextClass,
+	)
+	return i, err
+}
+
 const getRegister = `-- name: GetRegister :one
 select (c.name || ' ' || x.name)::text as section, ($1::text::date between y.starts_on and y.ends_on)::boolean as in_year,
   coalesce(p.name, '')::text as period, r.updated_at as taken_at, coalesce(u.name, '')::text as taken_by,
@@ -847,6 +1112,73 @@ func (q *Queries) GetRegister(ctx context.Context, arg GetRegisterParams) (GetRe
 		&i.TakenAt,
 		&i.TakenBy,
 		&i.HasLesson,
+	)
+	return i, err
+}
+
+const getReportCard = `-- name: GetReportCard :one
+select r.id, r.student_id, r.exam_id, r.data from report_cards r where r.id = $1 and can_see_student(r.student_id, $2::int)
+`
+
+type GetReportCardParams struct {
+	ID    uuid.UUID
+	Scope int32
+}
+
+type GetReportCardRow struct {
+	ID        uuid.UUID
+	StudentID uuid.UUID
+	ExamID    uuid.UUID
+	Data      json.RawMessage
+}
+
+func (q *Queries) GetReportCard(ctx context.Context, arg GetReportCardParams) (GetReportCardRow, error) {
+	row := q.db.QueryRow(ctx, getReportCard, arg.ID, arg.Scope)
+	var i GetReportCardRow
+	err := row.Scan(
+		&i.ID,
+		&i.StudentID,
+		&i.ExamID,
+		&i.Data,
+	)
+	return i, err
+}
+
+const getResultSheet = `-- name: GetResultSheet :one
+select a.name as exam, a.published_at, y.name as year, (c.name || ' ' || x.name)::text as section,
+  ($1::int >= 3 or exists (
+    select from teaching_assignments t join employees m on m.id = t.employee_id
+    where t.section_id = x.id and t.subject_id is null and m.user_id = current_app_user() and m.left_on is null))::boolean as yours
+from exams a
+join academic_years y on y.id = a.year_id
+join sections x on x.id = $2 and x.year_id = a.year_id
+join classes c on c.id = x.class_id
+where a.id = $3 and ($1::int >= 3 or teaches_section(x.id))
+`
+
+type GetResultSheetParams struct {
+	Scope     int32
+	SectionID uuid.UUID
+	ExamID    uuid.UUID
+}
+
+type GetResultSheetRow struct {
+	Exam        string
+	PublishedAt *time.Time
+	Year        string
+	Section     string
+	Yours       bool
+}
+
+func (q *Queries) GetResultSheet(ctx context.Context, arg GetResultSheetParams) (GetResultSheetRow, error) {
+	row := q.db.QueryRow(ctx, getResultSheet, arg.Scope, arg.SectionID, arg.ExamID)
+	var i GetResultSheetRow
+	err := row.Scan(
+		&i.Exam,
+		&i.PublishedAt,
+		&i.Year,
+		&i.Section,
+		&i.Yours,
 	)
 	return i, err
 }
@@ -1612,6 +1944,88 @@ func (q *Queries) ListEnrollments(ctx context.Context, studentID uuid.UUID) ([]L
 	return items, nil
 }
 
+const listExamAttendance = `-- name: ListExamAttendance :many
+select student_id, count(*) as days, coalesce(sum(attended), 0)::float8 as attended from (
+  select a.student_id, a.date, avg(case when a.status = 'absent' then 0 else 1 end) as attended
+  from exams x join academic_years y on y.id = x.year_id
+  join student_attendance a on a.date between y.starts_on and y.ends_on
+  where x.id = $1
+  group by a.student_id, a.date) d
+group by student_id
+`
+
+type ListExamAttendanceRow struct {
+	StudentID uuid.UUID
+	Days      int64
+	Attended  float64
+}
+
+// Days attended in the exam's year, so far. Missing 2 of 8 periods counts as 0.75, as on the attendance page.
+func (q *Queries) ListExamAttendance(ctx context.Context, id uuid.UUID) ([]ListExamAttendanceRow, error) {
+	rows, err := q.db.Query(ctx, listExamAttendance, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListExamAttendanceRow
+	for rows.Next() {
+		var i ListExamAttendanceRow
+		if err := rows.Scan(&i.StudentID, &i.Days, &i.Attended); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listExams = `-- name: ListExams :many
+select e.id, e.name, e.published_at, count(p.id) as papers,
+  coalesce(to_char(min(p.date), 'YYYY-MM-DD'), '')::text as starts_on, coalesce(to_char(max(p.date), 'YYYY-MM-DD'), '')::text as ends_on
+from exams e left join exam_subjects p on p.exam_id = e.id
+where e.year_id = $1
+group by e.id
+order by min(p.date) desc nulls first, e.created_at desc
+`
+
+type ListExamsRow struct {
+	ID          uuid.UUID
+	Name        string
+	PublishedAt *time.Time
+	Papers      int64
+	StartsOn    string
+	EndsOn      string
+}
+
+func (q *Queries) ListExams(ctx context.Context, yearID uuid.UUID) ([]ListExamsRow, error) {
+	rows, err := q.db.Query(ctx, listExams, yearID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListExamsRow
+	for rows.Next() {
+		var i ListExamsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.PublishedAt,
+			&i.Papers,
+			&i.StartsOn,
+			&i.EndsOn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFreeTeachers = `-- name: ListFreeTeachers :many
 select p.id as period_id, m.id, m.name
 from periods p cross join employees m
@@ -1857,6 +2271,115 @@ func (q *Queries) ListLessons(ctx context.Context, sectionID uuid.UUID) ([]ListL
 			&i.AssignmentID,
 			&i.Subject,
 			&i.Teacher,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMarkSheets = `-- name: ListMarkSheets :many
+select x.id as section_id, (c.name || ' ' || x.name)::text as section, p.id as paper_id, j.name as subject,
+  (select count(*) from enrollments e join students s on s.id = e.student_id and s.left_on is null where e.section_id = x.id) as students,
+  (select count(*) from enrollments e join students s on s.id = e.student_id and s.left_on is null
+   join marks m on m.student_id = s.id and m.paper_id = p.id
+   where e.section_id = x.id and (m.absent or m.score is not null) and (p.internal_max = 0 or m.internal is not null)) as done,
+  ($2::int >= 3 or enters_marks(x.id, p.subject_id))::boolean as yours
+from exams a
+join sections x on x.year_id = a.year_id
+join classes c on c.id = x.class_id
+join exam_subjects p on p.exam_id = a.id and p.class_id = x.class_id
+join subjects j on j.id = p.subject_id
+where a.id = $1 and ($2::int >= 3 or teaches_section(x.id))
+order by c.position, c.name, x.name, j.name
+`
+
+type ListMarkSheetsParams struct {
+	ID    uuid.UUID
+	Scope int32
+}
+
+type ListMarkSheetsRow struct {
+	SectionID uuid.UUID
+	Section   string
+	PaperID   uuid.UUID
+	Subject   string
+	Students  int64
+	Done      int64
+	Yours     bool
+}
+
+// Each section's papers, with how many students are done. Teachers see the sections they teach.
+func (q *Queries) ListMarkSheets(ctx context.Context, arg ListMarkSheetsParams) ([]ListMarkSheetsRow, error) {
+	rows, err := q.db.Query(ctx, listMarkSheets, arg.ID, arg.Scope)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMarkSheetsRow
+	for rows.Next() {
+		var i ListMarkSheetsRow
+		if err := rows.Scan(
+			&i.SectionID,
+			&i.Section,
+			&i.PaperID,
+			&i.Subject,
+			&i.Students,
+			&i.Done,
+			&i.Yours,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMarks = `-- name: ListMarks :many
+select s.id, s.name, s.admission_no, coalesce(m.absent, false)::boolean as absent, m.score, m.internal
+from enrollments e join students s on s.id = e.student_id and s.left_on is null
+left join marks m on m.student_id = s.id and m.paper_id = $1
+where e.section_id = $2
+order by s.name, s.id
+`
+
+type ListMarksParams struct {
+	PaperID   uuid.UUID
+	SectionID uuid.UUID
+}
+
+type ListMarksRow struct {
+	ID          uuid.UUID
+	Name        string
+	AdmissionNo string
+	Absent      bool
+	Score       *float64
+	Internal    *float64
+}
+
+func (q *Queries) ListMarks(ctx context.Context, arg ListMarksParams) ([]ListMarksRow, error) {
+	rows, err := q.db.Query(ctx, listMarks, arg.PaperID, arg.SectionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMarksRow
+	for rows.Next() {
+		var i ListMarksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.AdmissionNo,
+			&i.Absent,
+			&i.Score,
+			&i.Internal,
 		); err != nil {
 			return nil, err
 		}
@@ -2152,6 +2675,56 @@ func (q *Queries) ListNotifications(ctx context.Context) ([]ListNotificationsRow
 	return items, nil
 }
 
+const listPapers = `-- name: ListPapers :many
+select p.id, p.class_id, p.subject_id, j.name as subject, p.max_marks, p.internal_max, coalesce(to_char(p.date, 'YYYY-MM-DD'), '')::text as date,
+  coalesce(to_char(p.starts_at, 'HH24:MI'), '')::text as starts_at, coalesce(to_char(p.ends_at, 'HH24:MI'), '')::text as ends_at
+from exam_subjects p join subjects j on j.id = p.subject_id
+where p.exam_id = $1
+order by p.date nulls last, p.starts_at, j.name
+`
+
+type ListPapersRow struct {
+	ID          uuid.UUID
+	ClassID     uuid.UUID
+	SubjectID   uuid.UUID
+	Subject     string
+	MaxMarks    int32
+	InternalMax int32
+	Date        string
+	StartsAt    string
+	EndsAt      string
+}
+
+func (q *Queries) ListPapers(ctx context.Context, examID uuid.UUID) ([]ListPapersRow, error) {
+	rows, err := q.db.Query(ctx, listPapers, examID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPapersRow
+	for rows.Next() {
+		var i ListPapersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ClassID,
+			&i.SubjectID,
+			&i.Subject,
+			&i.MaxMarks,
+			&i.InternalMax,
+			&i.Date,
+			&i.StartsAt,
+			&i.EndsAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPeriodRegisters = `-- name: ListPeriodRegisters :many
 select x.id as section_id, (c.name || ' ' || x.name)::text as section, r.updated_at as taken_at, coalesce(u.name, '')::text as taken_by,
   (select count(*) from student_attendance a where a.register_id = r.id and a.status = 'absent') as absent,
@@ -2259,6 +2832,106 @@ func (q *Queries) ListPeriods(ctx context.Context) ([]ListPeriodsRow, error) {
 	return items, nil
 }
 
+const listPromotionSections = `-- name: ListPromotionSections :many
+select x.id, (c.name || ' ' || x.name)::text as section, (x.class_id = $1)::boolean as repeats, x.capacity,
+  (select count(*) from enrollments e join students s on s.id = e.student_id where e.section_id = x.id and s.left_on is null) as students
+from sections x join classes c on c.id = x.class_id
+where x.year_id = $2 and x.class_id in ($1, $3)
+order by c.position, c.name, x.name
+`
+
+type ListPromotionSectionsParams struct {
+	ClassID     uuid.UUID
+	YearID      uuid.UUID
+	NextClassID *uuid.UUID
+}
+
+type ListPromotionSectionsRow struct {
+	ID       uuid.UUID
+	Section  string
+	Repeats  bool
+	Capacity int32
+	Students int64
+}
+
+func (q *Queries) ListPromotionSections(ctx context.Context, arg ListPromotionSectionsParams) ([]ListPromotionSectionsRow, error) {
+	rows, err := q.db.Query(ctx, listPromotionSections, arg.ClassID, arg.YearID, arg.NextClassID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPromotionSectionsRow
+	for rows.Next() {
+		var i ListPromotionSectionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Section,
+			&i.Repeats,
+			&i.Capacity,
+			&i.Students,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPromotionStudents = `-- name: ListPromotionStudents :many
+select s.id, s.name, s.admission_no, n.section_id as next_section_id, r.data as card
+from enrollments e
+join students s on s.id = e.student_id and s.left_on is null
+left join enrollments n on n.student_id = s.id and n.year_id = $2::uuid
+left join report_cards r on r.id = (
+  select k.id from report_cards k join exams a on a.id = k.exam_id
+  where k.student_id = s.id and a.year_id = e.year_id order by a.published_at desc limit 1)
+where e.section_id = $1
+order by s.name, s.id
+`
+
+type ListPromotionStudentsParams struct {
+	SectionID  uuid.UUID
+	NextYearID *uuid.UUID
+}
+
+type ListPromotionStudentsRow struct {
+	ID            uuid.UUID
+	Name          string
+	AdmissionNo   string
+	NextSectionID *uuid.UUID
+	Card          json.RawMessage
+}
+
+// With each student's latest published result in the section's year, and where they already are next year.
+func (q *Queries) ListPromotionStudents(ctx context.Context, arg ListPromotionStudentsParams) ([]ListPromotionStudentsRow, error) {
+	rows, err := q.db.Query(ctx, listPromotionStudents, arg.SectionID, arg.NextYearID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPromotionStudentsRow
+	for rows.Next() {
+		var i ListPromotionStudentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.AdmissionNo,
+			&i.NextSectionID,
+			&i.Card,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRecentDays = `-- name: ListRecentDays :many
 select to_char(r.date, 'YYYY-MM-DD')::text as date, count(*) as marks, count(*) filter (where a.status <> 'absent') as attended
 from attendance_registers r
@@ -2355,6 +3028,127 @@ func (q *Queries) ListRegisterStudents(ctx context.Context, arg ListRegisterStud
 	return items, nil
 }
 
+const listResultMarks = `-- name: ListResultMarks :many
+select e.student_id, p.subject_id, j.name as subject, p.max_marks, p.internal_max, coalesce(m.absent, false)::boolean as absent, m.score, m.internal
+from exams a
+join sections x on x.year_id = a.year_id and ($1::uuid is null or x.id = $1)
+join enrollments e on e.section_id = x.id
+join students s on s.id = e.student_id and s.left_on is null
+join exam_subjects p on p.exam_id = a.id and p.class_id = x.class_id
+join subjects j on j.id = p.subject_id
+left join marks m on m.paper_id = p.id and m.student_id = e.student_id
+where a.id = $2
+order by e.student_id, j.name
+`
+
+type ListResultMarksParams struct {
+	SectionID *uuid.UUID
+	ExamID    uuid.UUID
+}
+
+type ListResultMarksRow struct {
+	StudentID   uuid.UUID
+	SubjectID   uuid.UUID
+	Subject     string
+	MaxMarks    int32
+	InternalMax int32
+	Absent      bool
+	Score       *float64
+	Internal    *float64
+}
+
+func (q *Queries) ListResultMarks(ctx context.Context, arg ListResultMarksParams) ([]ListResultMarksRow, error) {
+	rows, err := q.db.Query(ctx, listResultMarks, arg.SectionID, arg.ExamID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListResultMarksRow
+	for rows.Next() {
+		var i ListResultMarksRow
+		if err := rows.Scan(
+			&i.StudentID,
+			&i.SubjectID,
+			&i.Subject,
+			&i.MaxMarks,
+			&i.InternalMax,
+			&i.Absent,
+			&i.Score,
+			&i.Internal,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listResultStudents = `-- name: ListResultStudents :many
+select s.id, s.name, s.admission_no, coalesce(to_char(s.date_of_birth, 'YYYY-MM-DD'), '')::text as date_of_birth, x.id as section_id, (c.name || ' ' || x.name)::text as section,
+  coalesce(r.body, '')::text as remark,
+  coalesce((select m.name from teaching_assignments t join employees m on m.id = t.employee_id where t.section_id = x.id and t.subject_id is null), '')::text as class_teacher,
+  coalesce((select string_agg(g.name, ', ' order by g.name) from student_guardians l join guardians g on g.id = l.guardian_id where l.student_id = s.id), '')::text as guardians
+from exams a
+join sections x on x.year_id = a.year_id and ($1::uuid is null or x.id = $1)
+join classes c on c.id = x.class_id
+join enrollments e on e.section_id = x.id
+join students s on s.id = e.student_id and s.left_on is null
+left join remarks r on r.exam_id = a.id and r.student_id = s.id
+where a.id = $2 and exists (select from exam_subjects p where p.exam_id = a.id and p.class_id = x.class_id)
+order by c.position, c.name, x.name, s.name, s.id
+`
+
+type ListResultStudentsParams struct {
+	SectionID *uuid.UUID
+	ExamID    uuid.UUID
+}
+
+type ListResultStudentsRow struct {
+	ID           uuid.UUID
+	Name         string
+	AdmissionNo  string
+	DateOfBirth  string
+	SectionID    uuid.UUID
+	Section      string
+	Remark       string
+	ClassTeacher string
+	Guardians    string
+}
+
+// Everyone who sits the exam: in the section now, in a class that has papers.
+func (q *Queries) ListResultStudents(ctx context.Context, arg ListResultStudentsParams) ([]ListResultStudentsRow, error) {
+	rows, err := q.db.Query(ctx, listResultStudents, arg.SectionID, arg.ExamID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListResultStudentsRow
+	for rows.Next() {
+		var i ListResultStudentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.AdmissionNo,
+			&i.DateOfBirth,
+			&i.SectionID,
+			&i.Section,
+			&i.Remark,
+			&i.ClassTeacher,
+			&i.Guardians,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSchools = `-- name: ListSchools :many
 select s.id, s.name, s.code, s.colours, s.logo, s.status, s.city, count(distinct m.user_id) as people
 from schools s
@@ -2393,6 +3187,44 @@ func (q *Queries) ListSchools(ctx context.Context) ([]ListSchoolsRow, error) {
 			&i.City,
 			&i.People,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSectionCards = `-- name: ListSectionCards :many
+select r.id, r.student_id, r.data from report_cards r
+where r.exam_id = $1 and r.section_id = $2 and ($3::int >= 3 or teaches_section(r.section_id))
+order by r.data->>'student', r.id
+`
+
+type ListSectionCardsParams struct {
+	ExamID    uuid.UUID
+	SectionID uuid.UUID
+	Scope     int32
+}
+
+type ListSectionCardsRow struct {
+	ID        uuid.UUID
+	StudentID uuid.UUID
+	Data      json.RawMessage
+}
+
+func (q *Queries) ListSectionCards(ctx context.Context, arg ListSectionCardsParams) ([]ListSectionCardsRow, error) {
+	rows, err := q.db.Query(ctx, listSectionCards, arg.ExamID, arg.SectionID, arg.Scope)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSectionCardsRow
+	for rows.Next() {
+		var i ListSectionCardsRow
+		if err := rows.Scan(&i.ID, &i.StudentID, &i.Data); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -2553,6 +3385,56 @@ func (q *Queries) ListStaffForDay(ctx context.Context, date string) ([]ListStaff
 	return items, nil
 }
 
+const listStudentCards = `-- name: ListStudentCards :many
+select r.id, a.name as exam, y.name as year, a.published_at, (r.data->>'percent')::float8 as percent, (r.data->>'grade')::text as grade, (r.data->>'passed')::boolean as passed
+from report_cards r join exams a on a.id = r.exam_id join academic_years y on y.id = a.year_id
+where r.student_id = $1 and can_see_student(r.student_id, $2::int)
+order by a.published_at desc
+`
+
+type ListStudentCardsParams struct {
+	StudentID uuid.UUID
+	Scope     int32
+}
+
+type ListStudentCardsRow struct {
+	ID          uuid.UUID
+	Exam        string
+	Year        string
+	PublishedAt *time.Time
+	Percent     float64
+	Grade       string
+	Passed      bool
+}
+
+func (q *Queries) ListStudentCards(ctx context.Context, arg ListStudentCardsParams) ([]ListStudentCardsRow, error) {
+	rows, err := q.db.Query(ctx, listStudentCards, arg.StudentID, arg.Scope)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListStudentCardsRow
+	for rows.Next() {
+		var i ListStudentCardsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Exam,
+			&i.Year,
+			&i.PublishedAt,
+			&i.Percent,
+			&i.Grade,
+			&i.Passed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStudentDays = `-- name: ListStudentDays :many
 select to_char(a.date, 'YYYY-MM-DD')::text as date, count(*) as lessons,
   count(*) filter (where a.status = 'absent') as missed, count(*) filter (where a.status = 'late') as late, student_on_leave(a.student_id, a.date)::boolean as excused
@@ -2592,6 +3474,59 @@ func (q *Queries) ListStudentDays(ctx context.Context, arg ListStudentDaysParams
 			&i.Missed,
 			&i.Late,
 			&i.Excused,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listStudentPapers = `-- name: ListStudentPapers :many
+select a.name as exam, j.name as subject, to_char(p.date, 'YYYY-MM-DD')::text as date, to_char(p.starts_at, 'HH24:MI')::text as starts_at, to_char(p.ends_at, 'HH24:MI')::text as ends_at, p.max_marks
+from enrollments e
+join sections x on x.id = e.section_id
+join exams a on a.year_id = e.year_id
+join exam_subjects p on p.exam_id = a.id and p.class_id = x.class_id
+join subjects j on j.id = p.subject_id
+where e.student_id = $1 and can_see_student(e.student_id, $2::int) and p.date >= current_date
+order by p.date, p.starts_at
+`
+
+type ListStudentPapersParams struct {
+	StudentID uuid.UUID
+	Scope     int32
+}
+
+type ListStudentPapersRow struct {
+	Exam     string
+	Subject  string
+	Date     string
+	StartsAt string
+	EndsAt   string
+	MaxMarks int32
+}
+
+// What is still to come.
+func (q *Queries) ListStudentPapers(ctx context.Context, arg ListStudentPapersParams) ([]ListStudentPapersRow, error) {
+	rows, err := q.db.Query(ctx, listStudentPapers, arg.StudentID, arg.Scope)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListStudentPapersRow
+	for rows.Next() {
+		var i ListStudentPapersRow
+		if err := rows.Scan(
+			&i.Exam,
+			&i.Subject,
+			&i.Date,
+			&i.StartsAt,
+			&i.EndsAt,
+			&i.MaxMarks,
 		); err != nil {
 			return nil, err
 		}
@@ -2794,6 +3729,30 @@ func (q *Queries) LockApplication(ctx context.Context, id uuid.UUID) (LockApplic
 	return i, err
 }
 
+const lockExam = `-- name: LockExam :one
+select id, name, year_id, published_at from exams where id = $1 for update
+`
+
+type LockExamRow struct {
+	ID          uuid.UUID
+	Name        string
+	YearID      uuid.UUID
+	PublishedAt *time.Time
+}
+
+// "for update" to publish or change papers. ShareExam lets many teachers save marks at once, but never while that happens.
+func (q *Queries) LockExam(ctx context.Context, id uuid.UUID) (LockExamRow, error) {
+	row := q.db.QueryRow(ctx, lockExam, id)
+	var i LockExamRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.YearID,
+		&i.PublishedAt,
+	)
+	return i, err
+}
+
 const lockSchool = `-- name: LockSchool :exec
 select from schools where id = $1 for update
 `
@@ -2826,6 +3785,28 @@ update notifications set read_at = now() where user_id = current_app_user() and 
 func (q *Queries) MarkAllRead(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, markAllRead)
 	return err
+}
+
+const markStudentLeft = `-- name: MarkStudentLeft :exec
+update students set left_on = greatest(current_date, admitted_on), updated_at = now() where id = $1 and left_on is null
+`
+
+func (q *Queries) MarkStudentLeft(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, markStudentLeft, id)
+	return err
+}
+
+const marksAbovePaper = `-- name: MarksAbovePaper :one
+select count(*) from marks m join exam_subjects p on p.id = m.paper_id
+where p.exam_id = $1 and (m.score > p.max_marks or m.internal > p.internal_max or m.internal is not null and p.internal_max = 0)
+`
+
+// Marks that no longer fit after a paper's maximum was lowered or its internal part removed.
+func (q *Queries) MarksAbovePaper(ctx context.Context, examID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, marksAbovePaper, examID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const myEmployeeID = `-- name: MyEmployeeID :one
@@ -2934,6 +3915,24 @@ func (q *Queries) NotifyLeaveRequested(ctx context.Context, id uuid.UUID) error 
 	return err
 }
 
+const notifyReportCards = `-- name: NotifyReportCards :exec
+insert into notifications (school_id, user_id, key, title, href)
+select distinct r.school_id, p.user_id, 'report:' || r.exam_id || ':' || s.id, s.name || '''s report card for ' || a.name || ' is ready', '/students/' || s.id || '/results'
+from report_cards r
+join exams a on a.id = r.exam_id
+join students s on s.id = r.student_id
+cross join lateral (
+  select s.user_id union select g.user_id from student_guardians l join guardians g on g.id = l.guardian_id where l.student_id = s.id
+) p
+where r.exam_id = $1 and p.user_id is not null
+on conflict on constraint notified_once do nothing
+`
+
+func (q *Queries) NotifyReportCards(ctx context.Context, examID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, notifyReportCards, examID)
+	return err
+}
+
 const removeCover = `-- name: RemoveCover :execrows
 delete from cover_lessons where slot_id = $1 and date = $2::text::date
 `
@@ -2967,6 +3966,39 @@ delete from memberships m using students s where s.id = $1 and m.user_id = s.use
 func (q *Queries) RemoveStudentRole(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, removeStudentRole, id)
 	return err
+}
+
+const renameExam = `-- name: RenameExam :execrows
+update exams set name = $2, updated_at = now() where id = $1
+`
+
+type RenameExamParams struct {
+	ID   uuid.UUID
+	Name string
+}
+
+func (q *Queries) RenameExam(ctx context.Context, arg RenameExamParams) (int64, error) {
+	result, err := q.db.Exec(ctx, renameExam, arg.ID, arg.Name)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const reportLook = `-- name: ReportLook :one
+select s.colours, coalesce(l.image, ''::bytea)::bytea as logo from schools s left join school_logos l on l.school_id = s.id where s.id = $1
+`
+
+type ReportLookRow struct {
+	Colours string
+	Logo    []byte
+}
+
+func (q *Queries) ReportLook(ctx context.Context, id uuid.UUID) (ReportLookRow, error) {
+	row := q.db.QueryRow(ctx, reportLook, id)
+	var i ReportLookRow
+	err := row.Scan(&i.Colours, &i.Logo)
+	return i, err
 }
 
 const requestLeave = `-- name: RequestLeave :one
@@ -3022,6 +4054,22 @@ func (q *Queries) SaveAssignment(ctx context.Context, arg SaveAssignmentParams) 
 	return err
 }
 
+const saveGradeScale = `-- name: SaveGradeScale :exec
+insert into grade_scales (school_id, bands, pass_percent) values ($1, $2, $3)
+on conflict (school_id) do update set bands = excluded.bands, pass_percent = excluded.pass_percent, updated_at = now()
+`
+
+type SaveGradeScaleParams struct {
+	SchoolID    uuid.UUID
+	Bands       json.RawMessage
+	PassPercent int32
+}
+
+func (q *Queries) SaveGradeScale(ctx context.Context, arg SaveGradeScaleParams) error {
+	_, err := q.db.Exec(ctx, saveGradeScale, arg.SchoolID, arg.Bands, arg.PassPercent)
+	return err
+}
+
 const saveGuardian = `-- name: SaveGuardian :one
 insert into guardians (school_id, name, phone, email) values ($1, $2, $3, $4)
 on conflict (school_id, phone, lower(name)) where phone <> '' do update
@@ -3061,6 +4109,33 @@ type SaveLogoParams struct {
 
 func (q *Queries) SaveLogo(ctx context.Context, arg SaveLogoParams) error {
 	_, err := q.db.Exec(ctx, saveLogo, arg.SchoolID, arg.Hash, arg.Image)
+	return err
+}
+
+const saveMark = `-- name: SaveMark :exec
+insert into marks (school_id, paper_id, student_id, absent, score, internal) values ($1, $2, $3, $4, $5::float8, $6::float8)
+on conflict on constraint marks_once do update set absent = excluded.absent, score = excluded.score, internal = excluded.internal, updated_at = now()
+where (marks.absent, marks.score, marks.internal) is distinct from (excluded.absent, excluded.score, excluded.internal)
+`
+
+type SaveMarkParams struct {
+	SchoolID  uuid.UUID
+	PaperID   uuid.UUID
+	StudentID uuid.UUID
+	Absent    bool
+	Score     *float64
+	Internal  *float64
+}
+
+func (q *Queries) SaveMark(ctx context.Context, arg SaveMarkParams) error {
+	_, err := q.db.Exec(ctx, saveMark,
+		arg.SchoolID,
+		arg.PaperID,
+		arg.StudentID,
+		arg.Absent,
+		arg.Score,
+		arg.Internal,
+	)
 	return err
 }
 
@@ -3108,6 +4183,42 @@ func (q *Queries) SaveMatch(ctx context.Context, arg SaveMatchParams) error {
 	return err
 }
 
+const savePaper = `-- name: SavePaper :exec
+insert into exam_subjects (school_id, exam_id, class_id, subject_id, max_marks, internal_max, date, starts_at, ends_at)
+values ($1, $2, $3, $4, $5, $6, nullif($7::text, '')::date, nullif($8::text, '')::time, nullif($9::text, '')::time)
+on conflict on constraint exam_subjects_once do update set max_marks = excluded.max_marks, internal_max = excluded.internal_max,
+  date = excluded.date, starts_at = excluded.starts_at, ends_at = excluded.ends_at, updated_at = now()
+where (exam_subjects.max_marks, exam_subjects.internal_max, exam_subjects.date, exam_subjects.starts_at, exam_subjects.ends_at)
+  is distinct from (excluded.max_marks, excluded.internal_max, excluded.date, excluded.starts_at, excluded.ends_at)
+`
+
+type SavePaperParams struct {
+	SchoolID    uuid.UUID
+	ExamID      uuid.UUID
+	ClassID     uuid.UUID
+	SubjectID   uuid.UUID
+	MaxMarks    int32
+	InternalMax int32
+	Date        string
+	StartsAt    string
+	EndsAt      string
+}
+
+func (q *Queries) SavePaper(ctx context.Context, arg SavePaperParams) error {
+	_, err := q.db.Exec(ctx, savePaper,
+		arg.SchoolID,
+		arg.ExamID,
+		arg.ClassID,
+		arg.SubjectID,
+		arg.MaxMarks,
+		arg.InternalMax,
+		arg.Date,
+		arg.StartsAt,
+		arg.EndsAt,
+	)
+	return err
+}
+
 const saveRegister = `-- name: SaveRegister :one
 insert into attendance_registers (school_id, section_id, date, period_id, marked_by)
 values ($1, $2, $3::text::date, $4, current_app_user())
@@ -3132,6 +4243,28 @@ func (q *Queries) SaveRegister(ctx context.Context, arg SaveRegisterParams) (uui
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const saveRemark = `-- name: SaveRemark :exec
+insert into remarks (school_id, exam_id, student_id, body) values ($1, $2, $3, $4)
+on conflict on constraint remarks_once do update set body = excluded.body, updated_at = now() where remarks.body <> excluded.body
+`
+
+type SaveRemarkParams struct {
+	SchoolID  uuid.UUID
+	ExamID    uuid.UUID
+	StudentID uuid.UUID
+	Body      string
+}
+
+func (q *Queries) SaveRemark(ctx context.Context, arg SaveRemarkParams) error {
+	_, err := q.db.Exec(ctx, saveRemark,
+		arg.SchoolID,
+		arg.ExamID,
+		arg.StudentID,
+		arg.Body,
+	)
+	return err
 }
 
 const saveStaffMarks = `-- name: SaveStaffMarks :exec
@@ -3194,6 +4327,20 @@ func (q *Queries) SetCover(ctx context.Context, arg SetCoverParams) (uuid.UUID, 
 	var period_id uuid.UUID
 	err := row.Scan(&period_id)
 	return period_id, err
+}
+
+const setExamPublished = `-- name: SetExamPublished :exec
+update exams set published_at = case when $2::boolean then now() end, updated_at = now() where id = $1
+`
+
+type SetExamPublishedParams struct {
+	ID        uuid.UUID
+	Published bool
+}
+
+func (q *Queries) SetExamPublished(ctx context.Context, arg SetExamPublishedParams) error {
+	_, err := q.db.Exec(ctx, setExamPublished, arg.ID, arg.Published)
+	return err
 }
 
 const setInvitationToken = `-- name: SetInvitationToken :one
@@ -3309,6 +4456,24 @@ func (q *Queries) SetStudentPassword(ctx context.Context, arg SetStudentPassword
 	var set_student_password bool
 	err := row.Scan(&set_student_password)
 	return set_student_password, err
+}
+
+const shareExam = `-- name: ShareExam :exec
+select from exams where id = $1 for share
+`
+
+func (q *Queries) ShareExam(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, shareExam, id)
+	return err
+}
+
+const sharePaperExam = `-- name: SharePaperExam :exec
+select from exams where id = (select p.exam_id from exam_subjects p where p.id = $1) for share
+`
+
+func (q *Queries) SharePaperExam(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, sharePaperExam, id)
+	return err
 }
 
 const takenAdmissionNumbers = `-- name: TakenAdmissionNumbers :many
@@ -3605,6 +4770,15 @@ delete from notifications where key = $1 and read_at is null
 
 func (q *Queries) WithdrawNotifications(ctx context.Context, key string) error {
 	_, err := q.db.Exec(ctx, withdrawNotifications, key)
+	return err
+}
+
+const withdrawReportNotices = `-- name: WithdrawReportNotices :exec
+delete from notifications where key like 'report:' || $1::uuid || ':%'
+`
+
+func (q *Queries) WithdrawReportNotices(ctx context.Context, examID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, withdrawReportNotices, examID)
 	return err
 }
 

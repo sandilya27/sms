@@ -3,13 +3,16 @@ module github.com/sandilya27/sms/api
 go 1.27.5
 
 require (
+	codeberg.org/go-pdf/fpdf v0.12.0
 	github.com/danielgtaylor/huma/v2 v2.41.0
+	github.com/go-text/typesetting v0.3.5
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.14.0
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/riverqueue/river v0.51.3
 	github.com/riverqueue/river/riverdriver/riverpgxv5 v0.51.3
 	golang.org/x/crypto v0.62.0
+	golang.org/x/image v0.40.0
 )
 
 require (

@@ -104,3 +104,45 @@ select source, target from import_matches where list = $1;
 insert into import_matches (school_id, list, source, target) values ($1, $2, $3, $4)
 on conflict (school_id, list, source) do update set target = excluded.target, updated_at = now()
 where import_matches.target <> excluded.target;
+
+-- name: GetPromotion :one
+-- A section, the year after it and the class above it. Either may not exist yet.
+select x.id, x.year_id, y.name as year, (c.name || ' ' || x.name)::text as section, x.class_id, c.name as class,
+  n.id as next_year_id, coalesce(n.name, '')::text as next_year, u.id as next_class_id, coalesce(u.name, '')::text as next_class
+from sections x
+join academic_years y on y.id = x.year_id
+join classes c on c.id = x.class_id
+left join academic_years n on n.id = (select z.id from academic_years z where z.starts_on > y.starts_on order by z.starts_on limit 1)
+left join classes u on u.id = (select k.id from classes k where (k.position, k.name) > (c.position, c.name) order by k.position, k.name limit 1)
+where x.id = $1;
+
+-- name: ListPromotionStudents :many
+-- With each student's latest published result in the section's year, and where they already are next year.
+select s.id, s.name, s.admission_no, n.section_id as next_section_id, r.data as card
+from enrollments e
+join students s on s.id = e.student_id and s.left_on is null
+left join enrollments n on n.student_id = s.id and n.year_id = sqlc.narg(next_year_id)::uuid
+left join report_cards r on r.id = (
+  select k.id from report_cards k join exams a on a.id = k.exam_id
+  where k.student_id = s.id and a.year_id = e.year_id order by a.published_at desc limit 1)
+where e.section_id = $1
+order by s.name, s.id;
+
+-- name: ListPromotionSections :many
+select x.id, (c.name || ' ' || x.name)::text as section, (x.class_id = sqlc.arg(class_id))::boolean as repeats, x.capacity,
+  (select count(*) from enrollments e join students s on s.id = e.student_id where e.section_id = x.id and s.left_on is null) as students
+from sections x join classes c on c.id = x.class_id
+where x.year_id = sqlc.arg(year_id) and x.class_id in (sqlc.arg(class_id), sqlc.narg(next_class_id))
+order by c.position, c.name, x.name;
+
+-- name: MarkStudentLeft :exec
+update students set left_on = greatest(current_date, admitted_on), updated_at = now() where id = $1 and left_on is null;
+
+-- name: CopySections :execrows
+-- From the year before. Students and teachers are not copied.
+insert into sections (school_id, year_id, class_id, name, capacity)
+select x.school_id, y.id, x.class_id, x.name, x.capacity
+from academic_years y
+join sections x on x.year_id = (select z.id from academic_years z where z.starts_on < y.starts_on order by z.starts_on desc limit 1)
+where y.id = $1
+on conflict do nothing;

@@ -118,6 +118,7 @@ func employeeParams(school uuid.UUID, e EmployeeInput) sqlc.CreateEmployeeParams
 }
 
 func Routes(r httpapi.Router) {
+	promotionRoutes(r)
 	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/students", Permission: "students:read", Summary: "List students"},
 		func(ctx context.Context, req *httpapi.Request, in *struct {
 			ListInput

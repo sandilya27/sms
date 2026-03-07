@@ -13,6 +13,7 @@ import (
 	"github.com/sandilya27/sms/api/internal/audit"
 	"github.com/sandilya27/sms/api/internal/auth"
 	"github.com/sandilya27/sms/api/internal/config"
+	"github.com/sandilya27/sms/api/internal/exams"
 	"github.com/sandilya27/sms/api/internal/httpapi"
 	"github.com/sandilya27/sms/api/internal/jobs"
 	"github.com/sandilya27/sms/api/internal/leave"
@@ -42,5 +43,6 @@ func New(cfg config.Config, pool *pgxpool.Pool, queue *jobs.Client) (httpapi.Rou
 	attendance.Routes(r)
 	leave.Routes(r)
 	notices.Routes(r, queue)
+	exams.Routes(r)
 	return r, handler, nil
 }

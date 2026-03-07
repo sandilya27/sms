@@ -69,6 +69,11 @@ var schoolPermissions = map[string]grants{
 	"leave:request": {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Class, Accountant: Own, Student: Own, Parent: Own, Staff: Own},
 	"leave:decide":  {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Class},
 
+	"exams:read":   {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Class},
+	"exams:manage": {SchoolAdmin: School, Principal: School, VicePrincipal: School},
+	"marks:manage": {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Class},
+	"results:read": {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Class, Student: Own, Parent: Own},
+
 	"announcements:read":   {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Own, Accountant: Own, Student: Own, Parent: Own, Staff: Own},
 	"announcements:manage": {SchoolAdmin: School, Principal: School, VicePrincipal: School},
 	"notifications:read":   {SchoolAdmin: Own, Principal: Own, VicePrincipal: Own, Teacher: Own, Accountant: Own, Student: Own, Parent: Own, Staff: Own},

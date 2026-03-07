@@ -14,6 +14,7 @@ sql:
       - internal/attendance/queries.sql
       - internal/leave/queries.sql
       - internal/notices/queries.sql
+      - internal/exams/queries.sql
     gen:
       go:
         package: sqlc
@@ -31,6 +32,9 @@ sql:
           - db_type: timestamptz
             nullable: true
             go_type: { import: time, type: Time, pointer: true }
+          - db_type: pg_catalog.numeric
+            nullable: true
+            go_type: { type: float64, pointer: true }
           - db_type: jsonb
             go_type: { import: encoding/json, type: RawMessage }
           - db_type: jsonb

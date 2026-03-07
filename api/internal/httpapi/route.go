@@ -126,6 +126,7 @@ var conflicts = map[string]string{
 	"cover_teacher_free":     "That teacher is already covering another lesson then.",
 	"leave_student_overlap":  "There is already leave on some of these dates.",
 	"leave_employee_overlap": "There is already leave on some of these dates.",
+	"marks_paper":            "Marks have already been entered for this. Clear them first.",
 }
 
 // clean keeps internal details out of responses.

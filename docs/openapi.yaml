@@ -154,6 +154,23 @@ components:
         - at
         - action
       type: object
+    Band:
+      additionalProperties: false
+      properties:
+        from:
+          description: The lowest percentage that earns it
+          format: double
+          maximum: 100
+          minimum: 0
+          type: number
+        name:
+          maxLength: 6
+          minLength: 1
+          type: string
+      required:
+        - name
+        - from
+      type: object
     ClassMatch:
       additionalProperties: false
       properties:
@@ -445,6 +462,73 @@ components:
           format: uri
           type: string
       type: object
+    Exam:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        papers:
+          items:
+            $ref: "#/components/schemas/Paper"
+          type: array
+        publishedAt:
+          format: date-time
+          type:
+            - string
+            - "null"
+        sheets:
+          items:
+            $ref: "#/components/schemas/MarkSheetRow"
+          type: array
+        year:
+          type: string
+        yearEnds:
+          type: string
+        yearId:
+          type: string
+        yearStarts:
+          type: string
+      required:
+        - id
+        - name
+        - yearId
+        - year
+        - yearStarts
+        - yearEnds
+        - publishedAt
+        - papers
+        - sheets
+      type: object
+    ExamRow:
+      additionalProperties: false
+      properties:
+        endsOn:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        papers:
+          format: int64
+          type: integer
+        publishedAt:
+          format: date-time
+          type:
+            - string
+            - "null"
+        startsOn:
+          description: Empty until a paper has a date
+          type: string
+      required:
+        - id
+        - name
+        - publishedAt
+        - papers
+        - startsOn
+        - endsOn
+      type: object
     FreeTeacher:
       additionalProperties: false
       properties:
@@ -623,6 +707,33 @@ components:
         - motto
         - hasAccount
       type: object
+    Item:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        leaving:
+          type: boolean
+        sectionId:
+          description: Next year's section. The same class again means repeating
+          type: string
+      required:
+        - id
+        - leaving
+      type: object
+    Item1:
+      additionalProperties: false
+      properties:
+        id:
+          description: The student
+          type: string
+        text:
+          maxLength: 300
+          type: string
+      required:
+        - id
+        - text
+      type: object
     LeavePage:
       additionalProperties: false
       properties:
@@ -761,6 +872,124 @@ components:
       required:
         - id
         - status
+      type: object
+    MarkInput:
+      additionalProperties: false
+      properties:
+        absent:
+          type: boolean
+        id:
+          description: The student
+          type: string
+        internal:
+          format: double
+          maximum: 1000
+          minimum: 0
+          multipleOf: 0.5
+          type:
+            - number
+            - "null"
+        score:
+          format: double
+          maximum: 1000
+          minimum: 0
+          multipleOf: 0.5
+          type:
+            - number
+            - "null"
+      required:
+        - id
+        - absent
+        - score
+        - internal
+      type: object
+    MarkSheet:
+      additionalProperties: false
+      properties:
+        exam:
+          type: string
+        internalMax:
+          format: int32
+          type: integer
+        maxMarks:
+          format: int32
+          type: integer
+        published:
+          type: boolean
+        section:
+          type: string
+        students:
+          items:
+            $ref: "#/components/schemas/MarkedStudent"
+          type: array
+        subject:
+          type: string
+      required:
+        - exam
+        - section
+        - subject
+        - maxMarks
+        - internalMax
+        - published
+        - students
+      type: object
+    MarkSheetRow:
+      additionalProperties: false
+      properties:
+        done:
+          format: int64
+          type: integer
+        paperId:
+          type: string
+        section:
+          type: string
+        sectionId:
+          type: string
+        students:
+          format: int64
+          type: integer
+        subject:
+          type: string
+        yours:
+          description: Whether the caller may enter these marks
+          type: boolean
+      required:
+        - sectionId
+        - section
+        - paperId
+        - subject
+        - students
+        - done
+        - yours
+      type: object
+    MarkedStudent:
+      additionalProperties: false
+      properties:
+        absent:
+          type: boolean
+        admissionNo:
+          type: string
+        id:
+          type: string
+        internal:
+          format: double
+          type:
+            - number
+            - "null"
+        name:
+          type: string
+        score:
+          format: double
+          type:
+            - number
+            - "null"
+      required:
+        - id
+        - name
+        - admissionNo
+        - absent
+        - score
+        - internal
       type: object
     Me:
       additionalProperties: false
@@ -963,6 +1192,76 @@ components:
         - href
         - createdAt
         - read
+      type: object
+    Paper:
+      additionalProperties: false
+      properties:
+        classId:
+          type: string
+        date:
+          type: string
+        endsAt:
+          type: string
+        id:
+          type: string
+        internalMax:
+          format: int32
+          type: integer
+        maxMarks:
+          format: int32
+          type: integer
+        startsAt:
+          type: string
+        subject:
+          type: string
+        subjectId:
+          type: string
+      required:
+        - id
+        - classId
+        - subjectId
+        - subject
+        - maxMarks
+        - internalMax
+        - date
+        - startsAt
+        - endsAt
+      type: object
+    PaperInput:
+      additionalProperties: false
+      properties:
+        date:
+          pattern: ^(\d{4}-\d\d-\d\d)?$
+          patternDescription: a date, or empty for work with no sitting
+          type: string
+        endsAt:
+          pattern: ^(([01]\d|2[0-3]):[0-5]\d)?$
+          patternDescription: a time such as 12:30
+          type: string
+        internalMax:
+          description: 0 when there is no internal assessment
+          format: int32
+          maximum: 1000
+          minimum: 0
+          type: integer
+        maxMarks:
+          format: int32
+          maximum: 1000
+          minimum: 1
+          type: integer
+        startsAt:
+          pattern: ^(([01]\d|2[0-3]):[0-5]\d)?$
+          patternDescription: a time such as 09:30
+          type: string
+        subjectId:
+          type: string
+      required:
+        - subjectId
+        - maxMarks
+        - internalMax
+        - date
+        - startsAt
+        - endsAt
       type: object
     Period:
       additionalProperties: false
@@ -1194,6 +1493,22 @@ components:
           type: string
       required:
         - role
+      type: object
+    Post-examsRequest:
+      additionalProperties: false
+      properties:
+        copyFrom:
+          description: Copies its subjects and marks, not its dates
+          type: string
+        name:
+          maxLength: 60
+          minLength: 1
+          type: string
+        yearId:
+          type: string
+      required:
+        - yearId
+        - name
       type: object
     Post-leaveRequest:
       additionalProperties: false
@@ -1434,6 +1749,101 @@ components:
         - examples
         - field
       type: object
+    Promotion:
+      additionalProperties: false
+      properties:
+        class:
+          type: string
+        nextClass:
+          description: Empty for the school's highest class
+          type: string
+        nextYear:
+          type: string
+        nextYearId:
+          type:
+            - string
+            - "null"
+        section:
+          type: string
+        sections:
+          description: Next year's sections of this class and the one above
+          items:
+            $ref: "#/components/schemas/PromotionSection"
+          type: array
+        students:
+          items:
+            $ref: "#/components/schemas/PromotionStudent"
+          type: array
+        year:
+          type: string
+      required:
+        - section
+        - year
+        - class
+        - nextYearId
+        - nextYear
+        - nextClass
+        - sections
+        - students
+      type: object
+    PromotionSection:
+      additionalProperties: false
+      properties:
+        capacity:
+          format: int32
+          type: integer
+        id:
+          type: string
+        repeats:
+          description: The same class again
+          type: boolean
+        section:
+          type: string
+        students:
+          format: int64
+          type: integer
+      required:
+        - id
+        - section
+        - repeats
+        - capacity
+        - students
+      type: object
+    PromotionStudent:
+      additionalProperties: false
+      properties:
+        admissionNo:
+          type: string
+        exam:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        nextSectionId:
+          description: Where they already have a place next year
+          type:
+            - string
+            - "null"
+        passed:
+          type:
+            - boolean
+            - "null"
+        percent:
+          description: From the latest published report card this year
+          format: double
+          type:
+            - number
+            - "null"
+      required:
+        - id
+        - name
+        - admissionNo
+        - nextSectionId
+        - percent
+        - passed
+        - exam
+      type: object
     Put-auth-my-passwordRequest:
       additionalProperties: false
       properties:
@@ -1465,6 +1875,47 @@ components:
       required:
         - employeeId
       type: object
+    Put-exams-by-id-papersRequest:
+      additionalProperties: false
+      properties:
+        classIds:
+          items:
+            type: string
+          maxItems: 30
+          minItems: 1
+          type: array
+        papers:
+          items:
+            $ref: "#/components/schemas/PaperInput"
+          maxItems: 30
+          type: array
+      required:
+        - classIds
+        - papers
+      type: object
+    Put-exams-by-id-sections-by-section-id-remarksRequest:
+      additionalProperties: false
+      properties:
+        remarks:
+          items:
+            $ref: "#/components/schemas/Item1"
+          maxItems: 200
+          type: array
+      required:
+        - remarks
+      type: object
+    Put-exams-by-idRequest:
+      additionalProperties: false
+      properties:
+        name:
+          maxLength: 60
+          minLength: 1
+          pattern: \S
+          patternDescription: a name
+          type: string
+      required:
+        - name
+      type: object
     Put-leave-by-id-decisionRequest:
       additionalProperties: false
       properties:
@@ -1478,6 +1929,17 @@ components:
           type: string
       required:
         - status
+      type: object
+    Put-papers-by-id-sections-by-section-id-marksRequest:
+      additionalProperties: false
+      properties:
+        marks:
+          items:
+            $ref: "#/components/schemas/MarkInput"
+          maxItems: 200
+          type: array
+      required:
+        - marks
       type: object
     Put-platform-schools-by-id-statusRequest:
       additionalProperties: false
@@ -1500,6 +1962,18 @@ components:
           type: string
       required:
         - image
+      type: object
+    Put-sections-by-id-promotionRequest:
+      additionalProperties: false
+      properties:
+        students:
+          items:
+            $ref: "#/components/schemas/Item"
+          maxItems: 200
+          minItems: 1
+          type: array
+      required:
+        - students
       type: object
     Put-sections-by-id-registerRequest:
       additionalProperties: false
@@ -1659,6 +2133,170 @@ components:
         - status
         - onLeave
       type: object
+    ReportCard:
+      additionalProperties: false
+      properties:
+        address:
+          type: string
+        admissionNo:
+          type: string
+        attended:
+          format: double
+          type: number
+        classTeacher:
+          type: string
+        complete:
+          description: False while marks are still missing
+          type: boolean
+        dateOfBirth:
+          type: string
+        days:
+          description: Days with attendance taken, up to publishing
+          format: int64
+          type: integer
+        exam:
+          type: string
+        grade:
+          type: string
+        guardians:
+          type: string
+        id:
+          type: string
+        issuedOn:
+          type: string
+        outOf:
+          format: int32
+          type: integer
+        passed:
+          description: True when every subject is passed
+          type: boolean
+        percent:
+          format: double
+          type: number
+        remark:
+          type: string
+        scale:
+          $ref: "#/components/schemas/Scale"
+        school:
+          type: string
+        section:
+          type: string
+        student:
+          type: string
+        studentId:
+          type: string
+        subjects:
+          items:
+            $ref: "#/components/schemas/SubjectResult"
+          type: array
+        total:
+          format: double
+          type: number
+        year:
+          type: string
+      required:
+        - id
+        - studentId
+        - school
+        - address
+        - exam
+        - year
+        - section
+        - student
+        - admissionNo
+        - dateOfBirth
+        - guardians
+        - classTeacher
+        - days
+        - attended
+        - remark
+        - issuedOn
+        - scale
+        - subjects
+        - total
+        - outOf
+        - percent
+        - grade
+        - passed
+        - complete
+      type: object
+    ResultSheet:
+      additionalProperties: false
+      properties:
+        exam:
+          type: string
+        published:
+          type: boolean
+        section:
+          type: string
+        students:
+          items:
+            $ref: "#/components/schemas/ResultStudent"
+          type: array
+        year:
+          type: string
+        yours:
+          description: Whether the caller may write remarks here
+          type: boolean
+      required:
+        - exam
+        - year
+        - section
+        - published
+        - yours
+        - students
+      type: object
+    ResultStudent:
+      additionalProperties: false
+      properties:
+        admissionNo:
+          type: string
+        cardId:
+          description: Set once published
+          type:
+            - string
+            - "null"
+        complete:
+          description: False while marks are still missing
+          type: boolean
+        grade:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        outOf:
+          format: int32
+          type: integer
+        passed:
+          description: True when every subject is passed
+          type: boolean
+        percent:
+          format: double
+          type: number
+        remark:
+          type: string
+        subjects:
+          items:
+            $ref: "#/components/schemas/SubjectResult"
+          type: array
+        total:
+          format: double
+          type: number
+      required:
+        - id
+        - name
+        - admissionNo
+        - cardId
+        - remark
+        - subjects
+        - total
+        - outOf
+        - percent
+        - grade
+        - passed
+        - complete
+      type: object
     RowError:
       additionalProperties: false
       properties:
@@ -1671,6 +2309,25 @@ components:
       required:
         - line
         - message
+      type: object
+    Scale:
+      additionalProperties: false
+      properties:
+        bands:
+          description: Best first. The last starts at 0
+          items:
+            $ref: "#/components/schemas/Band"
+          maxItems: 15
+          minItems: 1
+          type: array
+        passPercent:
+          format: int32
+          maximum: 100
+          minimum: 0
+          type: integer
+      required:
+        - bands
+        - passPercent
       type: object
     SchoolLook:
       additionalProperties: false
@@ -1957,6 +2614,36 @@ components:
         - admittedOn
         - leftOn
       type: object
+    StudentCard:
+      additionalProperties: false
+      properties:
+        exam:
+          type: string
+        grade:
+          type: string
+        id:
+          type: string
+        passed:
+          type: boolean
+        percent:
+          format: double
+          type: number
+        publishedAt:
+          format: date-time
+          type:
+            - string
+            - "null"
+        year:
+          type: string
+      required:
+        - id
+        - exam
+        - year
+        - publishedAt
+        - percent
+        - grade
+        - passed
+      type: object
     StudentInput:
       additionalProperties: false
       properties:
@@ -2016,6 +2703,48 @@ components:
         - total
         - students
       type: object
+    StudentPaper:
+      additionalProperties: false
+      properties:
+        date:
+          type: string
+        endsAt:
+          type: string
+        exam:
+          type: string
+        maxMarks:
+          format: int32
+          type: integer
+        startsAt:
+          type: string
+        subject:
+          type: string
+      required:
+        - exam
+        - subject
+        - date
+        - startsAt
+        - endsAt
+        - maxMarks
+      type: object
+    StudentResults:
+      additionalProperties: false
+      properties:
+        cards:
+          items:
+            $ref: "#/components/schemas/StudentCard"
+          type: array
+        student:
+          type: string
+        upcoming:
+          items:
+            $ref: "#/components/schemas/StudentPaper"
+          type: array
+      required:
+        - student
+        - cards
+        - upcoming
+      type: object
     StudentRow:
       additionalProperties: false
       properties:
@@ -2032,6 +2761,50 @@ components:
         - admissionNo
         - name
         - section
+      type: object
+    SubjectResult:
+      additionalProperties: false
+      properties:
+        absent:
+          type: boolean
+        entered:
+          type: boolean
+        grade:
+          type: string
+        internal:
+          format: double
+          type:
+            - number
+            - "null"
+        internalMax:
+          format: int32
+          type: integer
+        maxMarks:
+          format: int32
+          type: integer
+        passed:
+          type: boolean
+        score:
+          format: double
+          type:
+            - number
+            - "null"
+        subject:
+          type: string
+        total:
+          format: double
+          type: number
+      required:
+        - subject
+        - maxMarks
+        - internalMax
+        - absent
+        - score
+        - internal
+        - total
+        - grade
+        - passed
+        - entered
       type: object
     Summary:
       additionalProperties: false
@@ -2122,6 +2895,50 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Add an academic year
+  /api/v1/academic-years/{id}/copy-sections:
+    post:
+      operationId: post-academic-years-by-id-copy-sections
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Copy the sections of the year before into this one
+  /api/v1/academic-years/{id}/exams:
+    get:
+      operationId: list-academic-years-by-id-exams
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/ExamRow"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List a year's exams
   /api/v1/academic-years/{id}/sections:
     get:
       operationId: list-academic-years-by-id-sections
@@ -2822,6 +3639,288 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Email a teacher or staff member an invitation. Sending again replaces the old link
+  /api/v1/exams:
+    post:
+      operationId: post-exams
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-examsRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Add an exam, with another exam's papers if wanted
+  /api/v1/exams/{id}:
+    delete:
+      operationId: delete-exams-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Remove an exam that has no marks
+    get:
+      operationId: get-exams-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exam"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: An exam, its papers and how far marking has got
+    put:
+      operationId: put-exams-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-exams-by-idRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Rename an exam
+  /api/v1/exams/{id}/papers:
+    put:
+      operationId: put-exams-by-id-papers
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-exams-by-id-papersRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Set the papers for one or more classes, replacing what they had
+  /api/v1/exams/{id}/publish:
+    delete:
+      operationId: delete-exams-by-id-publish
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Withdraw the report cards so marks can be corrected
+    post:
+      operationId: post-exams-by-id-publish
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Make the report cards, close marking and tell families
+  /api/v1/exams/{id}/sections/{sectionId}:
+    get:
+      operationId: get-exams-by-id-sections-by-section-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: sectionId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultSheet"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: A section's results and remarks
+  /api/v1/exams/{id}/sections/{sectionId}/remarks:
+    put:
+      operationId: put-exams-by-id-sections-by-section-id-remarks
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: sectionId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-exams-by-id-sections-by-section-id-remarksRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Save the class teacher's remarks
+  /api/v1/exams/{id}/sections/{sectionId}/report-cards:
+    get:
+      operationId: list-exams-by-id-sections-by-section-id-report-cards
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: sectionId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                contentEncoding: base64
+                type: string
+          description: OK
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+            Content-Disposition:
+              schema:
+                type: string
+            Content-Type:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: A section's report cards as one PDF, to print
+  /api/v1/grade-scale:
+    get:
+      operationId: get-grade-scale
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Scale"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: How percentages become grades
+    put:
+      operationId: put-grade-scale
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Scale"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Change the grades. Published report cards stay as they are
   /api/v1/guardians/{id}/invitation:
     post:
       operationId: post-guardians-by-id-invitation
@@ -3098,6 +4197,63 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: How many notifications are unread
+  /api/v1/papers/{id}/sections/{sectionId}/marks:
+    get:
+      operationId: get-papers-by-id-sections-by-section-id-marks
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: sectionId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarkSheet"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: A section's marks for one paper
+    put:
+      operationId: put-papers-by-id-sections-by-section-id-marks
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: sectionId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-papers-by-id-sections-by-section-id-marksRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Save marks. Students left out keep what they had
   /api/v1/periods:
     get:
       operationId: list-periods
@@ -3345,6 +4501,63 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Registers to take on a date
+  /api/v1/report-cards/{id}:
+    get:
+      operationId: get-report-cards-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportCard"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: A published report card
+  /api/v1/report-cards/{id}/pdf:
+    get:
+      operationId: list-report-cards-by-id-pdf
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                contentEncoding: base64
+                type: string
+          description: OK
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+            Content-Disposition:
+              schema:
+                type: string
+            Content-Type:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: A report card as a PDF
   /api/v1/school:
     get:
       operationId: get-school
@@ -3594,6 +4807,53 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: A section's register for one month
+  /api/v1/sections/{id}/promotion:
+    get:
+      operationId: get-sections-by-id-promotion
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Promotion"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: What is needed to move a section to next year
+    put:
+      operationId: put-sections-by-id-promotion
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-sections-by-id-promotionRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Give students their place next year, or record that they have left
   /api/v1/sections/{id}/register:
     get:
       operationId: get-sections-by-id-register
@@ -4132,6 +5392,29 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Give a student a sign-in, or a new password if they have one
+  /api/v1/students/{id}/results:
+    get:
+      operationId: get-students-by-id-results
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentResults"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: A student's report cards and coming papers
   /api/v1/students/{id}/section:
     put:
       operationId: put-students-by-id-section
