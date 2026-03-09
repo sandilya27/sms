@@ -22,6 +22,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/academic-years/{id}/copy-sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy the sections of the year before into this one */
+        post: operations["post-academic-years-by-id-copy-sections"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/academic-years/{id}/exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a year's exams */
+        get: operations["list-academic-years-by-id-exams"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/academic-years/{id}/sections": {
         parameters: {
             query?: never;
@@ -452,6 +486,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an exam, with another exam's papers if wanted */
+        post: operations["post-exams"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An exam, its papers and how far marking has got */
+        get: operations["get-exams-by-id"];
+        /** Rename an exam */
+        put: operations["put-exams-by-id"];
+        post?: never;
+        /** Remove an exam that has no marks */
+        delete: operations["delete-exams-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{id}/papers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the papers for one or more classes, replacing what they had */
+        put: operations["put-exams-by-id-papers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make the report cards, close marking and tell families */
+        post: operations["post-exams-by-id-publish"];
+        /** Withdraw the report cards so marks can be corrected */
+        delete: operations["delete-exams-by-id-publish"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{id}/sections/{sectionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section's results and remarks */
+        get: operations["get-exams-by-id-sections-by-section-id"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{id}/sections/{sectionId}/remarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the class teacher's remarks */
+        put: operations["put-exams-by-id-sections-by-section-id-remarks"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{id}/sections/{sectionId}/report-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section's report cards as one PDF, to print */
+        get: operations["list-exams-by-id-sections-by-section-id-report-cards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/grade-scale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How percentages become grades */
+        get: operations["get-grade-scale"];
+        /** Change the grades. Published report cards stay as they are */
+        put: operations["put-grade-scale"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/guardians/{id}/invitation": {
         parameters: {
             query?: never;
@@ -657,6 +831,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/papers/{id}/sections/{sectionId}/marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A section's marks for one paper */
+        get: operations["get-papers-by-id-sections-by-section-id-marks"];
+        /** Save marks. Students left out keep what they had */
+        put: operations["put-papers-by-id-sections-by-section-id-marks"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/periods": {
         parameters: {
             query?: never;
@@ -812,6 +1004,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/report-cards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A published report card */
+        get: operations["get-report-cards-by-id"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-cards/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A report card as a PDF */
+        get: operations["list-report-cards-by-id-pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/school": {
         parameters: {
             query?: never;
@@ -945,6 +1171,24 @@ export interface paths {
         /** A section's register for one month */
         get: operations["list-sections-by-id-attendance"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sections/{id}/promotion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What is needed to move a section to next year */
+        get: operations["get-sections-by-id-promotion"];
+        /** Give students their place next year, or record that they have left */
+        put: operations["put-sections-by-id-promotion"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1196,6 +1440,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/students/{id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A student's report cards and coming papers */
+        get: operations["get-students-by-id-results"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/students/{id}/section": {
         parameters: {
             query?: never;
@@ -1348,6 +1609,14 @@ export interface components {
             table?: string;
             user?: string;
         };
+        Band: {
+            /**
+             * Format: double
+             * @description The lowest percentage that earns it
+             */
+            from: number;
+            name: string;
+        };
         ClassMatch: {
             /** @description Leave out to add these students without a class */
             sectionId?: string;
@@ -1482,6 +1751,29 @@ export interface components {
              */
             type: string;
         };
+        Exam: {
+            id: string;
+            name: string;
+            papers: components["schemas"]["Paper"][];
+            /** Format: date-time */
+            publishedAt: string | null;
+            sheets: components["schemas"]["MarkSheetRow"][];
+            year: string;
+            yearEnds: string;
+            yearId: string;
+            yearStarts: string;
+        };
+        ExamRow: {
+            endsOn: string;
+            id: string;
+            name: string;
+            /** Format: int64 */
+            papers: number;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** @description Empty until a paper has a date */
+            startsOn: string;
+        };
         FreeTeacher: {
             id: string;
             name: string;
@@ -1542,6 +1834,17 @@ export interface components {
             role: string;
             school: string;
         };
+        Item: {
+            id: string;
+            leaving: boolean;
+            /** @description Next year's section. The same class again means repeating */
+            sectionId?: string;
+        };
+        Item1: {
+            /** @description The student */
+            id: string;
+            text: string;
+        };
         LeavePage: {
             leave: components["schemas"]["LeaveRequest"][];
             /** Format: int64 */
@@ -1592,6 +1895,48 @@ export interface components {
             id: string;
             /** @enum {string} */
             status: "present" | "absent" | "late";
+        };
+        MarkInput: {
+            absent: boolean;
+            /** @description The student */
+            id: string;
+            /** Format: double */
+            internal: number | null;
+            /** Format: double */
+            score: number | null;
+        };
+        MarkSheet: {
+            exam: string;
+            /** Format: int32 */
+            internalMax: number;
+            /** Format: int32 */
+            maxMarks: number;
+            published: boolean;
+            section: string;
+            students: components["schemas"]["MarkedStudent"][];
+            subject: string;
+        };
+        MarkSheetRow: {
+            /** Format: int64 */
+            done: number;
+            paperId: string;
+            section: string;
+            sectionId: string;
+            /** Format: int64 */
+            students: number;
+            subject: string;
+            /** @description Whether the caller may enter these marks */
+            yours: boolean;
+        };
+        MarkedStudent: {
+            absent: boolean;
+            admissionNo: string;
+            id: string;
+            /** Format: double */
+            internal: number | null;
+            name: string;
+            /** Format: double */
+            score: number | null;
         };
         Me: {
             activeSchoolId?: string;
@@ -1665,6 +2010,32 @@ export interface components {
             read: boolean;
             title: string;
         };
+        Paper: {
+            classId: string;
+            date: string;
+            endsAt: string;
+            id: string;
+            /** Format: int32 */
+            internalMax: number;
+            /** Format: int32 */
+            maxMarks: number;
+            startsAt: string;
+            subject: string;
+            subjectId: string;
+        };
+        PaperInput: {
+            date: string;
+            endsAt: string;
+            /**
+             * Format: int32
+             * @description 0 when there is no internal assessment
+             */
+            internalMax: number;
+            /** Format: int32 */
+            maxMarks: number;
+            startsAt: string;
+            subjectId: string;
+        };
         Period: {
             endsAt: string;
             id: string;
@@ -1736,6 +2107,12 @@ export interface components {
         "Post-employees-by-id-invitationRequest": {
             /** @enum {string} */
             role: "school_admin" | "principal" | "vice_principal" | "teacher" | "accountant" | "staff";
+        };
+        "Post-examsRequest": {
+            /** @description Copies its subjects and marks, not its dates */
+            copyFrom?: string;
+            name: string;
+            yearId: string;
         };
         "Post-leaveRequest": {
             /** @description Leave out both for the caller's own leave */
@@ -1816,6 +2193,42 @@ export interface components {
             field: string;
             heading: string;
         };
+        Promotion: {
+            class: string;
+            /** @description Empty for the school's highest class */
+            nextClass: string;
+            nextYear: string;
+            nextYearId: string | null;
+            section: string;
+            /** @description Next year's sections of this class and the one above */
+            sections: components["schemas"]["PromotionSection"][];
+            students: components["schemas"]["PromotionStudent"][];
+            year: string;
+        };
+        PromotionSection: {
+            /** Format: int32 */
+            capacity: number;
+            id: string;
+            /** @description The same class again */
+            repeats: boolean;
+            section: string;
+            /** Format: int64 */
+            students: number;
+        };
+        PromotionStudent: {
+            admissionNo: string;
+            exam: string;
+            id: string;
+            name: string;
+            /** @description Where they already have a place next year */
+            nextSectionId: string | null;
+            passed: boolean | null;
+            /**
+             * Format: double
+             * @description From the latest published report card this year
+             */
+            percent: number | null;
+        };
         "Put-auth-my-passwordRequest": {
             current: string;
             password: string;
@@ -1826,10 +2239,23 @@ export interface components {
         "Put-cover-by-idRequest": {
             employeeId: string;
         };
+        "Put-exams-by-id-papersRequest": {
+            classIds: string[];
+            papers: components["schemas"]["PaperInput"][];
+        };
+        "Put-exams-by-id-sections-by-section-id-remarksRequest": {
+            remarks: components["schemas"]["Item1"][];
+        };
+        "Put-exams-by-idRequest": {
+            name: string;
+        };
         "Put-leave-by-id-decisionRequest": {
             note?: string;
             /** @enum {string} */
             status: "approved" | "rejected";
+        };
+        "Put-papers-by-id-sections-by-section-id-marksRequest": {
+            marks: components["schemas"]["MarkInput"][];
         };
         "Put-platform-schools-by-id-statusRequest": {
             /** @enum {string} */
@@ -1838,6 +2264,9 @@ export interface components {
         "Put-school-logoRequest": {
             /** @description A PNG, base64 */
             image: string;
+        };
+        "Put-sections-by-id-promotionRequest": {
+            students: components["schemas"]["Item"][];
         };
         "Put-sections-by-id-registerRequest": {
             marks: components["schemas"]["Mark"][];
@@ -1897,6 +2326,71 @@ export interface components {
             /** @description Empty before the register is taken */
             status: string;
         };
+        ReportCard: {
+            address: string;
+            admissionNo: string;
+            /** Format: double */
+            attended: number;
+            classTeacher: string;
+            /** @description False while marks are still missing */
+            complete: boolean;
+            dateOfBirth: string;
+            /**
+             * Format: int64
+             * @description Days with attendance taken, up to publishing
+             */
+            days: number;
+            exam: string;
+            grade: string;
+            guardians: string;
+            id: string;
+            issuedOn: string;
+            /** Format: int32 */
+            outOf: number;
+            /** @description True when every subject is passed */
+            passed: boolean;
+            /** Format: double */
+            percent: number;
+            remark: string;
+            scale: components["schemas"]["Scale"];
+            school: string;
+            section: string;
+            student: string;
+            studentId: string;
+            subjects: components["schemas"]["SubjectResult"][];
+            /** Format: double */
+            total: number;
+            year: string;
+        };
+        ResultSheet: {
+            exam: string;
+            published: boolean;
+            section: string;
+            students: components["schemas"]["ResultStudent"][];
+            year: string;
+            /** @description Whether the caller may write remarks here */
+            yours: boolean;
+        };
+        ResultStudent: {
+            admissionNo: string;
+            /** @description Set once published */
+            cardId: string | null;
+            /** @description False while marks are still missing */
+            complete: boolean;
+            grade: string;
+            id: string;
+            name: string;
+            /** Format: int32 */
+            outOf: number;
+            /** @description True when every subject is passed */
+            passed: boolean;
+            /** Format: double */
+            percent: number;
+            remark: string;
+            subjects: components["schemas"]["SubjectResult"][];
+            /** Format: double */
+            total: number;
+        };
         RowError: {
             /**
              * Format: int64
@@ -1904,6 +2398,12 @@ export interface components {
              */
             line: number;
             message: string;
+        };
+        Scale: {
+            /** @description Best first. The last starts at 0 */
+            bands: components["schemas"]["Band"][];
+            /** Format: int32 */
+            passPercent: number;
         };
         SchoolLook: {
             colours: string;
@@ -2000,6 +2500,17 @@ export interface components {
             leftOn: string;
             name: string;
         };
+        StudentCard: {
+            exam: string;
+            grade: string;
+            id: string;
+            passed: boolean;
+            /** Format: double */
+            percent: number;
+            /** Format: date-time */
+            publishedAt: string | null;
+            year: string;
+        };
         StudentInput: {
             address: string;
             admissionNo: string;
@@ -2022,11 +2533,42 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        StudentPaper: {
+            date: string;
+            endsAt: string;
+            exam: string;
+            /** Format: int32 */
+            maxMarks: number;
+            startsAt: string;
+            subject: string;
+        };
+        StudentResults: {
+            cards: components["schemas"]["StudentCard"][];
+            student: string;
+            upcoming: components["schemas"]["StudentPaper"][];
+        };
         StudentRow: {
             admissionNo: string;
             id: string;
             name: string;
             section: string;
+        };
+        SubjectResult: {
+            absent: boolean;
+            entered: boolean;
+            grade: string;
+            /** Format: double */
+            internal: number | null;
+            /** Format: int32 */
+            internalMax: number;
+            /** Format: int32 */
+            maxMarks: number;
+            passed: boolean;
+            /** Format: double */
+            score: number | null;
+            subject: string;
+            /** Format: double */
+            total: number;
         };
         Summary: {
             /**
@@ -2106,6 +2648,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AcademicYear"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-academic-years-by-id-copy-sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-academic-years-by-id-exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamRow"][];
                 };
             };
             /** @description Error */
@@ -3065,6 +3667,384 @@ export interface operations {
             };
         };
     };
+    "post-exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-examsRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-exams-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exam"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-exams-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-exams-by-idRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-exams-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-exams-by-id-papers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-exams-by-id-papersRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-exams-by-id-publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-exams-by-id-publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-exams-by-id-sections-by-section-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultSheet"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-exams-by-id-sections-by-section-id-remarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-exams-by-id-sections-by-section-id-remarksRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-exams-by-id-sections-by-section-id-report-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "Content-Disposition"?: string;
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-grade-scale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Scale"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-grade-scale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Scale"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "post-guardians-by-id-invitation": {
         parameters: {
             query?: never;
@@ -3456,6 +4436,72 @@ export interface operations {
             };
         };
     };
+    "get-papers-by-id-sections-by-section-id-marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkSheet"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-papers-by-id-sections-by-section-id-marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-papers-by-id-sections-by-section-id-marksRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-periods": {
         parameters: {
             query?: never;
@@ -3788,6 +4834,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegisterDay"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-report-cards-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCard"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-report-cards-by-id-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "Content-Disposition"?: string;
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
             /** @description Error */
@@ -4159,6 +5270,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MonthStudent"][];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-sections-by-id-promotion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Promotion"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-sections-by-id-promotion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-sections-by-id-promotionRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {
@@ -4810,6 +5985,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudentLogin"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-students-by-id-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentResults"];
                 };
             };
             /** @description Error */

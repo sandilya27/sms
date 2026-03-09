@@ -34,6 +34,7 @@ export default async function Page() {
     office ? read<Schemas["EmployeePage"]>("/employees") : null,
   ]);
   const year = years.find((y) => y.startsOn <= date && date <= y.endsOn);
+  const sheets = can("marks:manage") && year ? await marksToEnter(year.id, date) : [];
   const registers = sunday ? [] : (day?.registers ?? []);
 
   const open = registers.filter((r) => r.yours && !r.takenAt);
@@ -42,6 +43,7 @@ export default async function Page() {
       href: `/attendance/${r.sectionId}?date=${date}${r.periodId ? `&period=${r.periodId}` : ""}`,
       text: `Take attendance for ${className(r.section)}`, detail: r.period ? `${r.period}, ${showTime(r.startsAt)}` : "Today",
     }))),
+    ...sheets,
     ...(waiting?.total ? [{ href: "/leave", text: `${waiting.total} leave ${waiting.total === 1 ? "request" : "requests"} to decide`, detail: "Waiting for you" }] : []),
   ];
   const mine = lessons?.filter((l) => l.date === date) ?? [];
@@ -123,6 +125,16 @@ export default async function Page() {
   );
 }
 
+/** Exams that have begun and still lack marks this person enters. */
+async function marksToEnter(year: string, date: string) {
+  const begun = (await read<Schemas["ExamRow"][]>(`/academic-years/${year}/exams`)).filter((e) => !e.publishedAt && e.startsOn && e.startsOn <= date);
+  const exams = await Promise.all(begun.map((e) => read<Schemas["Exam"]>(`/exams/${e.id}`)));
+  return exams.flatMap((e) => {
+    const left = e.sheets.filter((s) => s.yours && s.done < s.students).length;
+    return left ? [{ href: `/exams/${e.id}`, text: `Enter marks for ${e.name}`, detail: `${left} mark ${left === 1 ? "sheet" : "sheets"} left` }] : [];
+  });
+}
+
 /** The last three weeks as one bar a day: how many marks were absent. */
 function Attendance({ days, own }: { days: Schemas["DayTotal"][]; own: boolean }) {
   const last = days[days.length - 1], away = (d: Schemas["DayTotal"]) => d.marks - d.attended;
@@ -177,7 +189,8 @@ function Registers({ day, date }: { day: Schemas["RegisterDay"]; date: string })
 
 /** A child's year so far, for their family. */
 async function Child({ student: s }: { student: Schemas["StudentPage"]["students"][number] }) {
-  const year = await read<Schemas["Summary"]>(`/students/${s.id}/attendance`);
+  const [year, results] = await Promise.all([read<Schemas["Summary"]>(`/students/${s.id}/attendance`), read<Schemas["StudentResults"]>(`/students/${s.id}/results`)]);
+  const card = results.cards[0], next = results.upcoming[0];
   const recent = year.marks.slice(0, 15).reverse();
   return (
     <section className="rounded-lg border bg-paper p-5">
@@ -203,6 +216,12 @@ async function Child({ student: s }: { student: Schemas["StudentPage"]["students
             <Link href={`/students/${s.id}/attendance`} className="ml-auto link">Details</Link>
           </p>
         </div>
+      )}
+      {(card || next) && (
+        <ul className="mt-4 grid gap-2 border-t pt-4">
+          {card && <li className="flex flex-wrap justify-between gap-x-4"><span>{card.exam}: <span className="font-semibold">{card.percent}%, grade {card.grade}</span></span><Link href={`/students/${s.id}/results`} className="link">Report card</Link></li>}
+          {next && <li className="text-ink-soft">Next paper: {next.subject}, {showDay(next.date)}, {showTime(next.startsAt)}</li>}
+        </ul>
       )}
     </section>
   );

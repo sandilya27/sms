@@ -30,6 +30,7 @@ export default async function Page({ params, searchParams }: PageProps<"/classes
         <div className="flex flex-wrap gap-2">
           {can("attendance:manage") && <Link href={`/attendance/${id}/month`} className={buttonVariants({ variant: "outline" })}>Attendance</Link>}
           {can("timetable:read") && <Link href={`/timetable?section=${id}`} className={buttonVariants({ variant: "outline" })}>Timetable</Link>}
+          {can("students:manage") && section.students > 0 && <Link href={`/classes/${id}/promote`} className={buttonVariants({ variant: "outline" })}>Move to next year</Link>}
         </div>
       }>{`${section.yearName}. ${section.students} of ${section.capacity} seats taken.`}</PageHeader>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">

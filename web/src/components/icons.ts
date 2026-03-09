@@ -10,6 +10,7 @@ export { CaretUpDownIcon } from "@phosphor-icons/react/dist/ssr/CaretUpDown";
 export { ChalkboardTeacherIcon } from "@phosphor-icons/react/dist/ssr/ChalkboardTeacher";
 export { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr/CheckCircle";
 export { ClockCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ClockCounterClockwise";
+export { ExamIcon } from "@phosphor-icons/react/dist/ssr/Exam";
 export { GearSixIcon } from "@phosphor-icons/react/dist/ssr/GearSix";
 export { HouseIcon } from "@phosphor-icons/react/dist/ssr/House";
 export { IdentificationCardIcon } from "@phosphor-icons/react/dist/ssr/IdentificationCard";

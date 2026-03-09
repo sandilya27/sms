@@ -179,6 +179,76 @@ test("a new school applies, is approved, and gets fully set up", async ({ page, 
   await expect(teacher.getByRole("link", { name: "Late Arrival" })).toHaveCount(0);
   await expect(teacher.getByRole("link", { name: "Add student" })).toHaveCount(0);
 
+  // A term: the school sets an exam, the teacher marks it, and publishing makes the report cards.
+  await page.goto("/classes");
+  await page.getByLabel("Subject").fill("Science");
+  await page.getByRole("button", { name: "Add subject" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Science" })).toBeVisible();
+  await page.goto("/exams");
+  await page.getByLabel("Name").fill("Half-yearly");
+  await page.getByRole("button", { name: "Add exam" }).click();
+  await page.getByRole("link", { name: "Set the papers" }).click();
+  await page.getByRole("checkbox", { name: "Science" }).check();
+  await page.getByLabel("Exam marks, Science").fill("80");
+  await page.getByLabel("Internal marks, Science").fill("20");
+  await page.getByLabel("Date, Science").fill(`${year}-01-10`);
+  await page.getByLabel("Starts, Science").fill("11:00");
+  await page.getByLabel("Ends, Science").fill("09:00");
+  await page.getByRole("button", { name: "Save 1 paper" }).click();
+  await expect(page.getByText("Must be after the start.")).toBeVisible();
+  await page.getByLabel("Ends, Science").fill("13:00");
+  await page.getByRole("button", { name: "Save 1 paper" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+
+  await teacher.goto("/home");
+  await teacher.getByRole("link", { name: /Enter marks for Half-yearly/ }).click();
+  await teacher.getByRole("link", { name: /Science 0 of 2/ }).click();
+  await teacher.getByLabel("Exam marks, Meera Rao").fill("71.5");
+  await teacher.keyboard.press("Enter");
+  await expect(teacher.getByLabel("Exam marks, Vik Rao")).toBeFocused();
+  await teacher.getByLabel("Vik Rao was absent").check();
+  await teacher.getByLabel("Internal marks, Meera Rao").fill("18");
+  await teacher.keyboard.press("Enter");
+  await teacher.keyboard.type("9");
+  await expect(teacher.getByText("2 of 2 entered, 2 not saved")).toBeVisible();
+  await teacher.getByRole("button", { name: "Save marks" }).click();
+  await expect(teacher.getByText("Saved.")).toBeVisible();
+  await teacher.getByRole("link", { name: "Back to Half-yearly" }).click();
+  await teacher.getByRole("link", { name: "Class 5 A" }).click();
+  await expect(teacher.getByRole("row", { name: /Meera Rao/ })).toContainText("89.5%");
+  await teacher.getByLabel("Meera Rao").fill("Curious and careful.");
+  await teacher.getByRole("button", { name: "Save remarks" }).click();
+  await expect(teacher.getByText("Saved.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Back to Half-yearly" }).click();
+  await page.getByRole("button", { name: "Publish results" }).click();
+  await page.getByRole("button", { name: "Publish results" }).click();
+  await expect(page.getByText("Report cards are with families")).toBeVisible();
+  await page.getByRole("link", { name: "Class 5 A" }).click();
+  await page.getByRole("link", { name: "Meera Rao" }).click();
+  await expect(page.getByText("Curious and careful.")).toBeVisible();
+  const pdf = await page.request.get((await page.getByRole("link", { name: "Open PDF" }).getAttribute("href"))!);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
+
+  // The year ends: Meera stays on and Vik leaves.
+  await page.goto("/academic-years");
+  await page.getByLabel("Name").fill("Next year");
+  await page.getByLabel("Starts on").fill(`${year + 1}-01-01`);
+  await page.getByLabel("Ends on").fill(`${year + 1}-12-31`);
+  await page.getByRole("button", { name: "Add year" }).click();
+  await expect(page.getByRole("cell", { name: "Next year" })).toBeVisible();
+  await page.goto("/classes");
+  await page.getByRole("link", { name: "Class 5 A" }).click();
+  await page.getByRole("link", { name: "Move to next year" }).click();
+  await page.getByRole("button", { name: "Copy this year's sections" }).click();
+  await page.getByLabel("Next year for Meera Rao").selectOption("Class 5 A again");
+  await page.getByLabel("Next year for Vik Rao").selectOption("Leaves the school");
+  await expect(page.getByText("1 student will be recorded as left from today.")).toBeVisible();
+  await page.getByRole("button", { name: "Save places and leavers" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await expect(page.getByLabel("Next year for Vik Rao")).toHaveCount(0);
+  await expect(page.getByLabel("Next year for Meera Rao").locator("option:checked")).toHaveText("Class 5 A again");
+
   // Suspending the school ends access at once.
   await owner.goto("/admin/schools");
   const row = owner.getByRole("row").filter({ hasText: school });

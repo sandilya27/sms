@@ -24,6 +24,7 @@ const things: Record<string, string> = {
   employees: "Staff record", enrollments: "Class place", teaching_assignments: "Teaching", invitations: "Invitation", import_matches: "Import matching",
   periods: "Period", timetable_slots: "Lesson", cover_lessons: "Cover", leave_requests: "Leave", attendance_registers: "Register",
   student_attendance: "Student attendance", staff_attendance: "Staff attendance", announcements: "Announcement", users: "Account",
+  exams: "Exam", exam_subjects: "Paper", marks: "Marks", remarks: "Remark", report_cards: "Report card", grade_scales: "Grades",
 };
 const boring = new Set(["id", "created_at", "updated_at", "token_hash"]);
 

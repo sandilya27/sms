@@ -5,6 +5,7 @@ import { SelectField, SendForm, TextField } from "@/components/send-form";
 import { Empty, PageHeader, Panel } from "@/components/ui/page";
 import { Tag } from "@/components/ui/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { YearTabs } from "@/components/year-tabs";
 import type { Schemas } from "@/lib/api";
 import { className, currentYear } from "@/lib/format";
 import { getSchool, read } from "@/lib/server";
@@ -49,15 +50,11 @@ export default async function Page({ searchParams }: PageProps<"/classes">) {
   return (
     <>
       <PageHeader title={manage ? "Classes" : "My classes"}>{`Sections in ${year.name}. Open one to see its students and teachers.`}</PageHeader>
-      <nav aria-label="Year" className="mb-4 flex w-fit flex-wrap gap-1 rounded-md bg-school-wash p-1">
-        {years.map((y) => (
-          <Link key={y.id} href={`/classes?year=${y.id}`} aria-current={y.id === year.id ? "page" : undefined} className={cn("rounded-sm px-3 py-1.5 font-medium", y.id === year.id ? "bg-paper text-school inset-ring inset-ring-rule" : "text-ink-soft hover:text-ink")}>{y.name}</Link>
-        ))}
-      </nav>
+      <YearTabs years={years} current={year.id} path="/classes" />
       <div className={cn("grid items-start gap-5", manage && "xl:grid-cols-[minmax(0,1fr)_20rem]")}>
         {sections.length === 0 ? (
           <Empty title={`No sections in ${year.name}`}>
-            {!manage ? "You haven't been given a class for this year." : classes.length ? "Add the first section with the form on this page." : "Add your classes first, such as LKG or 5, then give each one its sections."}
+            {!manage ? "You haven't been given a class for this year." : classes.length ? <span className="flex flex-wrap items-center gap-3">Add the first section with the form on this page, or bring over last year&apos;s. <ActionButton method="POST" path={`/academic-years/${year.id}/copy-sections`}>Copy last year&apos;s sections</ActionButton></span> : "Add your classes first, such as LKG or 5, then give each one its sections."}
           </Empty>
         ) : (
           <Table label={`Sections in ${year.name}`}>

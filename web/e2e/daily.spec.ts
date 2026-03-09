@@ -108,3 +108,14 @@ test("a student gets a sign-in from the school and chooses their own password", 
   await student.goto("/timetable");
   await expect(student.getByRole("region", { name: "Timetable for Class 5 A" })).toContainText("Mathematics");
 });
+
+test("a parent opens a report card, on a phone", async ({ browser }) => {
+  const phone = await (await browser.newContext({ viewport: { width: 375, height: 812 } })).newPage();
+  await signIn(phone, "parent");
+  await phone.getByRole("button", { name: /Greenfield/ }).click();
+  await phone.getByRole("link", { name: "Report card" }).click();
+  await expect(phone.getByRole("table", { name: "Marks in Half-yearly" })).toContainText("Mathematics");
+  expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  const pdf = await phone.request.get((await phone.getByRole("link", { name: "Open PDF" }).getAttribute("href"))!);
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+});

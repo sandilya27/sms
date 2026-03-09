@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Avatar, Crest } from "@/components/crest";
 import {
   BellIcon, BuildingsIcon, CalendarBlankIcon, CalendarCheckIcon, CalendarDotsIcon, CaretUpDownIcon, ChalkboardTeacherIcon, ClockCounterClockwiseIcon,
-  GearSixIcon, HouseIcon, IdentificationCardIcon, KeyIcon, ListIcon, MagnifyingGlassIcon, MegaphoneIcon, PaletteIcon, StudentIcon, TrayIcon, UmbrellaIcon, XIcon,
+  ExamIcon, GearSixIcon, HouseIcon, IdentificationCardIcon, KeyIcon, ListIcon, MagnifyingGlassIcon, MegaphoneIcon, PaletteIcon, StudentIcon, TrayIcon, UmbrellaIcon, XIcon,
 } from "@/components/icons";
 import { SignOut } from "@/components/sign-out";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 const icons: Record<string, typeof HouseIcon> = {
   home: HouseIcon, students: StudentIcon, staff: IdentificationCardIcon, classes: ChalkboardTeacherIcon, attendance: CalendarCheckIcon, timetable: CalendarDotsIcon,
-  leave: UmbrellaIcon, announcements: MegaphoneIcon, years: CalendarBlankIcon, accounts: KeyIcon, branding: PaletteIcon, settings: GearSixIcon,
+  exams: ExamIcon, leave: UmbrellaIcon, announcements: MegaphoneIcon, years: CalendarBlankIcon, accounts: KeyIcon, branding: PaletteIcon, settings: GearSixIcon,
   log: ClockCounterClockwiseIcon, schools: BuildingsIcon, applications: TrayIcon,
 };
 

@@ -10,6 +10,7 @@ export function navFor(can: (permission: string) => boolean, roles: string[]): N
     { href: "/classes", label: leads ? "Classes" : "My classes", icon: "classes", group: "People", show: can("classes:read") },
     { href: "/attendance", label: "Attendance", icon: "attendance", group: "School day", show: can("attendance:manage") },
     { href: has("teacher") && !leads ? "/timetable/mine" : "/timetable", label: "Timetable", icon: "timetable", group: "School day", show: can("timetable:read") },
+    { href: "/exams", label: "Exams", icon: "exams", group: "School day", show: can("exams:read") },
     { href: "/leave", label: "Leave", icon: "leave", group: "School day", show: can("leave:read") },
     { href: "/announcements", label: "Announcements", icon: "announcements", group: "School day", show: can("announcements:read") },
     { href: "/academic-years", label: "Academic years", icon: "years", group: "Office", show: can("academic_years:read") },
