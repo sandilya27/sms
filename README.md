@@ -2,7 +2,7 @@
 
 A multi-school management platform. Each school gets its own private workspace for academics, attendance, exams, fees and daily operations. A central console manages all the schools.
 
-> **Status: February 2026.** Phases 0 to 2 are built: the foundation, then school setup and people, then attendance, leave, timetable and announcements. The features below are the full plan; the [roadmap](#roadmap) shows what is finished.
+> **Status: March 2026.** Phases 0 to 3 are built: the foundation, then school setup and people, then attendance, leave, timetable and announcements, then exams, report cards and promotion. The features below are the full plan; the [roadmap](#roadmap) shows what is finished.
 
 ## Contents
 
@@ -27,7 +27,7 @@ A multi-school management platform. Each school gets its own private workspace f
 | Attendance | Students once a day or in every period, as each school chooses. Staff attendance, monthly registers, absences excused by approved leave, parents told about absences |
 | Timetable | Weekly timetable, clash prevention, cover lessons when a teacher is away |
 | Leave | Requests, approvals and notes |
-| Exams | Exam schedules, marks, grades, remarks, PDF report cards |
+| Exams | Papers and dates for each class, written and internal marks, each school's own grades and pass mark, remarks, PDF report cards with the school's logo |
 | Fees | Fee structures, invoices, waivers, payments, receipts, defaulter reports |
 | Payroll | Salary structures, monthly payroll, payslips |
 | Admissions | Application, review, interview, offer, conversion to student |
@@ -80,7 +80,7 @@ flowchart LR
   W --> A
   A --> P[(PostgreSQL)]
   J[Go worker] --> P
-  J --> E[Email and PDFs]
+  J --> E[Email]
 ```
 
 - The web app never connects to the database. All rules and permission checks are in the API.
@@ -143,13 +143,13 @@ There is also `principal`, `vice`, `accounts`, `student` and `staff`, all at `@d
 
 Greenfield's own sign-in page is at http://localhost:3000/s/greenfield. Sign in as `admin@demo.test` and open **Branding** to change how the school looks. The design system is at http://localhost:3000/design.
 
-The seed fills in attendance for the three weeks before the day you run it.
+The seed fills in attendance for the three weeks before the day you run it. Greenfield also has a published half-yearly exam and a final exam waiting for marks.
 
 ## Tests
 
 | Command | Folder | Checks |
 |---|---|---|
-| `go test ./...` | `api` | Isolation, permissions, login, invitations, seat limits, imports, attendance, leave, timetable clashes, announcements, school branding and jobs, on a temporary database |
+| `go test ./...` | `api` | Isolation, permissions, login, invitations, seat limits, imports, attendance, leave, timetable clashes, announcements, marks and grades, report cards, promotion, school branding and jobs, on a temporary database |
 | `pnpm e2e` | `web` | Main journeys in a real browser. Uses the seeded development database, and leaves a suspended test school, some test leave and today's register behind |
 | `pnpm lint` and `pnpm types` | `web` | Code style and types |
 
@@ -181,7 +181,7 @@ Docker images and the server setup are not built yet. They come before the pilot
 - [x] **Phase 0:** foundation, school isolation, login, permissions, audit log, design system
 - [x] **Phase 1:** schools, people, classes, CSV import
 - [x] **Phase 2:** attendance, leave, timetable, announcements
-- [ ] **Phase 3:** exams, report cards, promotion
+- [x] **Phase 3:** exams, report cards, promotion
 - [ ] **Phase 4:** fees, receipts, mock online payments
 - [ ] **Pilot:** first real school
 - [ ] **Phase 5:** admissions, payroll

@@ -1,6 +1,6 @@
 # School ERP: Architecture
 
-Status: February 2026. Phases 0 to 2 are built and tested. Later phases are plans.
+Status: March 2026. Phases 0 to 3 are built and tested. Later phases are plans.
 
 ## 1. Decisions
 
@@ -16,7 +16,7 @@ Status: February 2026. Phases 0 to 2 are built and tested. Later phases are plan
 | Jobs | River, separate worker process | Runs on Postgres, so no Redis |
 | Payments | Mock online gateway, plus real recording of cash, cheque and bank transfer | Schools can use fees before a gateway exists |
 | Files / email | Cloudflare R2 / Resend | |
-| PDF | Go library, chosen in Phase 3 | Must handle school logos and non-English names |
+| PDF | `go-pdf/fpdf`, with `go-text/typesetting` for Indian scripts and Noto Sans fonts built in | Handles school logos and names in English and nine Indian scripts, with no browser on the server |
 | Tests | `go test` against real Postgres, Playwright for key journeys | |
 | Repo | One repository: `api/` (Go) and `web/` (pnpm) | |
 
@@ -185,6 +185,8 @@ Super Admin and Plain User are platform-level and get no school access by defaul
 
 A teacher may take the register for any section they teach, and for a lesson they cover on that date. Only the class teacher decides a student's leave; without one, it goes to the school's leaders.
 
+Marks are entered by the section's class teacher, the subject's teacher there, or a leader. Only the class teacher or a leader writes remarks. Leaders set up exams, publish them and move students to the next year. Families see a result only once it is published.
+
 ## 7. Database
 
 Every school table has `id` (uuid), `school_id`, `created_at` and `updated_at`. Students and employees are never deleted; they get a `left_on` date. Classes, subjects and sections can be deleted while nothing uses them. Financial and audit records are never deleted.
@@ -230,6 +232,17 @@ Each school's look (colour, menu, corners, motto) is in `schools`, and its logo 
 Approved leave is not copied into attendance. An absence shows as excused when approved leave covers that date, so the two cannot disagree.
 
 Report cards and payslips store a snapshot when published. Later mark or salary edits do not change them.
+
+Exams work like this:
+
+- A paper is one subject for one class in one exam. It has written marks and, if the school wants, internal marks (CBSE's 80 + 20).
+- An exam can be published only when every student has a mark or is marked absent in every paper. Publishing makes one report card per student, closes the marks and notifies families. To correct a mark, a leader reopens the exam, which withdraws the cards, and publishes again.
+- Percentages are rounded to one decimal place before a grade is chosen. Schools start with the CBSE bands and a 33% pass mark, and can change both.
+- Report card PDFs are drawn from the snapshot when someone opens them, so no file is stored. A class of 60 takes under a tenth of a second.
+- Indian scripts are drawn as shapes in the PDF, so that text prints correctly but can't be searched or copied. Urdu isn't supported yet.
+- Each exam has its own report card. Terms are not combined or weighted, and there are no ranks.
+
+Promotion needs no table of its own: it adds next year's `enrollments` row and leaves this year's alone. Students can be placed a few at a time. Marking someone as leaving sets `left_on` to today and ends their access.
 
 ## 8. Fees and mock payments
 
@@ -278,7 +291,7 @@ A Postgres trigger on every important table saves the old row, new row, user, sc
 | Job | Trigger |
 |---|---|
 | Emails and announcement fan-out | On event |
-| Receipt, report card and payslip PDFs | On publish or payment |
+| Receipt and payslip PDFs, if drawing them on request is too slow | On publish or payment |
 | Monthly payroll draft | Accountant starts it; safe to run again |
 | Overdue books and fees | Daily |
 

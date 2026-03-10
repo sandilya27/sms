@@ -83,6 +83,8 @@ We found little formal research on school software. The evidence is mostly user 
 | Nothing to show | `Empty` |
 | Attendance mark | `Mark`, or `DayMark` when a day has several periods |
 | Taking attendance | `MarkForm` |
+| Entering numbers down a list, such as marks | `MarksForm` in `exams/[id]/marks`. Enter and the arrow keys move down |
+| Switching between academic years | `YearTabs` |
 | Moving between dates | `DayNav` |
 | Group related things | `Panel`; `flush` when it holds a list |
 | Identify a school, a person | `Crest`, `Avatar` |
