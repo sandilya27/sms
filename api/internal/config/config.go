@@ -3,6 +3,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -17,6 +18,9 @@ type Config struct {
 	TrustProxy  bool // read the client IP from X-Forwarded-For
 	ResendKey   string
 	EmailFrom   string
+
+	PaymentGateway string // "mock", or empty for no online payments
+	MockGatewayKey string
 }
 
 func Load() (Config, error) {
@@ -41,6 +45,17 @@ func Load() (Config, error) {
 	c.TrustProxy = os.Getenv("TRUST_PROXY") == "true"
 	c.ResendKey = get("RESEND_API_KEY", "")
 	c.EmailFrom = get("EMAIL_FROM", "School ERP <no-reply@localhost>")
+	// The mock says money arrived when none did, so it must never run where money is real.
+	if c.PaymentGateway = os.Getenv("PAYMENT_GATEWAY"); c.PaymentGateway == "" && !c.Production {
+		c.PaymentGateway = "mock"
+	}
+	c.MockGatewayKey = "dev-mock-gateway"
+	switch {
+	case c.PaymentGateway == "mock" && c.Production:
+		return c, errors.New("PAYMENT_GATEWAY=mock is for practice and can't be used in production")
+	case c.PaymentGateway != "mock" && c.PaymentGateway != "":
+		return c, fmt.Errorf("unknown PAYMENT_GATEWAY %q", c.PaymentGateway)
+	}
 	if len(missing) > 0 {
 		return c, fmt.Errorf("missing settings: %s", strings.Join(missing, ", "))
 	}

@@ -135,6 +135,21 @@ func (q *Queries) ClearMark(ctx context.Context, arg ClearMarkParams) error {
 	return err
 }
 
+const copyFeeAmounts = `-- name: CopyFeeAmounts :exec
+insert into fee_components (school_id, structure_id, class_id, position, name, amount)
+select k.school_id, $1::uuid, k.class_id, k.position, k.name, k.amount from fee_components k where k.structure_id = $2
+`
+
+type CopyFeeAmountsParams struct {
+	ToFee   uuid.UUID
+	FromFee uuid.UUID
+}
+
+func (q *Queries) CopyFeeAmounts(ctx context.Context, arg CopyFeeAmountsParams) error {
+	_, err := q.db.Exec(ctx, copyFeeAmounts, arg.ToFee, arg.FromFee)
+	return err
+}
+
 const copyPapers = `-- name: CopyPapers :exec
 insert into exam_subjects (school_id, exam_id, class_id, subject_id, max_marks, internal_max)
 select p.school_id, $1::uuid, p.class_id, p.subject_id, p.max_marks, p.internal_max from exam_subjects p where p.exam_id = $2
@@ -199,6 +214,28 @@ func (q *Queries) CountAttempt(ctx context.Context, arg CountAttemptParams) (int
 	var attempts int32
 	err := row.Scan(&attempts)
 	return attempts, err
+}
+
+const countFeePaid = `-- name: CountFeePaid :one
+select count(*) from invoices i join invoice_balances b on b.id = i.id where i.structure_id = $1 and i.voided_at is null and b.paid <> b.refunded
+`
+
+func (q *Queries) CountFeePaid(ctx context.Context, structureID *uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countFeePaid, structureID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countFeeWaiting = `-- name: CountFeeWaiting :one
+select count(*) from fee_waiting($1)
+`
+
+func (q *Queries) CountFeeWaiting(ctx context.Context, pStructure uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countFeeWaiting, pStructure)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const countSeats = `-- name: CountSeats :one
@@ -277,6 +314,29 @@ func (q *Queries) CreateAnnouncement(ctx context.Context, arg CreateAnnouncement
 	return id, err
 }
 
+const createAttempt = `-- name: CreateAttempt :one
+insert into payment_attempts (school_id, invoice_id, amount, provider, created_by) values ($1, $2, $3, $4, current_app_user()) returning id
+`
+
+type CreateAttemptParams struct {
+	SchoolID  uuid.UUID
+	InvoiceID uuid.UUID
+	Amount    int64
+	Provider  string
+}
+
+func (q *Queries) CreateAttempt(ctx context.Context, arg CreateAttemptParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createAttempt,
+		arg.SchoolID,
+		arg.InvoiceID,
+		arg.Amount,
+		arg.Provider,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createClass = `-- name: CreateClass :one
 insert into classes (school_id, name, position)
 values ($1, $2, (select coalesce(max(position), 0) + 1 from classes))
@@ -347,6 +407,116 @@ func (q *Queries) CreateExam(ctx context.Context, arg CreateExamParams) (uuid.UU
 	return id, err
 }
 
+const createFee = `-- name: CreateFee :one
+insert into fee_structures (school_id, year_id, name, due_on) values ($1, $2, $3, $4::text::date) returning id
+`
+
+type CreateFeeParams struct {
+	SchoolID uuid.UUID
+	YearID   uuid.UUID
+	Name     string
+	DueOn    string
+}
+
+func (q *Queries) CreateFee(ctx context.Context, arg CreateFeeParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createFee,
+		arg.SchoolID,
+		arg.YearID,
+		arg.Name,
+		arg.DueOn,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createInvoice = `-- name: CreateInvoice :one
+insert into invoices (school_id, number, student_id, title, section, issued_on, due_on)
+values ($1, $2, $3, $4, $5, $6::text::date, $7::text::date) returning id
+`
+
+type CreateInvoiceParams struct {
+	SchoolID  uuid.UUID
+	Number    string
+	StudentID uuid.UUID
+	Title     string
+	Section   string
+	IssuedOn  string
+	DueOn     string
+}
+
+func (q *Queries) CreateInvoice(ctx context.Context, arg CreateInvoiceParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createInvoice,
+		arg.SchoolID,
+		arg.Number,
+		arg.StudentID,
+		arg.Title,
+		arg.Section,
+		arg.IssuedOn,
+		arg.DueOn,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createInvoiceLine = `-- name: CreateInvoiceLine :exec
+insert into invoice_lines (school_id, invoice_id, position, name, amount) values ($1, $2, $3, $4, $5)
+`
+
+type CreateInvoiceLineParams struct {
+	SchoolID  uuid.UUID
+	InvoiceID uuid.UUID
+	Position  int32
+	Name      string
+	Amount    int64
+}
+
+func (q *Queries) CreateInvoiceLine(ctx context.Context, arg CreateInvoiceLineParams) error {
+	_, err := q.db.Exec(ctx, createInvoiceLine,
+		arg.SchoolID,
+		arg.InvoiceID,
+		arg.Position,
+		arg.Name,
+		arg.Amount,
+	)
+	return err
+}
+
+const createPayment = `-- name: CreatePayment :one
+insert into payments (school_id, invoice_id, request_id, number, amount, method, reference, received_on, receipt, recorded_by)
+values ($1, $2, $3, $4, $5, $6, $7, $9::text::date, $8, current_app_user()) returning id
+`
+
+type CreatePaymentParams struct {
+	SchoolID   uuid.UUID
+	InvoiceID  uuid.UUID
+	RequestID  uuid.UUID
+	Number     string
+	Amount     int64
+	Method     string
+	Reference  string
+	Receipt    json.RawMessage
+	ReceivedOn string
+}
+
+func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createPayment,
+		arg.SchoolID,
+		arg.InvoiceID,
+		arg.RequestID,
+		arg.Number,
+		arg.Amount,
+		arg.Method,
+		arg.Reference,
+		arg.Receipt,
+		arg.ReceivedOn,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createPeriod = `-- name: CreatePeriod :one
 insert into periods (school_id, name, starts_at, ends_at) values ($1, $2, $3::text::time, $4::text::time) returning id
 `
@@ -368,6 +538,34 @@ func (q *Queries) CreatePeriod(ctx context.Context, arg CreatePeriodParams) (uui
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const createRefund = `-- name: CreateRefund :exec
+insert into refunds (school_id, payment_id, request_id, amount, method, reason, refunded_on, recorded_by)
+values ($1, $2, $3, $4, $5, $6, $7::text::date, current_app_user())
+`
+
+type CreateRefundParams struct {
+	SchoolID   uuid.UUID
+	PaymentID  uuid.UUID
+	RequestID  uuid.UUID
+	Amount     int64
+	Method     string
+	Reason     string
+	RefundedOn string
+}
+
+func (q *Queries) CreateRefund(ctx context.Context, arg CreateRefundParams) error {
+	_, err := q.db.Exec(ctx, createRefund,
+		arg.SchoolID,
+		arg.PaymentID,
+		arg.RequestID,
+		arg.Amount,
+		arg.Method,
+		arg.Reason,
+		arg.RefundedOn,
+	)
+	return err
 }
 
 const createReportCards = `-- name: CreateReportCards :exec
@@ -529,6 +727,44 @@ func (q *Queries) CreateSubject(ctx context.Context, arg CreateSubjectParams) (u
 	return id, err
 }
 
+const createWaiver = `-- name: CreateWaiver :one
+insert into waivers (school_id, invoice_id, amount, reason, requested_by) values ($1, $2, $3, $4, current_app_user()) returning id
+`
+
+type CreateWaiverParams struct {
+	SchoolID  uuid.UUID
+	InvoiceID uuid.UUID
+	Amount    int64
+	Reason    string
+}
+
+func (q *Queries) CreateWaiver(ctx context.Context, arg CreateWaiverParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createWaiver,
+		arg.SchoolID,
+		arg.InvoiceID,
+		arg.Amount,
+		arg.Reason,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const currentSection = `-- name: CurrentSection :one
+select coalesce((
+  select c.name || ' ' || x.name from enrollments e join academic_years y on y.id = e.year_id
+  join sections x on x.id = e.section_id join classes c on c.id = x.class_id
+  where e.student_id = $1 order by (current_date between y.starts_on and y.ends_on) desc, y.starts_on desc limit 1), '')::text
+`
+
+// The student's class this year, or the last one they were in.
+func (q *Queries) CurrentSection(ctx context.Context, studentID uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, currentSection, studentID)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const decideApplication = `-- name: DecideApplication :exec
 update school_applications set status = $2, reason = $3, opened_school = $4, decided_at = now() where id = $1
 `
@@ -573,6 +809,20 @@ func (q *Queries) DecideLeave(ctx context.Context, arg DecideLeaveParams) (int64
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const decideWaiver = `-- name: DecideWaiver :exec
+update waivers set status = $2, decided_by = current_app_user(), decided_at = now(), updated_at = now() where id = $1
+`
+
+type DecideWaiverParams struct {
+	ID     uuid.UUID
+	Status string
+}
+
+func (q *Queries) DecideWaiver(ctx context.Context, arg DecideWaiverParams) error {
+	_, err := q.db.Exec(ctx, decideWaiver, arg.ID, arg.Status)
+	return err
 }
 
 const deleteAnnouncement = `-- name: DeleteAnnouncement :execrows
@@ -658,6 +908,18 @@ delete from auth_tokens where expires_at < now() - interval '1 day'
 
 func (q *Queries) DeleteExpiredTokens(ctx context.Context) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteExpiredTokens)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteFee = `-- name: DeleteFee :execrows
+delete from fee_structures where id = $1
+`
+
+func (q *Queries) DeleteFee(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteFee, id)
 	if err != nil {
 		return 0, err
 	}
@@ -787,6 +1049,20 @@ func (q *Queries) DeleteUserSessions(ctx context.Context, userID uuid.UUID) erro
 	return err
 }
 
+const dropFeeAmounts = `-- name: DropFeeAmounts :exec
+delete from fee_components where structure_id = $1 and class_id = $2
+`
+
+type DropFeeAmountsParams struct {
+	StructureID uuid.UUID
+	ClassID     uuid.UUID
+}
+
+func (q *Queries) DropFeeAmounts(ctx context.Context, arg DropFeeAmountsParams) error {
+	_, err := q.db.Exec(ctx, dropFeeAmounts, arg.StructureID, arg.ClassID)
+	return err
+}
+
 const dropPapers = `-- name: DropPapers :exec
 delete from exam_subjects where exam_id = $1 and class_id = $2 and subject_id <> all ($3::uuid[])
 `
@@ -831,6 +1107,17 @@ update auth_tokens set used_at = now() where user_id = $1 and used_at is null
 func (q *Queries) ExpireUserTokens(ctx context.Context, userID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, expireUserTokens, userID)
 	return err
+}
+
+const findPayment = `-- name: FindPayment :one
+select id from payments where request_id = $1
+`
+
+func (q *Queries) FindPayment(ctx context.Context, requestID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, findPayment, requestID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const findStudentLogin = `-- name: FindStudentLogin :one
@@ -965,6 +1252,37 @@ func (q *Queries) GetExam(ctx context.Context, id uuid.UUID) (GetExamRow, error)
 	return i, err
 }
 
+const getFee = `-- name: GetFee :one
+select f.id, f.name, f.year_id, y.name as year, to_char(f.due_on, 'YYYY-MM-DD')::text as due_on, f.issued_at,
+  (select count(*) from fee_waiting(f.id)) as waiting
+from fee_structures f join academic_years y on y.id = f.year_id where f.id = $1
+`
+
+type GetFeeRow struct {
+	ID       uuid.UUID
+	Name     string
+	YearID   uuid.UUID
+	Year     string
+	DueOn    string
+	IssuedAt *time.Time
+	Waiting  int64
+}
+
+func (q *Queries) GetFee(ctx context.Context, id uuid.UUID) (GetFeeRow, error) {
+	row := q.db.QueryRow(ctx, getFee, id)
+	var i GetFeeRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.YearID,
+		&i.Year,
+		&i.DueOn,
+		&i.IssuedAt,
+		&i.Waiting,
+	)
+	return i, err
+}
+
 const getGradeScale = `-- name: GetGradeScale :one
 select bands, pass_percent from grade_scales where school_id = $1
 `
@@ -978,6 +1296,63 @@ func (q *Queries) GetGradeScale(ctx context.Context, schoolID uuid.UUID) (GetGra
 	row := q.db.QueryRow(ctx, getGradeScale, schoolID)
 	var i GetGradeScaleRow
 	err := row.Scan(&i.Bands, &i.PassPercent)
+	return i, err
+}
+
+const getInvoice = `-- name: GetInvoice :one
+select i.id, i.number, i.student_id, s.name as student, s.admission_no, i.structure_id, i.title, i.section, to_char(i.issued_on, 'YYYY-MM-DD')::text as issued_on,
+  to_char(i.due_on, 'YYYY-MM-DD')::text as due_on, i.voided_at, i.void_reason, b.billed, b.waived, b.paid, b.refunded, b.balance
+from invoices i join invoice_balances b on b.id = i.id join students s on s.id = i.student_id
+where i.id = $1 and can_see_student(i.student_id, $2::int)
+`
+
+type GetInvoiceParams struct {
+	ID    uuid.UUID
+	Scope int32
+}
+
+type GetInvoiceRow struct {
+	ID          uuid.UUID
+	Number      string
+	StudentID   uuid.UUID
+	Student     string
+	AdmissionNo string
+	StructureID *uuid.UUID
+	Title       string
+	Section     string
+	IssuedOn    string
+	DueOn       string
+	VoidedAt    *time.Time
+	VoidReason  string
+	Billed      int64
+	Waived      int64
+	Paid        int64
+	Refunded    int64
+	Balance     int64
+}
+
+func (q *Queries) GetInvoice(ctx context.Context, arg GetInvoiceParams) (GetInvoiceRow, error) {
+	row := q.db.QueryRow(ctx, getInvoice, arg.ID, arg.Scope)
+	var i GetInvoiceRow
+	err := row.Scan(
+		&i.ID,
+		&i.Number,
+		&i.StudentID,
+		&i.Student,
+		&i.AdmissionNo,
+		&i.StructureID,
+		&i.Title,
+		&i.Section,
+		&i.IssuedOn,
+		&i.DueOn,
+		&i.VoidedAt,
+		&i.VoidReason,
+		&i.Billed,
+		&i.Waived,
+		&i.Paid,
+		&i.Refunded,
+		&i.Balance,
+	)
 	return i, err
 }
 
@@ -1019,6 +1394,45 @@ func (q *Queries) GetMarkSheet(ctx context.Context, arg GetMarkSheetParams) (Get
 		&i.Subject,
 		&i.MaxMarks,
 		&i.InternalMax,
+	)
+	return i, err
+}
+
+const getPayment = `-- name: GetPayment :one
+select p.id, p.invoice_id, p.number, p.amount, p.method, p.receipt, to_char(p.received_on, 'YYYY-MM-DD')::text as received_on,
+  coalesce((select sum(r.amount) from refunds r where r.payment_id = p.id), 0)::bigint as refunded
+from payments p join invoices i on i.id = p.invoice_id
+where p.id = $1 and can_see_student(i.student_id, $2::int)
+`
+
+type GetPaymentParams struct {
+	ID    uuid.UUID
+	Scope int32
+}
+
+type GetPaymentRow struct {
+	ID         uuid.UUID
+	InvoiceID  uuid.UUID
+	Number     string
+	Amount     int64
+	Method     string
+	Receipt    json.RawMessage
+	ReceivedOn string
+	Refunded   int64
+}
+
+func (q *Queries) GetPayment(ctx context.Context, arg GetPaymentParams) (GetPaymentRow, error) {
+	row := q.db.QueryRow(ctx, getPayment, arg.ID, arg.Scope)
+	var i GetPaymentRow
+	err := row.Scan(
+		&i.ID,
+		&i.InvoiceID,
+		&i.Number,
+		&i.Amount,
+		&i.Method,
+		&i.Receipt,
+		&i.ReceivedOn,
+		&i.Refunded,
 	)
 	return i, err
 }
@@ -1335,6 +1749,34 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 	return i, err
 }
 
+const getWaiver = `-- name: GetWaiver :one
+select w.id, w.invoice_id, w.amount, w.status, (w.requested_by is distinct from current_app_user() and not exists (
+    select from student_guardians l join guardians g on g.id = l.guardian_id where l.student_id = i.student_id and g.user_id = current_app_user()))::boolean as yours
+from waivers w join invoices i on i.id = w.invoice_id where w.id = $1
+`
+
+type GetWaiverRow struct {
+	ID        uuid.UUID
+	InvoiceID uuid.UUID
+	Amount    int64
+	Status    string
+	Yours     bool
+}
+
+// yours: neither asked for by this person nor for their own child.
+func (q *Queries) GetWaiver(ctx context.Context, id uuid.UUID) (GetWaiverRow, error) {
+	row := q.db.QueryRow(ctx, getWaiver, id)
+	var i GetWaiverRow
+	err := row.Scan(
+		&i.ID,
+		&i.InvoiceID,
+		&i.Amount,
+		&i.Status,
+		&i.Yours,
+	)
+	return i, err
+}
+
 const inviteEmployee = `-- name: InviteEmployee :one
 insert into invitations (school_id, email, role, employee_id)
 select school_id, email, $1, id from employees where employees.id = $2 and email <> '' and left_on is null
@@ -1397,6 +1839,42 @@ func (q *Queries) IsAdmin(ctx context.Context, userID uuid.UUID) (bool, error) {
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const issueInvoices = `-- name: IssueInvoices :one
+with made as (
+  insert into invoices (school_id, number, student_id, structure_id, title, section, issued_on, due_on)
+  select f.school_id, 'INV-' || lpad(($2::bigint + w.place - 1)::text, greatest(5, length(($2::bigint + w.place - 1)::text)), '0'),
+    w.student_id, f.id, f.name, w.section, $3::text::date, f.due_on
+  from fee_structures f cross join fee_waiting(f.id) w
+  where f.id = $1 and w.place <= $4::bigint
+  returning id, student_id
+), lines as (
+  insert into invoice_lines (school_id, invoice_id, position, name, amount)
+  select k.school_id, m.id, k.position, k.name, k.amount
+  from made m join fee_waiting($1) w on w.student_id = m.student_id
+  join fee_components k on k.structure_id = $1 and k.class_id = w.class_id
+)
+select count(*) from made
+`
+
+type IssueInvoicesParams struct {
+	ID       uuid.UUID
+	First    int64
+	IssuedOn string
+	N        int64
+}
+
+func (q *Queries) IssueInvoices(ctx context.Context, arg IssueInvoicesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, issueInvoices,
+		arg.ID,
+		arg.First,
+		arg.IssuedOn,
+		arg.N,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const linkGuardian = `-- name: LinkGuardian :exec
@@ -1719,6 +2197,73 @@ func (q *Queries) ListClasses(ctx context.Context) ([]ListClassesRow, error) {
 	return items, nil
 }
 
+const listCollections = `-- name: ListCollections :many
+select p.id as payment_id, i.id as invoice_id, to_char(t.date, 'YYYY-MM-DD')::text as date, t.kind, p.number, i.number as invoice, i.title, s.name as student, s.admission_no, i.section, t.method, t.detail, t.amount
+from (
+  select id as payment_id, received_on as date, 'payment'::text as kind, method, reference as detail, amount, created_at from payments
+  union all
+  select payment_id, refunded_on, 'refund', method, reason, -amount, created_at from refunds) t
+join payments p on p.id = t.payment_id join invoices i on i.id = p.invoice_id join students s on s.id = i.student_id
+where t.date between $1::text::date and $2::text::date
+order by t.date, t.created_at
+`
+
+type ListCollectionsParams struct {
+	FromDate string
+	ToDate   string
+}
+
+type ListCollectionsRow struct {
+	PaymentID   uuid.UUID
+	InvoiceID   uuid.UUID
+	Date        string
+	Kind        string
+	Number      string
+	Invoice     string
+	Title       string
+	Student     string
+	AdmissionNo string
+	Section     string
+	Method      string
+	Detail      string
+	Amount      int64
+}
+
+// Payments and refunds in the order an accountant checks them against the bank. Refunds are below zero.
+func (q *Queries) ListCollections(ctx context.Context, arg ListCollectionsParams) ([]ListCollectionsRow, error) {
+	rows, err := q.db.Query(ctx, listCollections, arg.FromDate, arg.ToDate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCollectionsRow
+	for rows.Next() {
+		var i ListCollectionsRow
+		if err := rows.Scan(
+			&i.PaymentID,
+			&i.InvoiceID,
+			&i.Date,
+			&i.Kind,
+			&i.Number,
+			&i.Invoice,
+			&i.Title,
+			&i.Student,
+			&i.AdmissionNo,
+			&i.Section,
+			&i.Method,
+			&i.Detail,
+			&i.Amount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCover = `-- name: ListCover :many
 select s.id as slot_id, s.period_id, p.name as period, to_char(p.starts_at, 'HH24:MI')::text as starts_at,
   (c.name || ' ' || x.name)::text as section, coalesce(j.name, '')::text as subject, m.name as teacher, employee_away(m.id, $1::text::date)::text as reason,
@@ -2026,6 +2571,88 @@ func (q *Queries) ListExams(ctx context.Context, yearID uuid.UUID) ([]ListExamsR
 	return items, nil
 }
 
+const listFeeAmounts = `-- name: ListFeeAmounts :many
+select k.class_id, k.name, k.amount from fee_components k join classes c on c.id = k.class_id where k.structure_id = $1 order by c.position, c.name, k.position
+`
+
+type ListFeeAmountsRow struct {
+	ClassID uuid.UUID
+	Name    string
+	Amount  int64
+}
+
+func (q *Queries) ListFeeAmounts(ctx context.Context, structureID uuid.UUID) ([]ListFeeAmountsRow, error) {
+	rows, err := q.db.Query(ctx, listFeeAmounts, structureID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListFeeAmountsRow
+	for rows.Next() {
+		var i ListFeeAmountsRow
+		if err := rows.Scan(&i.ClassID, &i.Name, &i.Amount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFees = `-- name: ListFees :many
+select f.id, f.name, to_char(f.due_on, 'YYYY-MM-DD')::text as due_on, f.issued_at,
+  count(b.id) filter (where i.voided_at is null) as invoices, coalesce(sum(b.billed), 0)::bigint as billed, coalesce(sum(b.waived), 0)::bigint as waived,
+  coalesce(sum(b.paid - b.refunded), 0)::bigint as collected, coalesce(sum(greatest(b.balance, 0)), 0)::bigint as unpaid
+from fee_structures f left join invoices i on i.structure_id = f.id left join invoice_balances b on b.id = i.id
+where f.year_id = $1
+group by f.id
+order by f.due_on, f.created_at
+`
+
+type ListFeesRow struct {
+	ID        uuid.UUID
+	Name      string
+	DueOn     string
+	IssuedAt  *time.Time
+	Invoices  int64
+	Billed    int64
+	Waived    int64
+	Collected int64
+	Unpaid    int64
+}
+
+func (q *Queries) ListFees(ctx context.Context, yearID uuid.UUID) ([]ListFeesRow, error) {
+	rows, err := q.db.Query(ctx, listFees, yearID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListFeesRow
+	for rows.Next() {
+		var i ListFeesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.DueOn,
+			&i.IssuedAt,
+			&i.Invoices,
+			&i.Billed,
+			&i.Waived,
+			&i.Collected,
+			&i.Unpaid,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFreeTeachers = `-- name: ListFreeTeachers :many
 select p.id as period_id, m.id, m.name
 from periods p cross join employees m
@@ -2138,6 +2765,110 @@ func (q *Queries) ListInvitations(ctx context.Context) ([]ListInvitationsRow, er
 			&i.Role,
 			&i.CreatedAt,
 			&i.Expired,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listInvoiceLines = `-- name: ListInvoiceLines :many
+select name, amount from invoice_lines where invoice_id = $1 order by position
+`
+
+type ListInvoiceLinesRow struct {
+	Name   string
+	Amount int64
+}
+
+func (q *Queries) ListInvoiceLines(ctx context.Context, invoiceID uuid.UUID) ([]ListInvoiceLinesRow, error) {
+	rows, err := q.db.Query(ctx, listInvoiceLines, invoiceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListInvoiceLinesRow
+	for rows.Next() {
+		var i ListInvoiceLinesRow
+		if err := rows.Scan(&i.Name, &i.Amount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listInvoices = `-- name: ListInvoices :many
+select i.id, i.number, i.title, s.name as student, s.admission_no, i.section, to_char(i.due_on, 'YYYY-MM-DD')::text as due_on, i.voided_at, b.billed, b.waived, b.paid, b.refunded, b.balance, count(*) over () as total
+from invoices i join invoice_balances b on b.id = i.id join students s on s.id = i.student_id
+where ($1::uuid is null or i.structure_id = $1)
+  and ($2::text = '' or strpos(lower(s.name), lower($2)) > 0 or lower($2) in (lower(s.admission_no), lower(i.number), lower(i.section)))
+  and case $3::text when 'unpaid' then b.balance > 0 when 'paid' then b.balance = 0 and i.voided_at is null when 'overpaid' then b.balance < 0 when 'void' then i.voided_at is not null else true end
+order by i.created_at desc, length(i.number), i.number
+limit 50 offset $4::int
+`
+
+type ListInvoicesParams struct {
+	FeeID  *uuid.UUID
+	Search string
+	State  string
+	Skip   int32
+}
+
+type ListInvoicesRow struct {
+	ID          uuid.UUID
+	Number      string
+	Title       string
+	Student     string
+	AdmissionNo string
+	Section     string
+	DueOn       string
+	VoidedAt    *time.Time
+	Billed      int64
+	Waived      int64
+	Paid        int64
+	Refunded    int64
+	Balance     int64
+	Total       int64
+}
+
+// Numbers follow class order, so one fee's invoices read class by class.
+func (q *Queries) ListInvoices(ctx context.Context, arg ListInvoicesParams) ([]ListInvoicesRow, error) {
+	rows, err := q.db.Query(ctx, listInvoices,
+		arg.FeeID,
+		arg.Search,
+		arg.State,
+		arg.Skip,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListInvoicesRow
+	for rows.Next() {
+		var i ListInvoicesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.Title,
+			&i.Student,
+			&i.AdmissionNo,
+			&i.Section,
+			&i.DueOn,
+			&i.VoidedAt,
+			&i.Billed,
+			&i.Waived,
+			&i.Paid,
+			&i.Refunded,
+			&i.Balance,
+			&i.Total,
 		); err != nil {
 			return nil, err
 		}
@@ -2725,6 +3456,105 @@ func (q *Queries) ListPapers(ctx context.Context, examID uuid.UUID) ([]ListPaper
 	return items, nil
 }
 
+const listPayments = `-- name: ListPayments :many
+select p.id, p.number, p.amount, p.method, p.reference, to_char(p.received_on, 'YYYY-MM-DD')::text as received_on, coalesce(u.name, '')::text as recorded_by
+from payments p left join users u on u.id = p.recorded_by where p.invoice_id = $1 order by p.received_on, p.created_at
+`
+
+type ListPaymentsRow struct {
+	ID         uuid.UUID
+	Number     string
+	Amount     int64
+	Method     string
+	Reference  string
+	ReceivedOn string
+	RecordedBy string
+}
+
+func (q *Queries) ListPayments(ctx context.Context, invoiceID uuid.UUID) ([]ListPaymentsRow, error) {
+	rows, err := q.db.Query(ctx, listPayments, invoiceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPaymentsRow
+	for rows.Next() {
+		var i ListPaymentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.Amount,
+			&i.Method,
+			&i.Reference,
+			&i.ReceivedOn,
+			&i.RecordedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPendingWaivers = `-- name: ListPendingWaivers :many
+select w.id, w.amount, w.reason, coalesce(u.name, '')::text as requested_by, w.created_at, i.id as invoice_id, i.number, i.title, i.section, s.name as student, b.balance,
+  (w.requested_by is distinct from current_app_user() and not exists (
+    select from student_guardians l join guardians g on g.id = l.guardian_id where l.student_id = i.student_id and g.user_id = current_app_user()))::boolean as yours
+from waivers w join invoices i on i.id = w.invoice_id join invoice_balances b on b.id = i.id join students s on s.id = i.student_id left join users u on u.id = w.requested_by
+where w.status = 'pending' and i.voided_at is null order by w.created_at
+`
+
+type ListPendingWaiversRow struct {
+	ID          uuid.UUID
+	Amount      int64
+	Reason      string
+	RequestedBy string
+	CreatedAt   time.Time
+	InvoiceID   uuid.UUID
+	Number      string
+	Title       string
+	Section     string
+	Student     string
+	Balance     int64
+	Yours       bool
+}
+
+func (q *Queries) ListPendingWaivers(ctx context.Context) ([]ListPendingWaiversRow, error) {
+	rows, err := q.db.Query(ctx, listPendingWaivers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPendingWaiversRow
+	for rows.Next() {
+		var i ListPendingWaiversRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Amount,
+			&i.Reason,
+			&i.RequestedBy,
+			&i.CreatedAt,
+			&i.InvoiceID,
+			&i.Number,
+			&i.Title,
+			&i.Section,
+			&i.Student,
+			&i.Balance,
+			&i.Yours,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPeriodRegisters = `-- name: ListPeriodRegisters :many
 select x.id as section_id, (c.name || ' ' || x.name)::text as section, r.updated_at as taken_at, coalesce(u.name, '')::text as taken_by,
   (select count(*) from student_attendance a where a.register_id = r.id and a.status = 'absent') as absent,
@@ -2964,6 +3794,49 @@ func (q *Queries) ListRecentDays(ctx context.Context, arg ListRecentDaysParams) 
 	for rows.Next() {
 		var i ListRecentDaysRow
 		if err := rows.Scan(&i.Date, &i.Marks, &i.Attended); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRefunds = `-- name: ListRefunds :many
+select r.id, r.payment_id, r.amount, r.method, r.reason, to_char(r.refunded_on, 'YYYY-MM-DD')::text as refunded_on, coalesce(u.name, '')::text as recorded_by
+from refunds r join payments p on p.id = r.payment_id left join users u on u.id = r.recorded_by where p.invoice_id = $1 order by r.refunded_on, r.created_at
+`
+
+type ListRefundsRow struct {
+	ID         uuid.UUID
+	PaymentID  uuid.UUID
+	Amount     int64
+	Method     string
+	Reason     string
+	RefundedOn string
+	RecordedBy string
+}
+
+func (q *Queries) ListRefunds(ctx context.Context, invoiceID uuid.UUID) ([]ListRefundsRow, error) {
+	rows, err := q.db.Query(ctx, listRefunds, invoiceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRefundsRow
+	for rows.Next() {
+		var i ListRefundsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PaymentID,
+			&i.Amount,
+			&i.Method,
+			&i.Reason,
+			&i.RefundedOn,
+			&i.RecordedBy,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -3485,6 +4358,62 @@ func (q *Queries) ListStudentDays(ctx context.Context, arg ListStudentDaysParams
 	return items, nil
 }
 
+const listStudentInvoices = `-- name: ListStudentInvoices :many
+select i.id, i.number, i.title, to_char(i.due_on, 'YYYY-MM-DD')::text as due_on, i.voided_at, b.billed, b.waived, b.paid, b.refunded, b.balance
+from invoices i join invoice_balances b on b.id = i.id
+where i.student_id = $1 and can_see_student(i.student_id, $2::int) and ($2::int >= 3 or i.voided_at is null or b.balance <> 0)
+order by i.due_on desc, i.created_at desc
+`
+
+type ListStudentInvoicesParams struct {
+	StudentID uuid.UUID
+	Scope     int32
+}
+
+type ListStudentInvoicesRow struct {
+	ID       uuid.UUID
+	Number   string
+	Title    string
+	DueOn    string
+	VoidedAt *time.Time
+	Billed   int64
+	Waived   int64
+	Paid     int64
+	Refunded int64
+	Balance  int64
+}
+
+func (q *Queries) ListStudentInvoices(ctx context.Context, arg ListStudentInvoicesParams) ([]ListStudentInvoicesRow, error) {
+	rows, err := q.db.Query(ctx, listStudentInvoices, arg.StudentID, arg.Scope)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListStudentInvoicesRow
+	for rows.Next() {
+		var i ListStudentInvoicesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.Title,
+			&i.DueOn,
+			&i.VoidedAt,
+			&i.Billed,
+			&i.Waived,
+			&i.Paid,
+			&i.Refunded,
+			&i.Balance,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStudentPapers = `-- name: ListStudentPapers :many
 select a.name as exam, j.name as subject, to_char(p.date, 'YYYY-MM-DD')::text as date, to_char(p.starts_at, 'HH24:MI')::text as starts_at, to_char(p.ends_at, 'HH24:MI')::text as ends_at, p.max_marks
 from enrollments e
@@ -3704,6 +4633,119 @@ func (q *Queries) ListTimetableSections(ctx context.Context, arg ListTimetableSe
 	return items, nil
 }
 
+const listUnpaid = `-- name: ListUnpaid :many
+select s.id as student_id, s.name, s.admission_no, (s.left_on is not null)::boolean as has_left, coalesce(cl.section, '')::text as section, coalesce(gu.name, '')::text as guardian, coalesce(gu.phone, '')::text as phone,
+  o.amount, o.invoices, o.oldest
+from (
+  select i.student_id, sum(b.balance)::bigint as amount, count(*) as invoices, to_char(min(i.due_on), 'YYYY-MM-DD')::text as oldest
+  from invoices i join invoice_balances b on b.id = i.id
+  where i.voided_at is null and i.due_on < $1::text::date and b.balance > 0
+  group by i.student_id) o
+join students s on s.id = o.student_id
+left join (
+  select distinct on (e.student_id) e.student_id, x.class_id, c.name || ' ' || x.name as section
+  from enrollments e join academic_years y on y.id = e.year_id join sections x on x.id = e.section_id join classes c on c.id = x.class_id
+  order by e.student_id, ($1::text::date between y.starts_on and y.ends_on) desc, y.starts_on desc) cl on cl.student_id = s.id
+left join (
+  select distinct on (l.student_id) l.student_id, g.name, g.phone from student_guardians l join guardians g on g.id = l.guardian_id order by l.student_id, l.created_at, g.name) gu on gu.student_id = s.id
+where $2::uuid is null or cl.class_id = $2
+order by o.amount desc, s.name
+`
+
+type ListUnpaidParams struct {
+	Today   string
+	ClassID *uuid.UUID
+}
+
+type ListUnpaidRow struct {
+	StudentID   uuid.UUID
+	Name        string
+	AdmissionNo string
+	HasLeft     bool
+	Section     string
+	Guardian    string
+	Phone       string
+	Amount      int64
+	Invoices    int64
+	Oldest      string
+}
+
+// Everyone with something past its due date, most owed first. People who have left still owe it.
+func (q *Queries) ListUnpaid(ctx context.Context, arg ListUnpaidParams) ([]ListUnpaidRow, error) {
+	rows, err := q.db.Query(ctx, listUnpaid, arg.Today, arg.ClassID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUnpaidRow
+	for rows.Next() {
+		var i ListUnpaidRow
+		if err := rows.Scan(
+			&i.StudentID,
+			&i.Name,
+			&i.AdmissionNo,
+			&i.HasLeft,
+			&i.Section,
+			&i.Guardian,
+			&i.Phone,
+			&i.Amount,
+			&i.Invoices,
+			&i.Oldest,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWaivers = `-- name: ListWaivers :many
+select w.id, w.amount, w.reason, w.status, coalesce(u.name, '')::text as requested_by, coalesce(d.name, '')::text as decided_by, w.created_at
+from waivers w left join users u on u.id = w.requested_by left join users d on d.id = w.decided_by
+where w.invoice_id = $1 order by w.created_at
+`
+
+type ListWaiversRow struct {
+	ID          uuid.UUID
+	Amount      int64
+	Reason      string
+	Status      string
+	RequestedBy string
+	DecidedBy   string
+	CreatedAt   time.Time
+}
+
+func (q *Queries) ListWaivers(ctx context.Context, invoiceID uuid.UUID) ([]ListWaiversRow, error) {
+	rows, err := q.db.Query(ctx, listWaivers, invoiceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListWaiversRow
+	for rows.Next() {
+		var i ListWaiversRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Amount,
+			&i.Reason,
+			&i.Status,
+			&i.RequestedBy,
+			&i.DecidedBy,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockApplication = `-- name: LockApplication :one
 select school_name, city, state, email, phone from school_applications where id = $1 and status = 'pending' for update
 `
@@ -3725,6 +4767,31 @@ func (q *Queries) LockApplication(ctx context.Context, id uuid.UUID) (LockApplic
 		&i.State,
 		&i.Email,
 		&i.Phone,
+	)
+	return i, err
+}
+
+const lockAttempt = `-- name: LockAttempt :one
+select id, invoice_id, amount, provider, status from payment_attempts where id = $1 for update
+`
+
+type LockAttemptRow struct {
+	ID        uuid.UUID
+	InvoiceID uuid.UUID
+	Amount    int64
+	Provider  string
+	Status    string
+}
+
+func (q *Queries) LockAttempt(ctx context.Context, id uuid.UUID) (LockAttemptRow, error) {
+	row := q.db.QueryRow(ctx, lockAttempt, id)
+	var i LockAttemptRow
+	err := row.Scan(
+		&i.ID,
+		&i.InvoiceID,
+		&i.Amount,
+		&i.Provider,
+		&i.Status,
 	)
 	return i, err
 }
@@ -3751,6 +4818,42 @@ func (q *Queries) LockExam(ctx context.Context, id uuid.UUID) (LockExamRow, erro
 		&i.PublishedAt,
 	)
 	return i, err
+}
+
+const lockFee = `-- name: LockFee :one
+select id, name, issued_at from fee_structures where id = $1 for update
+`
+
+type LockFeeRow struct {
+	ID       uuid.UUID
+	Name     string
+	IssuedAt *time.Time
+}
+
+func (q *Queries) LockFee(ctx context.Context, id uuid.UUID) (LockFeeRow, error) {
+	row := q.db.QueryRow(ctx, lockFee, id)
+	var i LockFeeRow
+	err := row.Scan(&i.ID, &i.Name, &i.IssuedAt)
+	return i, err
+}
+
+const lockFeeInvoices = `-- name: LockFeeInvoices :exec
+select from invoices where structure_id = $1 and voided_at is null order by id for update
+`
+
+func (q *Queries) LockFeeInvoices(ctx context.Context, structureID *uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockFeeInvoices, structureID)
+	return err
+}
+
+const lockInvoice = `-- name: LockInvoice :exec
+select from invoices where id = $1 for update
+`
+
+// Taken before anything that changes a balance, so two payments at once can't both fit.
+func (q *Queries) LockInvoice(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockInvoice, id)
+	return err
 }
 
 const lockSchool = `-- name: LockSchool :exec
@@ -3873,6 +4976,26 @@ func (q *Queries) NotifyCover(ctx context.Context, arg NotifyCoverParams) error 
 	return err
 }
 
+const notifyInvoices = `-- name: NotifyInvoices :exec
+insert into notifications (school_id, user_id, key, title, href)
+select distinct i.school_id, g.user_id, 'invoice:' || i.id, i.title || ' for ' || s.name || ', due ' || to_char(i.due_on, 'FMDD Mon'), '/invoices/' || i.id
+from invoices i join students s on s.id = i.student_id
+join student_guardians l on l.student_id = s.id join guardians g on g.id = l.guardian_id
+where (i.structure_id = $1 or i.id = $2) and i.voided_at is null and g.user_id is not null
+on conflict on constraint notified_once do nothing
+`
+
+type NotifyInvoicesParams struct {
+	FeeID     *uuid.UUID
+	InvoiceID *uuid.UUID
+}
+
+// Tells guardians about invoices that nobody has been told about: one fee's, or a single one.
+func (q *Queries) NotifyInvoices(ctx context.Context, arg NotifyInvoicesParams) error {
+	_, err := q.db.Exec(ctx, notifyInvoices, arg.FeeID, arg.InvoiceID)
+	return err
+}
+
 const notifyLeaveDecided = `-- name: NotifyLeaveDecided :exec
 insert into notifications (school_id, user_id, key, title, href)
 select l.school_id, p.user_id, 'leave-decided:' || l.id, 'Leave ' || l.status || ' for ' || coalesce(s.name, m.name), '/leave'
@@ -3915,6 +5038,20 @@ func (q *Queries) NotifyLeaveRequested(ctx context.Context, id uuid.UUID) error 
 	return err
 }
 
+const notifyPayment = `-- name: NotifyPayment :exec
+insert into notifications (school_id, user_id, key, title, href)
+select distinct p.school_id, g.user_id, 'payment:' || p.id, 'Payment received for ' || s.name || ', receipt ' || p.number, '/invoices/' || i.id
+from payments p join invoices i on i.id = p.invoice_id join students s on s.id = i.student_id
+join student_guardians l on l.student_id = s.id join guardians g on g.id = l.guardian_id
+where p.id = $1 and g.user_id is not null
+on conflict on constraint notified_once do nothing
+`
+
+func (q *Queries) NotifyPayment(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, notifyPayment, id)
+	return err
+}
+
 const notifyReportCards = `-- name: NotifyReportCards :exec
 insert into notifications (school_id, user_id, key, title, href)
 select distinct r.school_id, p.user_id, 'report:' || r.exam_id || ':' || s.id, s.name || '''s report card for ' || a.name || ' is ready', '/students/' || s.id || '/results'
@@ -3930,6 +5067,39 @@ on conflict on constraint notified_once do nothing
 
 func (q *Queries) NotifyReportCards(ctx context.Context, examID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, notifyReportCards, examID)
+	return err
+}
+
+const notifyWaiver = `-- name: NotifyWaiver :exec
+insert into notifications (school_id, user_id, key, title, href)
+select distinct w.school_id, m.user_id, 'waiver:' || w.id, 'A concession for ' || s.name || ' needs a decision', '/fees/concessions'
+from waivers w join invoices i on i.id = w.invoice_id join students s on s.id = i.student_id join memberships m on m.school_id = w.school_id and m.role = 'school_admin'
+where w.id = $1 and m.user_id is distinct from w.requested_by
+on conflict on constraint notified_once do nothing
+`
+
+func (q *Queries) NotifyWaiver(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, notifyWaiver, id)
+	return err
+}
+
+const refundSaved = `-- name: RefundSaved :one
+select exists (select from refunds where request_id = $1)::boolean
+`
+
+func (q *Queries) RefundSaved(ctx context.Context, requestID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, refundSaved, requestID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const remindOverdue = `-- name: RemindOverdue :exec
+select remind_overdue($1::text::date)
+`
+
+func (q *Queries) RemindOverdue(ctx context.Context, today string) error {
+	_, err := q.db.Exec(ctx, remindOverdue, today)
 	return err
 }
 
@@ -4050,6 +5220,57 @@ func (q *Queries) SaveAssignment(ctx context.Context, arg SaveAssignmentParams) 
 		arg.SectionID,
 		arg.SubjectID,
 		arg.EmployeeID,
+	)
+	return err
+}
+
+const saveEvent = `-- name: SaveEvent :execrows
+insert into payment_events (school_id, provider, event_id, attempt_id, status) values ($1, $2, $3, $4, $5) on conflict on constraint payment_events_once do nothing
+`
+
+type SaveEventParams struct {
+	SchoolID  uuid.UUID
+	Provider  string
+	EventID   string
+	AttemptID uuid.UUID
+	Status    string
+}
+
+func (q *Queries) SaveEvent(ctx context.Context, arg SaveEventParams) (int64, error) {
+	result, err := q.db.Exec(ctx, saveEvent,
+		arg.SchoolID,
+		arg.Provider,
+		arg.EventID,
+		arg.AttemptID,
+		arg.Status,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const saveFeeAmount = `-- name: SaveFeeAmount :exec
+insert into fee_components (school_id, structure_id, class_id, position, name, amount) values ($1, $2, $3, $4, $5, $6)
+`
+
+type SaveFeeAmountParams struct {
+	SchoolID    uuid.UUID
+	StructureID uuid.UUID
+	ClassID     uuid.UUID
+	Position    int32
+	Name        string
+	Amount      int64
+}
+
+func (q *Queries) SaveFeeAmount(ctx context.Context, arg SaveFeeAmountParams) error {
+	_, err := q.db.Exec(ctx, saveFeeAmount,
+		arg.SchoolID,
+		arg.StructureID,
+		arg.ClassID,
+		arg.Position,
+		arg.Name,
+		arg.Amount,
 	)
 	return err
 }
@@ -4307,6 +5528,20 @@ func (q *Queries) SetActiveSchool(ctx context.Context, arg SetActiveSchoolParams
 	return err
 }
 
+const setAttempt = `-- name: SetAttempt :exec
+update payment_attempts set status = $2, updated_at = now() where id = $1
+`
+
+type SetAttemptParams struct {
+	ID     uuid.UUID
+	Status string
+}
+
+func (q *Queries) SetAttempt(ctx context.Context, arg SetAttemptParams) error {
+	_, err := q.db.Exec(ctx, setAttempt, arg.ID, arg.Status)
+	return err
+}
+
 const setCover = `-- name: SetCover :one
 insert into cover_lessons (school_id, slot_id, period_id, date, employee_id)
 select s.school_id, s.id, s.period_id, $1::text::date, $2::uuid
@@ -4340,6 +5575,20 @@ type SetExamPublishedParams struct {
 
 func (q *Queries) SetExamPublished(ctx context.Context, arg SetExamPublishedParams) error {
 	_, err := q.db.Exec(ctx, setExamPublished, arg.ID, arg.Published)
+	return err
+}
+
+const setFeeIssued = `-- name: SetFeeIssued :exec
+update fee_structures set issued_at = case when $2::boolean then coalesce(issued_at, now()) end, updated_at = now() where id = $1
+`
+
+type SetFeeIssuedParams struct {
+	ID     uuid.UUID
+	Issued bool
+}
+
+func (q *Queries) SetFeeIssued(ctx context.Context, arg SetFeeIssuedParams) error {
+	_, err := q.db.Exec(ctx, setFeeIssued, arg.ID, arg.Issued)
 	return err
 }
 
@@ -4476,6 +5725,26 @@ func (q *Queries) SharePaperExam(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const takeNumbers = `-- name: TakeNumbers :one
+insert into counters (school_id, name, value) values ($1, $2, $3::bigint)
+on conflict (school_id, name) do update set value = counters.value + excluded.value
+returning value
+`
+
+type TakeNumbersParams struct {
+	SchoolID uuid.UUID
+	Name     string
+	N        int64
+}
+
+// Returns the last of n new numbers.
+func (q *Queries) TakeNumbers(ctx context.Context, arg TakeNumbersParams) (int64, error) {
+	row := q.db.QueryRow(ctx, takeNumbers, arg.SchoolID, arg.Name, arg.N)
+	var value int64
+	err := row.Scan(&value)
+	return value, err
+}
+
 const takenAdmissionNumbers = `-- name: TakenAdmissionNumbers :many
 select lower(admission_no)::text from students where lower(admission_no) = any ($1::text[])
 `
@@ -4575,6 +5844,40 @@ func (q *Queries) UpdateEmployee(ctx context.Context, arg UpdateEmployeeParams) 
 	var user_id *uuid.UUID
 	err := row.Scan(&user_id)
 	return user_id, err
+}
+
+const updateFee = `-- name: UpdateFee :execrows
+update fee_structures set name = $2, due_on = $3::text::date, updated_at = now() where id = $1
+`
+
+type UpdateFeeParams struct {
+	ID    uuid.UUID
+	Name  string
+	DueOn string
+}
+
+func (q *Queries) UpdateFee(ctx context.Context, arg UpdateFeeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateFee, arg.ID, arg.Name, arg.DueOn)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateFeeInvoices = `-- name: UpdateFeeInvoices :exec
+update invoices set title = $2, due_on = $3::text::date, updated_at = now() where structure_id = $1 and voided_at is null
+`
+
+type UpdateFeeInvoicesParams struct {
+	StructureID *uuid.UUID
+	Title       string
+	DueOn       string
+}
+
+// Extending a due date reaches the invoices already sent.
+func (q *Queries) UpdateFeeInvoices(ctx context.Context, arg UpdateFeeInvoicesParams) error {
+	_, err := q.db.Exec(ctx, updateFeeInvoices, arg.StructureID, arg.Title, arg.DueOn)
+	return err
 }
 
 const updateGuardian = `-- name: UpdateGuardian :execrows
@@ -4752,6 +6055,45 @@ func (q *Queries) UseResetToken(ctx context.Context, tokenHash []byte) (UseReset
 	return i, err
 }
 
+const userName = `-- name: UserName :one
+select coalesce((select u.name from users u where u.id = current_app_user()), '')::text
+`
+
+func (q *Queries) UserName(ctx context.Context) (string, error) {
+	row := q.db.QueryRow(ctx, userName)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const voidFeeInvoices = `-- name: VoidFeeInvoices :exec
+update invoices set voided_at = now(), void_reason = $2, updated_at = now() where structure_id = $1 and voided_at is null
+`
+
+type VoidFeeInvoicesParams struct {
+	StructureID *uuid.UUID
+	VoidReason  string
+}
+
+func (q *Queries) VoidFeeInvoices(ctx context.Context, arg VoidFeeInvoicesParams) error {
+	_, err := q.db.Exec(ctx, voidFeeInvoices, arg.StructureID, arg.VoidReason)
+	return err
+}
+
+const voidInvoice = `-- name: VoidInvoice :exec
+update invoices set voided_at = now(), void_reason = $2, updated_at = now() where id = $1
+`
+
+type VoidInvoiceParams struct {
+	ID         uuid.UUID
+	VoidReason string
+}
+
+func (q *Queries) VoidInvoice(ctx context.Context, arg VoidInvoiceParams) error {
+	_, err := q.db.Exec(ctx, voidInvoice, arg.ID, arg.VoidReason)
+	return err
+}
+
 const withdrawAbsent = `-- name: WithdrawAbsent :exec
 delete from notifications n using student_attendance a
 where a.register_id = $1 and n.key = 'absent:' || a.student_id || ':' || a.date and n.read_at is null
@@ -4761,6 +6103,15 @@ where a.register_id = $1 and n.key = 'absent:' || a.student_id || ':' || a.date 
 // A corrected mark takes back the message if nobody has read it.
 func (q *Queries) WithdrawAbsent(ctx context.Context, registerID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, withdrawAbsent, registerID)
+	return err
+}
+
+const withdrawFeeNotices = `-- name: WithdrawFeeNotices :exec
+delete from notifications n using invoices i where i.structure_id = $1 and n.key = 'invoice:' || i.id
+`
+
+func (q *Queries) WithdrawFeeNotices(ctx context.Context, structureID *uuid.UUID) error {
+	_, err := q.db.Exec(ctx, withdrawFeeNotices, structureID)
 	return err
 }
 

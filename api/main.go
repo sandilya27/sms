@@ -15,7 +15,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/sandilya27/sms/api/internal/app"
 	"github.com/sandilya27/sms/api/internal/auth"
@@ -96,7 +95,7 @@ func withOwner(ctx context.Context, cfg config.Config, fn func(*pgx.Conn) error)
 }
 
 func serve(ctx context.Context, cfg config.Config) error {
-	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	pool, err := db.Connect(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
 	}
@@ -124,7 +123,7 @@ func serve(ctx context.Context, cfg config.Config) error {
 }
 
 func work(ctx context.Context, cfg config.Config) error {
-	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	pool, err := db.Connect(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
 	}

@@ -54,6 +54,16 @@ func EnterPlatform(ctx context.Context, tx pgx.Tx) error {
 	return err
 }
 
+// Connect opens the app's pool. Postgres's JIT is off: compiling a query takes longer than running any of ours.
+func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return nil, err
+	}
+	cfg.ConnConfig.RuntimeParams["jit"] = "off"
+	return pgxpool.NewWithConfig(ctx, cfg)
+}
+
 // WithTenant runs fn in a transaction that can only see one school. Background jobs
 // use it; HTTP routes get the same from httpapi.Route.
 func WithTenant(ctx context.Context, pool *pgxpool.Pool, school uuid.UUID, a Actor, fn func(pgx.Tx) error) error {

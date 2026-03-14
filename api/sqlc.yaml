@@ -15,6 +15,7 @@ sql:
       - internal/leave/queries.sql
       - internal/notices/queries.sql
       - internal/exams/queries.sql
+      - internal/fees/queries.sql
     gen:
       go:
         package: sqlc

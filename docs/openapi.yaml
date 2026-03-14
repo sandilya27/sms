@@ -171,6 +171,48 @@ components:
         - name
         - from
       type: object
+    Checkout:
+      additionalProperties: false
+      properties:
+        amount:
+          format: int64
+          type: integer
+        attemptId:
+          type: string
+        invoiceId:
+          type: string
+        schoolId:
+          type: string
+        title:
+          type: string
+      required:
+        - schoolId
+        - attemptId
+        - invoiceId
+        - amount
+        - title
+      type: object
+    CheckoutPage:
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+      required:
+        - url
+      type: object
+    ClassAmounts:
+      additionalProperties: false
+      properties:
+        classId:
+          type: string
+        lines:
+          items:
+            $ref: "#/components/schemas/Line"
+          type: array
+      required:
+        - classId
+        - lines
+      type: object
     ClassMatch:
       additionalProperties: false
       properties:
@@ -410,6 +452,57 @@ components:
         - section
         - open
       type: object
+    Entry:
+      additionalProperties: false
+      properties:
+        admissionNo:
+          type: string
+        amount:
+          description: Below zero for refunds
+          format: int64
+          type: integer
+        date:
+          type: string
+        detail:
+          description: The payment's reference, or the refund's reason
+          type: string
+        invoice:
+          type: string
+        invoiceId:
+          type: string
+        kind:
+          enum:
+            - payment
+            - refund
+          type: string
+        method:
+          type: string
+        number:
+          description: The receipt's number
+          type: string
+        paymentId:
+          type: string
+        section:
+          type: string
+        student:
+          type: string
+        title:
+          type: string
+      required:
+        - paymentId
+        - invoiceId
+        - date
+        - kind
+        - number
+        - invoice
+        - title
+        - student
+        - admissionNo
+        - section
+        - method
+        - detail
+        - amount
+      type: object
     ErrorDetail:
       additionalProperties: false
       properties:
@@ -528,6 +621,85 @@ components:
         - papers
         - startsOn
         - endsOn
+      type: object
+    Fee:
+      additionalProperties: false
+      properties:
+        classes:
+          items:
+            $ref: "#/components/schemas/ClassAmounts"
+          type: array
+        dueOn:
+          type: string
+        id:
+          type: string
+        issuedAt:
+          format: date-time
+          type:
+            - string
+            - "null"
+        name:
+          type: string
+        waiting:
+          description: Students who would get an invoice now
+          format: int64
+          type: integer
+        year:
+          type: string
+        yearId:
+          type: string
+      required:
+        - id
+        - name
+        - yearId
+        - year
+        - dueOn
+        - issuedAt
+        - waiting
+        - classes
+      type: object
+    FeeRow:
+      additionalProperties: false
+      properties:
+        billed:
+          description: In paise, like every amount
+          format: int64
+          type: integer
+        collected:
+          description: Payments less refunds
+          format: int64
+          type: integer
+        dueOn:
+          type: string
+        id:
+          type: string
+        invoices:
+          format: int64
+          type: integer
+        issuedAt:
+          description: Null until invoices are sent
+          format: date-time
+          type:
+            - string
+            - "null"
+        name:
+          type: string
+        unpaid:
+          format: int64
+          type: integer
+        waived:
+          format: int64
+          type: integer
+      required:
+        - id
+        - name
+        - dueOn
+        - issuedAt
+        - invoices
+        - billed
+        - waived
+        - collected
+        - unpaid
       type: object
     FreeTeacher:
       additionalProperties: false
@@ -707,6 +879,163 @@ components:
         - motto
         - hasAccount
       type: object
+    Invoice:
+      additionalProperties: false
+      properties:
+        admissionNo:
+          type: string
+        balance:
+          format: int64
+          type: integer
+        billed:
+          format: int64
+          type: integer
+        dueOn:
+          type: string
+        feeId:
+          type:
+            - string
+            - "null"
+        id:
+          type: string
+        issuedOn:
+          type: string
+        lines:
+          items:
+            $ref: "#/components/schemas/Line"
+          type: array
+        number:
+          type: string
+        online:
+          description: The school takes online payments
+          type: boolean
+        paid:
+          format: int64
+          type: integer
+        payments:
+          items:
+            $ref: "#/components/schemas/PaymentRow"
+          type: array
+        refunded:
+          format: int64
+          type: integer
+        refunds:
+          items:
+            $ref: "#/components/schemas/RefundRow"
+          type: array
+        section:
+          type: string
+        student:
+          type: string
+        studentId:
+          type: string
+        title:
+          type: string
+        voidReason:
+          type: string
+        voidedAt:
+          format: date-time
+          type:
+            - string
+            - "null"
+        waived:
+          format: int64
+          type: integer
+        waivers:
+          items:
+            $ref: "#/components/schemas/WaiverRow"
+          type: array
+      required:
+        - id
+        - number
+        - studentId
+        - student
+        - admissionNo
+        - feeId
+        - title
+        - section
+        - issuedOn
+        - dueOn
+        - voidedAt
+        - voidReason
+        - billed
+        - waived
+        - paid
+        - refunded
+        - balance
+        - lines
+        - payments
+        - refunds
+        - waivers
+        - online
+      type: object
+    InvoicePage:
+      additionalProperties: false
+      properties:
+        invoices:
+          items:
+            $ref: "#/components/schemas/InvoiceRow"
+          type: array
+        total:
+          format: int64
+          type: integer
+      required:
+        - total
+        - invoices
+      type: object
+    InvoiceRow:
+      additionalProperties: false
+      properties:
+        admissionNo:
+          type: string
+        balance:
+          description: Below zero when too much was paid
+          format: int64
+          type: integer
+        billed:
+          format: int64
+          type: integer
+        dueOn:
+          type: string
+        id:
+          type: string
+        number:
+          type: string
+        paid:
+          format: int64
+          type: integer
+        refunded:
+          format: int64
+          type: integer
+        section:
+          type: string
+        student:
+          type: string
+        title:
+          type: string
+        voidedAt:
+          format: date-time
+          type:
+            - string
+            - "null"
+        waived:
+          format: int64
+          type: integer
+      required:
+        - id
+        - number
+        - title
+        - student
+        - admissionNo
+        - section
+        - dueOn
+        - voidedAt
+        - billed
+        - waived
+        - paid
+        - refunded
+        - balance
+      type: object
     Item:
       additionalProperties: false
       properties:
@@ -824,6 +1153,25 @@ components:
         - assignmentId
         - subject
         - teacher
+      type: object
+    Line:
+      additionalProperties: false
+      properties:
+        amount:
+          description: In paise
+          format: int64
+          maximum: 1000000000
+          minimum: 1
+          type: integer
+        name:
+          maxLength: 60
+          minLength: 1
+          pattern: \S
+          patternDescription: a name
+          type: string
+      required:
+        - name
+        - amount
       type: object
     Look:
       additionalProperties: false
@@ -1193,6 +1541,44 @@ components:
         - createdAt
         - read
       type: object
+    Overdue:
+      additionalProperties: false
+      properties:
+        admissionNo:
+          type: string
+        amount:
+          format: int64
+          type: integer
+        guardian:
+          type: string
+        hasLeft:
+          type: boolean
+        invoices:
+          format: int64
+          type: integer
+        name:
+          type: string
+        oldest:
+          description: The earliest due date
+          type: string
+        phone:
+          type: string
+        section:
+          type: string
+        studentId:
+          type: string
+      required:
+        - studentId
+        - name
+        - admissionNo
+        - hasLeft
+        - section
+        - guardian
+        - phone
+        - amount
+        - invoices
+        - oldest
+      type: object
     Paper:
       additionalProperties: false
       properties:
@@ -1262,6 +1648,79 @@ components:
         - date
         - startsAt
         - endsAt
+      type: object
+    PaymentRow:
+      additionalProperties: false
+      properties:
+        amount:
+          format: int64
+          type: integer
+        id:
+          type: string
+        method:
+          type: string
+        number:
+          type: string
+        receivedOn:
+          type: string
+        recordedBy:
+          description: Empty when paid online
+          type: string
+        reference:
+          type: string
+      required:
+        - id
+        - number
+        - amount
+        - method
+        - reference
+        - receivedOn
+        - recordedBy
+      type: object
+    PendingWaiver:
+      additionalProperties: false
+      properties:
+        amount:
+          format: int64
+          type: integer
+        balance:
+          format: int64
+          type: integer
+        createdAt:
+          format: date-time
+          type: string
+        id:
+          type: string
+        invoiceId:
+          type: string
+        number:
+          type: string
+        reason:
+          type: string
+        requestedBy:
+          type: string
+        section:
+          type: string
+        student:
+          type: string
+        title:
+          type: string
+        yours:
+          description: "You may decide it: you didn't ask for it, and it isn't for your child"
+          type: boolean
+      required:
+        - id
+        - amount
+        - reason
+        - requestedBy
+        - createdAt
+        - invoiceId
+        - number
+        - title
+        - section
+        - student
+        - balance
+        - yours
       type: object
     Period:
       additionalProperties: false
@@ -1510,6 +1969,73 @@ components:
         - yearId
         - name
       type: object
+    Post-feesRequest:
+      additionalProperties: false
+      properties:
+        copyFrom:
+          type: string
+        dueOn:
+          type: string
+        name:
+          maxLength: 60
+          minLength: 1
+          pattern: \S
+          patternDescription: a name
+          type: string
+        yearId:
+          type: string
+      required:
+        - yearId
+        - name
+        - dueOn
+      type: object
+    Post-invoices-by-id-paymentsRequest:
+      additionalProperties: false
+      properties:
+        amount:
+          format: int64
+          minimum: 1
+          type: integer
+        method:
+          enum:
+            - cash
+            - upi
+            - card
+            - cheque
+            - bank_transfer
+          type: string
+        receivedOn:
+          type: string
+        reference:
+          description: Needed unless paid in cash
+          maxLength: 60
+          type: string
+        requestId:
+          description: Made by the form, so sending it twice saves it once
+          type: string
+      required:
+        - requestId
+        - amount
+        - method
+        - receivedOn
+      type: object
+    Post-invoices-by-id-waiversRequest:
+      additionalProperties: false
+      properties:
+        amount:
+          format: int64
+          minimum: 1
+          type: integer
+        reason:
+          maxLength: 200
+          minLength: 1
+          pattern: \S
+          patternDescription: a reason
+          type: string
+      required:
+        - amount
+        - reason
+      type: object
     Post-leaveRequest:
       additionalProperties: false
       properties:
@@ -1541,6 +2067,54 @@ components:
         - kind
         - fromDate
         - toDate
+        - reason
+      type: object
+    Post-mock-checkoutRequest:
+      additionalProperties: false
+      properties:
+        outcome:
+          enum:
+            - paid
+            - failed
+            - cancelled
+          type: string
+        token:
+          type: string
+      required:
+        - token
+        - outcome
+      type: object
+    Post-payments-by-id-refundsRequest:
+      additionalProperties: false
+      properties:
+        amount:
+          format: int64
+          minimum: 1
+          type: integer
+        method:
+          enum:
+            - cash
+            - upi
+            - card
+            - cheque
+            - bank_transfer
+            - online
+          type: string
+        reason:
+          maxLength: 200
+          minLength: 1
+          pattern: \S
+          patternDescription: a reason
+          type: string
+        refundedOn:
+          type: string
+        requestId:
+          type: string
+      required:
+        - requestId
+        - amount
+        - method
+        - refundedOn
         - reason
       type: object
     Post-platform-applications-by-id-approveRequest:
@@ -1635,6 +2209,28 @@ components:
         - name
         - capacity
       type: object
+    Post-students-by-id-invoicesRequest:
+      additionalProperties: false
+      properties:
+        dueOn:
+          type: string
+        lines:
+          items:
+            $ref: "#/components/schemas/Line"
+          maxItems: 8
+          minItems: 1
+          type: array
+        title:
+          maxLength: 60
+          minLength: 1
+          pattern: \S
+          patternDescription: a title
+          type: string
+      required:
+        - title
+        - dueOn
+        - lines
+      type: object
     Post-students-import-previewRequest:
       additionalProperties: false
       properties:
@@ -1712,6 +2308,14 @@ components:
         - address
         - admittedOn
         - leftOn
+      type: object
+    Post-waivers-by-id-decisionRequest:
+      additionalProperties: false
+      properties:
+        approve:
+          type: boolean
+      required:
+        - approve
       type: object
     PreviewClass:
       additionalProperties: false
@@ -1916,6 +2520,40 @@ components:
       required:
         - name
       type: object
+    Put-fees-by-id-amountsRequest:
+      additionalProperties: false
+      properties:
+        classIds:
+          items:
+            type: string
+          maxItems: 30
+          minItems: 1
+          type: array
+          uniqueItems: true
+        lines:
+          items:
+            $ref: "#/components/schemas/Line"
+          maxItems: 8
+          type: array
+      required:
+        - classIds
+        - lines
+      type: object
+    Put-fees-by-idRequest:
+      additionalProperties: false
+      properties:
+        dueOn:
+          type: string
+        name:
+          maxLength: 60
+          minLength: 1
+          pattern: \S
+          patternDescription: a name
+          type: string
+      required:
+        - name
+        - dueOn
+      type: object
     Put-leave-by-id-decisionRequest:
       additionalProperties: false
       properties:
@@ -2034,6 +2672,45 @@ components:
           type: string
       required:
         - sectionId
+      type: object
+    Reason:
+      additionalProperties: false
+      properties:
+        reason:
+          maxLength: 200
+          minLength: 1
+          pattern: \S
+          patternDescription: a reason
+          type: string
+      required:
+        - reason
+      type: object
+    RefundRow:
+      additionalProperties: false
+      properties:
+        amount:
+          format: int64
+          type: integer
+        id:
+          type: string
+        method:
+          type: string
+        paymentId:
+          type: string
+        reason:
+          type: string
+        recordedBy:
+          type: string
+        refundedOn:
+          type: string
+      required:
+        - id
+        - paymentId
+        - amount
+        - method
+        - reason
+        - refundedOn
+        - recordedBy
       type: object
     Register:
       additionalProperties: false
@@ -2644,6 +3321,22 @@ components:
         - grade
         - passed
       type: object
+    StudentFees:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        invoices:
+          items:
+            $ref: "#/components/schemas/StudentInvoice"
+          type: array
+        name:
+          type: string
+      required:
+        - id
+        - name
+        - invoices
+      type: object
     StudentInput:
       additionalProperties: false
       properties:
@@ -2670,6 +3363,49 @@ components:
         - address
         - admittedOn
         - leftOn
+      type: object
+    StudentInvoice:
+      additionalProperties: false
+      properties:
+        balance:
+          format: int64
+          type: integer
+        billed:
+          format: int64
+          type: integer
+        dueOn:
+          type: string
+        id:
+          type: string
+        number:
+          type: string
+        paid:
+          format: int64
+          type: integer
+        refunded:
+          format: int64
+          type: integer
+        title:
+          type: string
+        voidedAt:
+          format: date-time
+          type:
+            - string
+            - "null"
+        waived:
+          format: int64
+          type: integer
+      required:
+        - id
+        - number
+        - title
+        - dueOn
+        - voidedAt
+        - billed
+        - waived
+        - paid
+        - refunded
+        - balance
       type: object
     StudentLogin:
       additionalProperties: false
@@ -2849,6 +3585,38 @@ components:
       required:
         - count
       type: object
+    WaiverRow:
+      additionalProperties: false
+      properties:
+        amount:
+          format: int64
+          type: integer
+        createdAt:
+          format: date-time
+          type: string
+        decidedBy:
+          type: string
+        id:
+          type: string
+        reason:
+          type: string
+        requestedBy:
+          type: string
+        status:
+          enum:
+            - pending
+            - approved
+            - rejected
+          type: string
+      required:
+        - id
+        - amount
+        - reason
+        - status
+        - requestedBy
+        - decidedBy
+        - createdAt
+      type: object
 info:
   title: School ERP API
   version: "1"
@@ -2939,6 +3707,31 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: List a year's exams
+  /api/v1/academic-years/{id}/fees:
+    get:
+      operationId: list-academic-years-by-id-fees
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/FeeRow"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List a year's fees and what has come in
   /api/v1/academic-years/{id}/sections:
     get:
       operationId: list-academic-years-by-id-sections
@@ -3886,6 +4679,270 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: A section's report cards as one PDF, to print
+  /api/v1/fee-collections:
+    get:
+      operationId: list-fee-collections
+      parameters:
+        - description: First day, such as 2026-02-01
+          explode: false
+          in: query
+          name: from
+          required: true
+          schema:
+            description: First day, such as 2026-02-01
+            type: string
+        - description: Last day
+          explode: false
+          in: query
+          name: to
+          required: true
+          schema:
+            description: Last day
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Entry"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Every payment and refund in a period, to check against the bank
+  /api/v1/fee-collections.csv:
+    get:
+      operationId: list-fee-collections-csv
+      parameters:
+        - description: First day, such as 2026-02-01
+          explode: false
+          in: query
+          name: from
+          required: true
+          schema:
+            description: First day, such as 2026-02-01
+            type: string
+        - description: Last day
+          explode: false
+          in: query
+          name: to
+          required: true
+          schema:
+            description: Last day
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                contentEncoding: base64
+                type: string
+          description: OK
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+            Content-Disposition:
+              schema:
+                type: string
+            Content-Type:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: The same, as a file for a spreadsheet
+  /api/v1/fee-dues:
+    get:
+      operationId: list-fee-dues
+      parameters:
+        - explode: false
+          in: query
+          name: classId
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Overdue"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Students with fees past their due date, most owed first
+  /api/v1/fees:
+    post:
+      operationId: post-fees
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-feesRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Add a fee, with another fee's amounts if wanted
+  /api/v1/fees/{id}:
+    delete:
+      operationId: delete-fees-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Remove a fee that never had invoices
+    get:
+      operationId: get-fees-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fee"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: A fee and its amounts for each class
+    put:
+      operationId: put-fees-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-fees-by-idRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Rename a fee or move its due date, on its invoices too
+  /api/v1/fees/{id}/amounts:
+    put:
+      operationId: put-fees-by-id-amounts
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-fees-by-id-amountsRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Set what one or more classes pay, replacing what they had
+  /api/v1/fees/{id}/issue:
+    post:
+      operationId: post-fees-by-id-issue
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Send an invoice to every student who doesn't have one, and tell their families
+  /api/v1/fees/{id}/withdraw:
+    post:
+      operationId: post-fees-by-id-withdraw
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Reason"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Void all of a fee's invoices, if nobody has paid
   /api/v1/grade-scale:
     get:
       operationId: get-grade-scale
@@ -3978,6 +5035,186 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Withdraw an invitation
+  /api/v1/invoices:
+    get:
+      operationId: get-invoices
+      parameters:
+        - explode: false
+          in: query
+          name: feeId
+          schema:
+            format: uuid
+            type: string
+        - description: A student's name, or an exact admission number, invoice number or class
+          explode: false
+          in: query
+          name: search
+          schema:
+            description: A student's name, or an exact admission number, invoice number or class
+            maxLength: 100
+            type: string
+        - explode: false
+          in: query
+          name: state
+          schema:
+            enum:
+              - unpaid
+              - paid
+              - overpaid
+              - void
+            type: string
+        - explode: false
+          in: query
+          name: page
+          schema:
+            default: 1
+            format: int32
+            maximum: 10000
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoicePage"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Find invoices
+  /api/v1/invoices/{id}:
+    get:
+      operationId: get-invoices-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: An invoice and everything that has happened to it
+  /api/v1/invoices/{id}/checkout:
+    post:
+      operationId: post-invoices-by-id-checkout
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutPage"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Start paying an invoice's full balance online
+  /api/v1/invoices/{id}/payments:
+    post:
+      operationId: post-invoices-by-id-payments
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-invoices-by-id-paymentsRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Record money received, and make its receipt
+  /api/v1/invoices/{id}/void:
+    post:
+      operationId: post-invoices-by-id-void
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Reason"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Cancel an invoice made by mistake. Money received must be refunded first
+  /api/v1/invoices/{id}/waivers:
+    post:
+      operationId: post-invoices-by-id-waivers
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-invoices-by-id-waiversRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Ask for a concession. It counts once someone else approves it
   /api/v1/leave:
     get:
       operationId: get-leave
@@ -4148,6 +5385,48 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Take a role away. It stops working at once
+  /api/v1/mock-checkout:
+    get:
+      operationId: get-mock-checkout
+      parameters:
+        - explode: false
+          in: query
+          name: token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Checkout"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: What the practice payment page shows
+    post:
+      operationId: post-mock-checkout
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-mock-checkoutRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Choose how the practice payment ends
   /api/v1/notifications:
     get:
       operationId: list-notifications
@@ -4254,6 +5533,93 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Save marks. Students left out keep what they had
+  /api/v1/payment-events/{gateway}:
+    post:
+      operationId: post-payment-events-by-gateway
+      parameters:
+        - in: path
+          name: gateway
+          required: true
+          schema:
+            maxLength: 30
+            type: string
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              contentMediaType: application/octet-stream
+              format: binary
+              type: string
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Signed messages from the payment gateway
+  /api/v1/payments/{id}/receipt.pdf:
+    get:
+      operationId: list-payments-by-id-receipt-pdf
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                contentEncoding: base64
+                type: string
+          description: OK
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+            Content-Disposition:
+              schema:
+                type: string
+            Content-Type:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: A payment's receipt
+  /api/v1/payments/{id}/refunds:
+    post:
+      operationId: post-payments-by-id-refunds
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-payments-by-id-refundsRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Record money given back, or a payment that never arrived
   /api/v1/periods:
     get:
       operationId: list-periods
@@ -5369,6 +6735,57 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Change a guardian
+  /api/v1/students/{id}/invoices:
+    get:
+      operationId: get-students-by-id-invoices
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentFees"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: A student's invoices
+    post:
+      operationId: post-students-by-id-invoices
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-students-by-id-invoicesRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Charge one student, such as for a lost book
   /api/v1/students/{id}/login:
     post:
       operationId: post-students-by-id-login
@@ -5546,3 +6963,47 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Sections whose timetable the caller may see
+  /api/v1/waivers:
+    get:
+      operationId: list-waivers
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/PendingWaiver"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Concessions waiting for a decision
+  /api/v1/waivers/{id}/decision:
+    post:
+      operationId: post-waivers-by-id-decision
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-waivers-by-id-decisionRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Approve or turn down a concession someone else asked for

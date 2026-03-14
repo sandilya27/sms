@@ -19,6 +19,7 @@ import (
 	"github.com/sandilya27/sms/api/internal/db"
 	"github.com/sandilya27/sms/api/internal/db/sqlc"
 	"github.com/sandilya27/sms/api/internal/mail"
+	"github.com/sandilya27/sms/api/internal/people"
 )
 
 type Client = river.Client[pgx.Tx]
@@ -174,6 +175,25 @@ func (w *cleanupWorker) Work(ctx context.Context, _ *river.Job[Cleanup]) error {
 	return nil
 }
 
+// OverdueFees reminds families about fees past their due date.
+type OverdueFees struct{}
+
+func (OverdueFees) Kind() string { return "overdue_fees" }
+
+type overdueFeesWorker struct {
+	river.WorkerDefaults[OverdueFees]
+	pool *pgxpool.Pool
+}
+
+func (w *overdueFeesWorker) Work(ctx context.Context, _ *river.Job[OverdueFees]) error {
+	return sqlc.New(w.pool).RemindOverdue(ctx, people.Today())
+}
+
+func daily(job river.JobArgs) *river.PeriodicJob {
+	return river.NewPeriodicJob(river.PeriodicInterval(24*time.Hour),
+		func() (river.JobArgs, *river.InsertOpts) { return job, nil }, &river.PeriodicJobOpts{RunOnStart: true})
+}
+
 // NewQueue can add jobs but never runs them. The API uses it.
 func NewQueue(pool *pgxpool.Pool) (*Client, error) {
 	return river.NewClient(riverpgxv5.New(pool), &river.Config{})
@@ -186,12 +206,12 @@ func NewWorker(pool *pgxpool.Pool, cfg config.Config) (*Client, error) {
 	river.AddWorker(workers, &announcementWorker{pool: pool})
 	river.AddWorker(workers, &announcementEmailWorker{pool: pool, cfg: cfg})
 	river.AddWorker(workers, &cleanupWorker{pool: pool})
+	river.AddWorker(workers, &overdueFeesWorker{pool: pool})
 	return river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Workers: workers,
 		Queues:  map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 10}},
 		// Rebuilding indexes needs table ownership, which this role doesn't have.
 		ReindexerSchedule: river.NeverSchedule(),
-		PeriodicJobs: []*river.PeriodicJob{river.NewPeriodicJob(river.PeriodicInterval(24*time.Hour),
-			func() (river.JobArgs, *river.InsertOpts) { return Cleanup{}, nil }, &river.PeriodicJobOpts{RunOnStart: true})},
+		PeriodicJobs:      []*river.PeriodicJob{daily(Cleanup{}), daily(OverdueFees{})},
 	})
 }

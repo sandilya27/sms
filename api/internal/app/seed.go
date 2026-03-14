@@ -3,12 +3,17 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/sandilya27/sms/api/internal/auth"
+	"github.com/sandilya27/sms/api/internal/db"
+	"github.com/sandilya27/sms/api/internal/db/sqlc"
 	"github.com/sandilya27/sms/api/internal/exams"
+	"github.com/sandilya27/sms/api/internal/fees"
+	"github.com/sandilya27/sms/api/internal/people"
 )
 
 // DemoPassword is shared by every demo account. Seed refuses to run in production.
@@ -75,7 +80,10 @@ on conflict do nothing`, school, p.email, role); err != nil {
 		if _, err = tx.Exec(ctx, demoAttendance); err != nil {
 			return err
 		}
-		return seedExams(ctx, tx)
+		if err = seedExams(ctx, tx); err != nil {
+			return err
+		}
+		return seedFees(ctx, tx)
 	})
 }
 
@@ -231,4 +239,89 @@ func seedExams(ctx context.Context, tx pgx.Tx) error {
 		return err
 	}
 	return exams.Publish(ctx, tx, school, exam)
+}
+
+const demoFees = `
+create temp table fresh_fees on commit drop as
+  select y.school_id, y.id as year_id, gen_random_uuid() as id, x.* from schools s join academic_years y on y.school_id = s.id and y.name = '2026–27',
+    (values ('Quarter 1', '2026-04-10'), ('Quarter 2', '2026-07-10'), ('Quarter 3', '2026-10-10'), ('Quarter 4', '2027-01-10')) x (name, due_on)
+  where s.code = 'greenfield' and not exists (select from fee_structures f where f.school_id = s.id);
+insert into fee_structures (id, school_id, year_id, name, due_on) select id, school_id, year_id, name, due_on::date from fresh_fees;
+insert into fee_components (school_id, structure_id, class_id, position, name, amount)
+  select f.school_id, f.id, c.id, l.position, l.name, l.amount
+  from fresh_fees f join classes c on c.school_id = f.school_id
+  cross join lateral (values (0, 'Tuition', 1050000 + c.position * 75000), (1, 'Activities and labs', 120000), (2, 'Transport', 240000)) l (position, name, amount);
+`
+
+// seedFees uses the same code as the app, so demo receipts and numbers are real ones.
+func seedFees(ctx context.Context, tx pgx.Tx) error {
+	if _, err := tx.Exec(ctx, demoFees); err != nil {
+		return err
+	}
+	rows, _ := tx.Query(ctx, `select id, school_id, to_char(due_on::date - 20, 'YYYY-MM-DD') as issued_on from fresh_fees where name <> 'Quarter 4' order by due_on`)
+	fresh, err := pgx.CollectRows(rows, pgx.RowToStructByPos[struct {
+		ID, School uuid.UUID
+		IssuedOn   string
+	}])
+	if err != nil || len(fresh) == 0 {
+		return err // it already has fees
+	}
+	school := fresh[0].School
+	var clerk uuid.UUID
+	if err := tx.QueryRow(ctx, `select id from users where email = 'accounts@demo.test'`).Scan(&clerk); err != nil {
+		return err
+	}
+	if err := db.SetActor(ctx, tx, db.Actor{UserID: clerk, Action: "seed"}); err != nil {
+		return err
+	}
+	for _, f := range fresh {
+		if _, err := fees.Issue(ctx, sqlc.New(tx), school, f.ID, f.IssuedOn); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `update fee_structures set issued_at = $2::text::date where id = $1`, f.ID, f.IssuedOn); err != nil {
+			return err
+		}
+	}
+	// Nearly everyone has paid the first two quarters, and about half the third. Aarav's third is open, to pay online.
+	rows, _ = tx.Query(ctx, `
+select i.id, case when h.n % 11 = 0 then b.balance / 200 * 100 else b.balance end as amount,
+  (array['upi', 'cash', 'bank_transfer', 'cheque', 'upi'])[1 + h.n % 5] as method,
+  to_char(i.due_on - 9 + h.n % (case i.title when 'Quarter 3' then 80 else 24 end), 'YYYY-MM-DD') as received_on, h.n
+from invoices i join invoice_balances b on b.id = i.id join students s on s.id = i.student_id
+cross join lateral (select abs(hashtext(s.admission_no || i.title)) % 997 as n) h
+where i.school_id = $1 and case i.title when 'Quarter 1' then true when 'Quarter 2' then h.n % 12 > 0 else h.n % 9 > 3 and s.name <> 'Aarav Nair' end
+order by received_on, i.number`, school)
+	paid, err := pgx.CollectRows(rows, pgx.RowToStructByPos[struct {
+		Invoice  uuid.UUID
+		Amount   int64
+		Method   string
+		Received string
+		N        int
+	}])
+	if err != nil {
+		return err
+	}
+	for _, p := range paid {
+		if p.Received > people.Today() {
+			continue
+		}
+		pay := fees.Payment{InvoiceID: p.Invoice, RequestID: uuid.New(), Amount: p.Amount, Method: p.Method, ReceivedOn: p.Received}
+		switch p.Method {
+		case "upi":
+			pay.Reference = fmt.Sprintf("6%011d", p.N*7919)
+		case "cheque":
+			pay.Reference = fmt.Sprintf("Cheque %06d", 400000+p.N)
+		case "bank_transfer":
+			pay.Reference = fmt.Sprintf("NEFT N%09d", p.N*104729)
+		}
+		if _, err := fees.Pay(ctx, tx, school, pay); err != nil {
+			return err
+		}
+	}
+	_, err = tx.Exec(ctx, `
+insert into waivers (school_id, invoice_id, amount, reason, requested_by)
+select i.school_id, i.id, 262500, 'Second child in the school: 25% off tuition', $2
+from invoices i join invoice_balances b on b.id = i.id join students s on s.id = i.student_id
+where i.school_id = $1 and i.title = 'Quarter 3' and b.paid = 0 and s.name <> 'Aarav Nair' order by i.number limit 1`, school, clerk)
+	return err
 }

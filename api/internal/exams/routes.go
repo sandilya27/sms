@@ -17,6 +17,7 @@ import (
 	"github.com/sandilya27/sms/api/internal/access"
 	"github.com/sandilya27/sms/api/internal/db/sqlc"
 	"github.com/sandilya27/sms/api/internal/httpapi"
+	"github.com/sandilya27/sms/api/internal/pdf"
 	"github.com/sandilya27/sms/api/internal/people"
 )
 
@@ -144,14 +145,7 @@ type SheetOfPaper struct {
 	SectionID uuid.UUID `path:"sectionId"`
 }
 
-type pdfFile struct {
-	ContentType  string `header:"Content-Type"`
-	Disposition  string `header:"Content-Disposition"`
-	CacheControl string `header:"Cache-Control"`
-	Body         []byte
-}
-
-func servePDF(ctx context.Context, q *sqlc.Queries, school uuid.UUID, name string, rows []json.RawMessage) (*pdfFile, error) {
+func servePDF(ctx context.Context, q *sqlc.Queries, school uuid.UUID, name string, rows []json.RawMessage) (*pdf.File, error) {
 	look, err := q.ReportLook(ctx, school)
 	if err != nil {
 		return nil, err
@@ -162,8 +156,11 @@ func servePDF(ctx context.Context, q *sqlc.Queries, school uuid.UUID, name strin
 			return nil, err
 		}
 	}
-	body, err := drawCards(cards, look.Colours, look.Logo)
-	return &pdfFile{"application/pdf", `inline; filename="` + name + `.pdf"`, "private, no-store", body}, err
+	p, err := drawCards(cards, look.Colours, look.Logo)
+	if err != nil {
+		return nil, err
+	}
+	return p.File(name)
 }
 
 var errClosed = huma.Error409Conflict("These results are published. A school leader can reopen the exam to correct them.")
@@ -593,7 +590,7 @@ func cardRoutes(r httpapi.Router) {
 		})
 
 	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/report-cards/{id}/pdf", Permission: "results:read", Summary: "A report card as a PDF"},
-		func(ctx context.Context, req *httpapi.Request, in *httpapi.ByID) (*pdfFile, error) {
+		func(ctx context.Context, req *httpapi.Request, in *httpapi.ByID) (*pdf.File, error) {
 			q := sqlc.New(req.Tx)
 			c, err := q.GetReportCard(ctx, sqlc.GetReportCardParams{ID: in.ID, Scope: int32(req.Scope)})
 			if err != nil {
@@ -603,7 +600,7 @@ func cardRoutes(r httpapi.Router) {
 		})
 
 	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/exams/{id}/sections/{sectionId}/report-cards", Permission: "exams:read", Summary: "A section's report cards as one PDF, to print"},
-		func(ctx context.Context, req *httpapi.Request, in *SectionOfExam) (*pdfFile, error) {
+		func(ctx context.Context, req *httpapi.Request, in *SectionOfExam) (*pdf.File, error) {
 			q := sqlc.New(req.Tx)
 			cards, err := q.ListSectionCards(ctx, sqlc.ListSectionCardsParams{ExamID: in.ID, SectionID: in.SectionID, Scope: int32(req.Scope)})
 			if err != nil {

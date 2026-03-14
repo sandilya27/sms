@@ -81,6 +81,12 @@ type Class struct {
 	UpdatedAt time.Time
 }
 
+type Counter struct {
+	SchoolID uuid.UUID
+	Name     string
+	Value    int64
+}
+
 type CoverLesson struct {
 	ID         uuid.UUID
 	SchoolID   uuid.UUID
@@ -143,6 +149,29 @@ type ExamSubject struct {
 	UpdatedAt   time.Time
 }
 
+type FeeComponent struct {
+	ID          uuid.UUID
+	SchoolID    uuid.UUID
+	StructureID uuid.UUID
+	ClassID     uuid.UUID
+	Position    int32
+	Name        string
+	Amount      int64
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type FeeStructure struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	YearID    uuid.UUID
+	Name      string
+	DueOn     pgtype.Date
+	IssuedAt  *time.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type GradeScale struct {
 	ID          uuid.UUID
 	SchoolID    uuid.UUID
@@ -185,6 +214,42 @@ type Invitation struct {
 	AcceptedAt *time.Time
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+}
+
+type Invoice struct {
+	ID          uuid.UUID
+	SchoolID    uuid.UUID
+	Number      string
+	StudentID   uuid.UUID
+	StructureID *uuid.UUID
+	Title       string
+	Section     string
+	IssuedOn    pgtype.Date
+	DueOn       pgtype.Date
+	VoidedAt    *time.Time
+	VoidReason  string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type InvoiceBalance struct {
+	ID       uuid.UUID
+	SchoolID uuid.UUID
+	Billed   int64
+	Waived   int64
+	Paid     int64
+	Refunded int64
+	Balance  int64
+}
+
+type InvoiceLine struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	InvoiceID uuid.UUID
+	Position  int32
+	Name      string
+	Amount    int64
+	CreatedAt time.Time
 }
 
 type LeaveRequest struct {
@@ -237,6 +302,43 @@ type Notification struct {
 	CreatedAt time.Time
 }
 
+type Payment struct {
+	ID         uuid.UUID
+	SchoolID   uuid.UUID
+	InvoiceID  uuid.UUID
+	RequestID  uuid.UUID
+	Number     string
+	Amount     int64
+	Method     string
+	Reference  string
+	ReceivedOn pgtype.Date
+	Receipt    json.RawMessage
+	RecordedBy *uuid.UUID
+	CreatedAt  time.Time
+}
+
+type PaymentAttempt struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	InvoiceID uuid.UUID
+	Amount    int64
+	Provider  string
+	Status    string
+	CreatedBy *uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type PaymentEvent struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	Provider  string
+	EventID   string
+	AttemptID uuid.UUID
+	Status    string
+	CreatedAt time.Time
+}
+
 type Period struct {
 	ID        uuid.UUID
 	SchoolID  uuid.UUID
@@ -245,6 +347,19 @@ type Period struct {
 	EndsAt    pgtype.Time
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+type Refund struct {
+	ID         uuid.UUID
+	SchoolID   uuid.UUID
+	PaymentID  uuid.UUID
+	RequestID  uuid.UUID
+	Amount     int64
+	Method     string
+	Reason     string
+	RefundedOn pgtype.Date
+	RecordedBy *uuid.UUID
+	CreatedAt  time.Time
 }
 
 type Remark struct {
@@ -421,4 +536,18 @@ type User struct {
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 	MustChangePassword bool
+}
+
+type Waiver struct {
+	ID          uuid.UUID
+	SchoolID    uuid.UUID
+	InvoiceID   uuid.UUID
+	Amount      int64
+	Reason      string
+	Status      string
+	RequestedBy *uuid.UUID
+	DecidedBy   *uuid.UUID
+	DecidedAt   *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
