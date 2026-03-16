@@ -13,6 +13,7 @@ export function navFor(can: (permission: string) => boolean, roles: string[]): N
     { href: "/exams", label: "Exams", icon: "exams", group: "School day", show: can("exams:read") },
     { href: "/leave", label: "Leave", icon: "leave", group: "School day", show: can("leave:read") },
     { href: "/announcements", label: "Announcements", icon: "announcements", group: "School day", show: can("announcements:read") },
+    { href: "/fees", label: "Fees", icon: "fees", group: "Office", show: can("fees:report") },
     { href: "/academic-years", label: "Academic years", icon: "years", group: "Office", show: can("academic_years:read") },
     { href: "/accounts", label: "Accounts", icon: "accounts", group: "Office", show: can("roles:read") },
     { href: "/branding", label: "Branding", icon: "branding", group: "Office", show: can("school:manage") },

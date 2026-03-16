@@ -7,6 +7,7 @@ export { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots";
 export { CaretLeftIcon } from "@phosphor-icons/react/dist/ssr/CaretLeft";
 export { CaretRightIcon } from "@phosphor-icons/react/dist/ssr/CaretRight";
 export { CaretUpDownIcon } from "@phosphor-icons/react/dist/ssr/CaretUpDown";
+export { ReceiptIcon } from "@phosphor-icons/react/dist/ssr/Receipt";
 export { ChalkboardTeacherIcon } from "@phosphor-icons/react/dist/ssr/ChalkboardTeacher";
 export { CheckCircleIcon } from "@phosphor-icons/react/dist/ssr/CheckCircle";
 export { ClockCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ClockCounterClockwise";

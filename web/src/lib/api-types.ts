@@ -56,6 +56,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/academic-years/{id}/fees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a year's fees and what has come in */
+        get: operations["list-academic-years-by-id-fees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/academic-years/{id}/sections": {
         parameters: {
             query?: never;
@@ -608,6 +625,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fee-collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every payment and refund in a period, to check against the bank */
+        get: operations["list-fee-collections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fee-collections.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The same, as a file for a spreadsheet */
+        get: operations["list-fee-collections-csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fee-dues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Students with fees past their due date, most owed first */
+        get: operations["list-fee-dues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a fee, with another fee's amounts if wanted */
+        post: operations["post-fees"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A fee and its amounts for each class */
+        get: operations["get-fees-by-id"];
+        /** Rename a fee or move its due date, on its invoices too */
+        put: operations["put-fees-by-id"];
+        post?: never;
+        /** Remove a fee that never had invoices */
+        delete: operations["delete-fees-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/{id}/amounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set what one or more classes pay, replacing what they had */
+        put: operations["put-fees-by-id-amounts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/{id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send an invoice to every student who doesn't have one, and tell their families */
+        post: operations["post-fees-by-id-issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Void all of a fee's invoices, if nobody has paid */
+        post: operations["post-fees-by-id-withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/grade-scale": {
         parameters: {
             query?: never;
@@ -672,6 +827,108 @@ export interface paths {
         post?: never;
         /** Withdraw an invitation */
         delete: operations["delete-invitations-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find invoices */
+        get: operations["get-invoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An invoice and everything that has happened to it */
+        get: operations["get-invoices-by-id"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{id}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start paying an invoice's full balance online */
+        post: operations["post-invoices-by-id-checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record money received, and make its receipt */
+        post: operations["post-invoices-by-id-payments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an invoice made by mistake. Money received must be refunded first */
+        post: operations["post-invoices-by-id-void"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/{id}/waivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for a concession. It counts once someone else approves it */
+        post: operations["post-invoices-by-id-waivers"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -780,6 +1037,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mock-checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the practice payment page shows */
+        get: operations["get-mock-checkout"];
+        put?: never;
+        /** Choose how the practice payment ends */
+        post: operations["post-mock-checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -843,6 +1118,57 @@ export interface paths {
         /** Save marks. Students left out keep what they had */
         put: operations["put-papers-by-id-sections-by-section-id-marks"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-events/{gateway}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Signed messages from the payment gateway */
+        post: operations["post-payment-events-by-gateway"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}/receipt.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A payment's receipt */
+        get: operations["list-payments-by-id-receipt-pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record money given back, or a payment that never arrived */
+        post: operations["post-payments-by-id-refunds"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1423,6 +1749,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/students/{id}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A student's invoices */
+        get: operations["get-students-by-id-invoices"];
+        put?: never;
+        /** Charge one student, such as for a lost book */
+        post: operations["post-students-by-id-invoices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/students/{id}/login": {
         parameters: {
             query?: never;
@@ -1543,6 +1887,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/waivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Concessions waiting for a decision */
+        get: operations["list-waivers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/waivers/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or turn down a concession someone else asked for */
+        post: operations["post-waivers-by-id-decision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1616,6 +1994,21 @@ export interface components {
              */
             from: number;
             name: string;
+        };
+        Checkout: {
+            /** Format: int64 */
+            amount: number;
+            attemptId: string;
+            invoiceId: string;
+            schoolId: string;
+            title: string;
+        };
+        CheckoutPage: {
+            url: string;
+        };
+        ClassAmounts: {
+            classId: string;
+            lines: components["schemas"]["Line"][];
         };
         ClassMatch: {
             /** @description Leave out to add these students without a class */
@@ -1710,6 +2103,28 @@ export interface components {
             sectionId: string;
             year: string;
         };
+        Entry: {
+            admissionNo: string;
+            /**
+             * Format: int64
+             * @description Below zero for refunds
+             */
+            amount: number;
+            date: string;
+            /** @description The payment's reference, or the refund's reason */
+            detail: string;
+            invoice: string;
+            invoiceId: string;
+            /** @enum {string} */
+            kind: "payment" | "refund";
+            method: string;
+            /** @description The receipt's number */
+            number: string;
+            paymentId: string;
+            section: string;
+            student: string;
+            title: string;
+        };
         ErrorDetail: {
             /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */
             location?: string;
@@ -1774,6 +2189,47 @@ export interface components {
             /** @description Empty until a paper has a date */
             startsOn: string;
         };
+        Fee: {
+            classes: components["schemas"]["ClassAmounts"][];
+            dueOn: string;
+            id: string;
+            /** Format: date-time */
+            issuedAt: string | null;
+            name: string;
+            /**
+             * Format: int64
+             * @description Students who would get an invoice now
+             */
+            waiting: number;
+            year: string;
+            yearId: string;
+        };
+        FeeRow: {
+            /**
+             * Format: int64
+             * @description In paise, like every amount
+             */
+            billed: number;
+            /**
+             * Format: int64
+             * @description Payments less refunds
+             */
+            collected: number;
+            dueOn: string;
+            id: string;
+            /** Format: int64 */
+            invoices: number;
+            /**
+             * Format: date-time
+             * @description Null until invoices are sent
+             */
+            issuedAt: string | null;
+            name: string;
+            /** Format: int64 */
+            unpaid: number;
+            /** Format: int64 */
+            waived: number;
+        };
         FreeTeacher: {
             id: string;
             name: string;
@@ -1834,6 +2290,66 @@ export interface components {
             role: string;
             school: string;
         };
+        Invoice: {
+            admissionNo: string;
+            /** Format: int64 */
+            balance: number;
+            /** Format: int64 */
+            billed: number;
+            dueOn: string;
+            feeId: string | null;
+            id: string;
+            issuedOn: string;
+            lines: components["schemas"]["Line"][];
+            number: string;
+            /** @description The school takes online payments */
+            online: boolean;
+            /** Format: int64 */
+            paid: number;
+            payments: components["schemas"]["PaymentRow"][];
+            /** Format: int64 */
+            refunded: number;
+            refunds: components["schemas"]["RefundRow"][];
+            section: string;
+            student: string;
+            studentId: string;
+            title: string;
+            voidReason: string;
+            /** Format: date-time */
+            voidedAt: string | null;
+            /** Format: int64 */
+            waived: number;
+            waivers: components["schemas"]["WaiverRow"][];
+        };
+        InvoicePage: {
+            invoices: components["schemas"]["InvoiceRow"][];
+            /** Format: int64 */
+            total: number;
+        };
+        InvoiceRow: {
+            admissionNo: string;
+            /**
+             * Format: int64
+             * @description Below zero when too much was paid
+             */
+            balance: number;
+            /** Format: int64 */
+            billed: number;
+            dueOn: string;
+            id: string;
+            number: string;
+            /** Format: int64 */
+            paid: number;
+            /** Format: int64 */
+            refunded: number;
+            section: string;
+            student: string;
+            title: string;
+            /** Format: date-time */
+            voidedAt: string | null;
+            /** Format: int64 */
+            waived: number;
+        };
         Item: {
             id: string;
             leaving: boolean;
@@ -1880,6 +2396,14 @@ export interface components {
             /** @description Empty for the class teacher's own time */
             subject: string;
             teacher: string;
+        };
+        Line: {
+            /**
+             * Format: int64
+             * @description In paise
+             */
+            amount: number;
+            name: string;
         };
         Look: {
             colours: string;
@@ -2010,6 +2534,21 @@ export interface components {
             read: boolean;
             title: string;
         };
+        Overdue: {
+            admissionNo: string;
+            /** Format: int64 */
+            amount: number;
+            guardian: string;
+            hasLeft: boolean;
+            /** Format: int64 */
+            invoices: number;
+            name: string;
+            /** @description The earliest due date */
+            oldest: string;
+            phone: string;
+            section: string;
+            studentId: string;
+        };
         Paper: {
             classId: string;
             date: string;
@@ -2035,6 +2574,35 @@ export interface components {
             maxMarks: number;
             startsAt: string;
             subjectId: string;
+        };
+        PaymentRow: {
+            /** Format: int64 */
+            amount: number;
+            id: string;
+            method: string;
+            number: string;
+            receivedOn: string;
+            /** @description Empty when paid online */
+            recordedBy: string;
+            reference: string;
+        };
+        PendingWaiver: {
+            /** Format: int64 */
+            amount: number;
+            /** Format: int64 */
+            balance: number;
+            /** Format: date-time */
+            createdAt: string;
+            id: string;
+            invoiceId: string;
+            number: string;
+            reason: string;
+            requestedBy: string;
+            section: string;
+            student: string;
+            title: string;
+            /** @description You may decide it: you didn't ask for it, and it isn't for your child */
+            yours: boolean;
         };
         Period: {
             endsAt: string;
@@ -2114,6 +2682,28 @@ export interface components {
             name: string;
             yearId: string;
         };
+        "Post-feesRequest": {
+            copyFrom?: string;
+            dueOn: string;
+            name: string;
+            yearId: string;
+        };
+        "Post-invoices-by-id-paymentsRequest": {
+            /** Format: int64 */
+            amount: number;
+            /** @enum {string} */
+            method: "cash" | "upi" | "card" | "cheque" | "bank_transfer";
+            receivedOn: string;
+            /** @description Needed unless paid in cash */
+            reference?: string;
+            /** @description Made by the form, so sending it twice saves it once */
+            requestId: string;
+        };
+        "Post-invoices-by-id-waiversRequest": {
+            /** Format: int64 */
+            amount: number;
+            reason: string;
+        };
         "Post-leaveRequest": {
             /** @description Leave out both for the caller's own leave */
             employeeId?: string;
@@ -2125,6 +2715,20 @@ export interface components {
             studentId?: string;
             /** Format: date */
             toDate: string;
+        };
+        "Post-mock-checkoutRequest": {
+            /** @enum {string} */
+            outcome: "paid" | "failed" | "cancelled";
+            token: string;
+        };
+        "Post-payments-by-id-refundsRequest": {
+            /** Format: int64 */
+            amount: number;
+            /** @enum {string} */
+            method: "cash" | "upi" | "card" | "cheque" | "bank_transfer" | "online";
+            reason: string;
+            refundedOn: string;
+            requestId: string;
         };
         "Post-platform-applications-by-id-approveRequest": {
             code: string;
@@ -2152,6 +2756,11 @@ export interface components {
             name: string;
             yearId: string;
         };
+        "Post-students-by-id-invoicesRequest": {
+            dueOn: string;
+            lines: components["schemas"]["Line"][];
+            title: string;
+        };
         "Post-students-import-previewRequest": {
             /** @description One field name per column, or an empty string to leave it out. Guessed when missing */
             columns?: string[] | null;
@@ -2177,6 +2786,9 @@ export interface components {
             leftOn: string;
             name: string;
             sectionId?: string;
+        };
+        "Post-waivers-by-id-decisionRequest": {
+            approve: boolean;
         };
         PreviewClass: {
             matched: boolean;
@@ -2249,6 +2861,14 @@ export interface components {
         "Put-exams-by-idRequest": {
             name: string;
         };
+        "Put-fees-by-id-amountsRequest": {
+            classIds: string[];
+            lines: components["schemas"]["Line"][];
+        };
+        "Put-fees-by-idRequest": {
+            dueOn: string;
+            name: string;
+        };
         "Put-leave-by-id-decisionRequest": {
             note?: string;
             /** @enum {string} */
@@ -2288,6 +2908,19 @@ export interface components {
         };
         "Put-students-by-id-sectionRequest": {
             sectionId: string;
+        };
+        Reason: {
+            reason: string;
+        };
+        RefundRow: {
+            /** Format: int64 */
+            amount: number;
+            id: string;
+            method: string;
+            paymentId: string;
+            reason: string;
+            recordedBy: string;
+            refundedOn: string;
         };
         Register: {
             period: string;
@@ -2511,6 +3144,11 @@ export interface components {
             publishedAt: string | null;
             year: string;
         };
+        StudentFees: {
+            id: string;
+            invoices: components["schemas"]["StudentInvoice"][];
+            name: string;
+        };
         StudentInput: {
             address: string;
             admissionNo: string;
@@ -2520,6 +3158,24 @@ export interface components {
             /** @description Empty while the student is at the school */
             leftOn: string;
             name: string;
+        };
+        StudentInvoice: {
+            /** Format: int64 */
+            balance: number;
+            /** Format: int64 */
+            billed: number;
+            dueOn: string;
+            id: string;
+            number: string;
+            /** Format: int64 */
+            paid: number;
+            /** Format: int64 */
+            refunded: number;
+            title: string;
+            /** Format: date-time */
+            voidedAt: string | null;
+            /** Format: int64 */
+            waived: number;
         };
         StudentLogin: {
             admissionNo: string;
@@ -2589,6 +3245,18 @@ export interface components {
         Unread: {
             /** Format: int64 */
             count: number;
+        };
+        WaiverRow: {
+            /** Format: int64 */
+            amount: number;
+            /** Format: date-time */
+            createdAt: string;
+            decidedBy: string;
+            id: string;
+            reason: string;
+            requestedBy: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected";
         };
     };
     responses: never;
@@ -2708,6 +3376,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExamRow"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-academic-years-by-id-fees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeeRow"][];
                 };
             };
             /** @description Error */
@@ -3985,6 +4684,329 @@ export interface operations {
             };
         };
     };
+    "list-fee-collections": {
+        parameters: {
+            query: {
+                /** @description First day, such as 2026-02-01 */
+                from: string;
+                /** @description Last day */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Entry"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-fee-collections-csv": {
+        parameters: {
+            query: {
+                /** @description First day, such as 2026-02-01 */
+                from: string;
+                /** @description Last day */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "Content-Disposition"?: string;
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-fee-dues": {
+        parameters: {
+            query?: {
+                classId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overdue"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-fees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-feesRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-fees-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fee"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-fees-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-fees-by-idRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-fees-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-fees-by-id-amounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-fees-by-id-amountsRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-fees-by-id-issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-fees-by-id-withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-grade-scale": {
         parameters: {
             query?: never;
@@ -4120,6 +5142,206 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-invoices": {
+        parameters: {
+            query?: {
+                feeId?: string;
+                /** @description A student's name, or an exact admission number, invoice number or class */
+                search?: string;
+                state?: "unpaid" | "paid" | "overpaid" | "void";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicePage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-invoices-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-invoices-by-id-checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-invoices-by-id-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-invoices-by-id-paymentsRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-invoices-by-id-void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-invoices-by-id-waivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-invoices-by-id-waiversRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
             };
             /** @description Error */
             default: {
@@ -4351,6 +5573,68 @@ export interface operations {
             };
         };
     };
+    "get-mock-checkout": {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checkout"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-mock-checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-mock-checkoutRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-notifications": {
         parameters: {
             query?: never;
@@ -4481,6 +5765,106 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Put-papers-by-id-sections-by-section-id-marksRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-payment-events-by-gateway": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gateway: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-payments-by-id-receipt-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "Content-Disposition"?: string;
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-payments-by-id-refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-payments-by-id-refundsRequest"];
             };
         };
         responses: {
@@ -5967,6 +7351,72 @@ export interface operations {
             };
         };
     };
+    "get-students-by-id-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentFees"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-students-by-id-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-students-by-id-invoicesRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "post-students-by-id-login": {
         parameters: {
             query?: never;
@@ -6201,6 +7651,68 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TimetableSection"][];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-waivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingWaiver"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-waivers-by-id-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-waivers-by-id-decisionRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

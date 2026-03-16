@@ -7,12 +7,15 @@ import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/status";
 import { send } from "@/lib/api";
+import { toPaise } from "@/lib/format";
 import { useSubmit } from "@/lib/use-submit";
 
 const Errors = createContext<Record<string, string>>({});
 
+const newId = () => crypto.randomUUID();
+
 /** A form that sends its fields to the API as JSON, then refreshes the page. */
-export function SendForm({ method = "POST", path, submit, done, goTo, extra, numbers = [], booleans = [], optional = [], keep = method === "PUT", size, className = "grid max-w-sm content-start gap-4", children }: {
+export function SendForm({ method = "POST", path, submit, done, goTo, extra, numbers = [], money = [], once, toBody, booleans = [], optional = [], keep = method === "PUT", size, className = "grid max-w-sm content-start gap-4", children }: {
   method?: "POST" | "PUT";
   path: string;
   submit: string;
@@ -24,6 +27,12 @@ export function SendForm({ method = "POST", path, submit, done, goTo, extra, num
   extra?: Record<string, unknown>;
   /** Fields the API expects as numbers. */
   numbers?: string[];
+  /** Amounts typed in rupees and sent in paise. */
+  money?: string[];
+  /** Adds a requestId, kept until saving works, so a repeated click or retry saves one record. */
+  once?: boolean;
+  /** Last change to what is sent. For forms made in client components. */
+  toBody?: (values: Record<string, unknown>) => unknown;
   /** Checkboxes. */
   booleans?: string[];
   /** Fields left out when empty. */
@@ -36,13 +45,17 @@ export function SendForm({ method = "POST", path, submit, done, goTo, extra, num
 }) {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
+  const [requestId, setRequestId] = useState(newId);
   const { onSubmit, pending, message, fields } = useSubmit(async (values, form) => {
     setSaved(false);
     const body: Record<string, unknown> = { ...extra, ...values };
     for (const n of numbers) body[n] = Number(body[n]);
+    for (const m of money) body[m] = toPaise(String(body[m]));
+    if (once) body.requestId = requestId;
     for (const b of booleans) body[b] = body[b] === "on";
     for (const o of optional) if (!body[o]) delete body[o];
-    const created = await send<{ id?: string } | undefined>(method, path, body);
+    const created = await send<{ id?: string } | undefined>(method, path, toBody ? toBody(body) : body);
+    setRequestId(newId());
     if (goTo) router.push(goTo.replace(":id", created?.id ?? ""));
     else if (!keep) form.reset();
     setSaved(true);
@@ -63,6 +76,12 @@ type Shared = { name: string; label: string; hint?: string };
 export function TextField({ label, hint, ...input }: Shared & React.ComponentProps<"input">) {
   return <Field label={label} hint={hint} error={useContext(Errors)[input.name]}><Input {...input} /></Field>;
 }
+
+/** An amount in rupees. List its name in the form's `money`. */
+export function MoneyField(props: Shared & React.ComponentProps<"input">) {
+  return <TextField inputMode="decimal" autoComplete="off" pattern={moneyPattern} title="An amount in rupees, such as 12,500 or 12,500.50" required {...props} />;
+}
+export const moneyPattern = "[0-9][0-9,]*(\\.[0-9]{1,2})?";
 
 export function TextArea({ label, hint, ...area }: Shared & React.ComponentProps<"textarea">) {
   return <Field label={label} hint={hint} error={useContext(Errors)[area.name]}><Textarea {...area} /></Field>;

@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Empty, PageHeader } from "@/components/ui/page";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Schemas } from "@/lib/api";
+import { rupees } from "@/lib/format";
 import { roleNames } from "@/lib/roles";
 import { read } from "@/lib/server";
 
@@ -25,8 +26,10 @@ const things: Record<string, string> = {
   periods: "Period", timetable_slots: "Lesson", cover_lessons: "Cover", leave_requests: "Leave", attendance_registers: "Register",
   student_attendance: "Student attendance", staff_attendance: "Staff attendance", announcements: "Announcement", users: "Account",
   exams: "Exam", exam_subjects: "Paper", marks: "Marks", remarks: "Remark", report_cards: "Report card", grade_scales: "Grades",
+  fee_structures: "Fee", fee_components: "Fee amount", invoices: "Invoice", invoice_lines: "Invoice line", waivers: "Concession", payments: "Payment", refunds: "Refund",
+  payment_attempts: "Online payment", payment_events: "Gateway message",
 };
-const boring = new Set(["id", "created_at", "updated_at", "token_hash"]);
+const boring = new Set(["id", "created_at", "updated_at", "token_hash", "receipt"]);
 
 function what(e: Entry) {
   if (!e.table) return events[e.action] ?? e.action;
@@ -36,9 +39,9 @@ function what(e: Entry) {
 function changes(e: Entry) {
   const before = e.old ?? {}, after = e.new ?? {};
   return Object.keys({ ...before, ...after })
-    .filter((k) => !boring.has(k) && !k.endsWith("_id") && before[k] !== after[k])
+    .filter((k) => !boring.has(k) && !/_(id|by)$/.test(k) && before[k] !== after[k])
     .map((k) => {
-      const text = (v: unknown) => (k === "role" ? roleNames([String(v)]) : String(v ?? "empty"));
+      const text = (v: unknown) => (k === "amount" ? rupees(Number(v)) : k === "role" ? roleNames([String(v)]) : String(v ?? "empty"));
       return { field: k.replaceAll("_", " "), from: e.old && text(before[k]), to: e.new && text(after[k]) };
     });
 }

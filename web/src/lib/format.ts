@@ -42,6 +42,31 @@ export const leaveKinds = [
   { value: "family", label: "Family" }, { value: "other", label: "Other" },
 ];
 
+const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", trailingZeroDisplay: "stripIfInteger" });
+
+/** Amounts are whole paise everywhere: 12500050 is shown as ₹1,25,000.50. */
+export const rupees = (paise: number) => money.format(paise / 100);
+
+/** An amount to start a field with: 1250.50. */
+export const plainRupees = (paise: number) => (paise / 100).toFixed(paise % 100 ? 2 : 0);
+
+/** What someone typed, such as 1,25,000.50, in paise. The input's `pattern` has already checked it. */
+export const toPaise = (typed: string) => Math.round(Number(typed.replace(/[₹,\s]/g, "")) * 100);
+
+export const paymentMethods = [
+  { value: "cash", label: "Cash" }, { value: "upi", label: "UPI" }, { value: "bank_transfer", label: "Bank transfer" },
+  { value: "cheque", label: "Cheque" }, { value: "card", label: "Card" },
+];
+export const methodName = (m: string) => paymentMethods.find((p) => p.value === m)?.label ?? "Online";
+
+/** Moves a month such as 2026-02. */
+export const addMonths = (month: string, by: number) => new Date(Date.UTC(+month.slice(0, 4), +month.slice(5) - 1 + by, 1)).toISOString().slice(0, 7);
+
+/** A month from the address bar, or this one if it isn't one. */
+export const monthFrom = (value: unknown) => (/^20\d\d-(0[1-9]|1[0-2])$/.test(String(value ?? "")) ? String(value) : today().slice(0, 7));
+
+export const showMonth = (month: string) => new Date(month + "-01").toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
+
 /** The running year, or else the most recent one. */
 export function currentYear(years: Schemas["AcademicYear"][]) {
   const now = today();

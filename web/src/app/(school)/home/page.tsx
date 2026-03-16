@@ -8,7 +8,7 @@ import { Empty, PageHeader, Panel } from "@/components/ui/page";
 import { Tag } from "@/components/ui/status";
 import { YearStrip } from "@/components/year-strip";
 import type { Schemas } from "@/lib/api";
-import { addDays, className, showDay, showTime, today as todayInIndia } from "@/lib/format";
+import { addDays, className, rupees, showDate, showDay, showTime, today as todayInIndia } from "@/lib/format";
 import { getSchool, read } from "@/lib/server";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +23,7 @@ export default async function Page() {
   const office = can("classes:read") && can("employees:manage"), family = has("parent") || has("student");
   const monday = addDays(date, -((new Date(date).getUTCDay() + 6) % 7));
 
-  const [years, news, recent, day, waiting, lessons, students, staff] = await Promise.all([
+  const [years, news, recent, day, waiting, lessons, students, staff, dues, collected, concessions] = await Promise.all([
     read<Schemas["AcademicYear"][]>("/academic-years"),
     read<Schemas["AnnouncementPage"]>("/announcements"),
     can("attendance:manage") ? read<Schemas["DayTotal"][]>(`/attendance/recent?date=${date}`) : [],
@@ -32,12 +32,16 @@ export default async function Page() {
     has("teacher") ? read<Schemas["MyLesson"][]>(`/timetable/mine?from=${monday}`) : null,
     family || office ? read<Schemas["StudentPage"]>("/students") : null,
     office ? read<Schemas["EmployeePage"]>("/employees") : null,
+    can("fees:report") ? read<Schemas["Overdue"][]>("/fee-dues") : null,
+    can("fees:report") ? read<Schemas["Entry"][]>(`/fee-collections?from=${date.slice(0, 7)}-01&to=${date}`) : null,
+    can("fees:approve") ? read<Schemas["PendingWaiver"][]>("/waivers") : null,
   ]);
   const year = years.find((y) => y.startsOn <= date && date <= y.endsOn);
   const sheets = can("marks:manage") && year ? await marksToEnter(year.id, date) : [];
   const registers = sunday ? [] : (day?.registers ?? []);
 
   const open = registers.filter((r) => r.yours && !r.takenAt);
+  const decide = concessions?.filter((w) => w.yours).length;
   const jobs = [
     ...(open.length > 6 ? [{ href: "/attendance", text: `${open.length} registers to take`, detail: "Today" }] : open.map((r) => ({
       href: `/attendance/${r.sectionId}?date=${date}${r.periodId ? `&period=${r.periodId}` : ""}`,
@@ -45,6 +49,7 @@ export default async function Page() {
     }))),
     ...sheets,
     ...(waiting?.total ? [{ href: "/leave", text: `${waiting.total} leave ${waiting.total === 1 ? "request" : "requests"} to decide`, detail: "Waiting for you" }] : []),
+    ...(decide ? [{ href: "/fees/concessions", text: `${decide} fee ${decide === 1 ? "concession" : "concessions"} to decide`, detail: "Waiting for you" }] : []),
   ];
   const mine = lessons?.filter((l) => l.date === date) ?? [];
   const counts = [
@@ -97,13 +102,21 @@ export default async function Page() {
         </div>
 
         <div className={cn("grid content-start gap-5 md:max-xl:grid-cols-2", !family && "max-xl:row-start-1")}>
-          {(day || waiting) && (
+          {(day || waiting || concessions) && (
             <Panel title="To do" flush>
               {jobs.length === 0 ? <p className="flex items-center gap-2 px-5 py-5 text-ink-soft"><CheckCircleIcon aria-hidden weight="fill" className="size-5 text-good" />Nothing is waiting for you.</p> : (
                 <ul className="divide-y">
                   {jobs.map((j) => <li key={j.href}><Link href={j.href} className={row}><span className="flex-1"><span className="block font-medium">{j.text}</span><span className="text-xs text-ink-soft">{j.detail}</span></span><CaretRightIcon aria-hidden className="size-4 text-ink-soft" /></Link></li>)}
                 </ul>
               )}
+            </Panel>
+          )}
+          {dues && collected && (
+            <Panel title="Fees" flush actions={<Link href="/fees" className="link">Open</Link>}>
+              <ul className="divide-y">
+                <li><Link href="/fees/collections" className={row}><span className="flex-1 text-ink-soft">Received this month</span><span className="font-semibold">{rupees(collected.reduce((n, e) => n + e.amount, 0))}</span></Link></li>
+                <li><Link href="/fees/unpaid" className={row}><span className="flex-1 text-ink-soft">Overdue from {dues.length} {dues.length === 1 ? "student" : "students"}</span><span className="font-semibold">{rupees(dues.reduce((n, o) => n + o.amount, 0))}</span></Link></li>
+              </ul>
             </Panel>
           )}
           <Panel title="News" flush actions={news.total > 0 && <Link href="/announcements" className="link">All</Link>} className="max-md:order-last">
@@ -189,7 +202,8 @@ function Registers({ day, date }: { day: Schemas["RegisterDay"]; date: string })
 
 /** A child's year so far, for their family. */
 async function Child({ student: s }: { student: Schemas["StudentPage"]["students"][number] }) {
-  const [year, results] = await Promise.all([read<Schemas["Summary"]>(`/students/${s.id}/attendance`), read<Schemas["StudentResults"]>(`/students/${s.id}/results`)]);
+  const [year, results, fees] = await Promise.all([read<Schemas["Summary"]>(`/students/${s.id}/attendance`), read<Schemas["StudentResults"]>(`/students/${s.id}/results`), read<Schemas["StudentFees"]>(`/students/${s.id}/invoices`)]);
+  const unpaid = fees.invoices.filter((i) => !i.voidedAt && i.balance > 0).reverse();
   const card = results.cards[0], next = results.upcoming[0];
   const recent = year.marks.slice(0, 15).reverse();
   return (
@@ -217,9 +231,10 @@ async function Child({ student: s }: { student: Schemas["StudentPage"]["students
           </p>
         </div>
       )}
-      {(card || next) && (
+      {(card || next || unpaid.length > 0) && (
         <ul className="mt-4 grid gap-2 border-t pt-4">
           {card && <li className="flex flex-wrap justify-between gap-x-4"><span>{card.exam}: <span className="font-semibold">{card.percent}%, grade {card.grade}</span></span><Link href={`/students/${s.id}/results`} className="link">Report card</Link></li>}
+          {unpaid.length > 0 && <li className="flex flex-wrap justify-between gap-x-4"><span>Fees: <span className="font-semibold">{rupees(unpaid.reduce((n, i) => n + i.balance, 0))} to pay</span><span className={unpaid[0].dueOn < todayInIndia() ? "text-bad" : "text-ink-soft"}>, {unpaid[0].dueOn < todayInIndia() ? "was due" : "due"} on {showDate(unpaid[0].dueOn)}</span></span><Link href={unpaid.length === 1 ? `/invoices/${unpaid[0].id}` : `/students/${s.id}/fees`} className="link">See and pay</Link></li>}
           {next && <li className="text-ink-soft">Next paper: {next.subject}, {showDay(next.date)}, {showTime(next.startsAt)}</li>}
         </ul>
       )}
