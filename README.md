@@ -224,6 +224,7 @@ Docker images and the server setup are not built yet. They come before the pilot
 - [ ] **Phase 5:** admissions, payroll
 - [ ] **Phase 6:** library, transport, hostel
 - [ ] **Phase 7:** advanced reports, full marketing site, real payment gateway
+- [ ] **Phase 8:** school websites with their own domains, through a separate [website builder](docs/WEBSITE_BUILDER.md)
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and [docs/DESIGN.md](docs/DESIGN.md) for the interface.
 

@@ -1,6 +1,6 @@
 # School ERP: Architecture
 
-Status: March 2026. Phases 0 to 3 are built and tested. Later phases are plans.
+Status: March 2026. Phases 0 to 4 are built and tested. Later phases are plans.
 
 ## 1. Decisions
 
@@ -17,6 +17,7 @@ Status: March 2026. Phases 0 to 3 are built and tested. Later phases are plans.
 | Payments | Mock online gateway, plus real recording of cash, cheque and bank transfer | Schools can use fees before a gateway exists |
 | Files / email | Cloudflare R2 / Resend | |
 | PDF | `go-pdf/fpdf`, with `go-text/typesetting` for Indian scripts and Noto Sans fonts built in | Handles school logos and names in English and nine Indian scripts, with no browser on the server |
+| School websites | A separate website builder project, used through its API | It can serve other products too. Design: [WEBSITE_BUILDER.md](WEBSITE_BUILDER.md) |
 | Tests | `go test` against real Postgres, Playwright for key journeys | |
 | Repo | One repository: `api/` (Go) and `web/` (pnpm) | |
 
@@ -356,8 +357,11 @@ The first three belong in the first release:
 | 5. Office | Admissions, payroll | |
 | 6. Facilities | Library, transport, hostel | |
 | 7. Growth | Advanced reports, full marketing site, ownership transfer, real gateway | |
+| 8. School websites | Connect the website builder: a site per school, its look copied from Branding, chosen notices as news, enquiries into admissions, sign-in link, own domain | A school publishes its own site from the ERP |
 
 Each phase includes its own dashboards, permissions and tests.
+
+Phase 8 needs stage B2 of the website builder, and Phase 5 for enquiries. The builder is a separate project, so it can be built alongside the other phases. The ERP keeps only a link to the school's site; pages, media and domains live in the builder. Nothing about a student is sent to it automatically.
 
 ## 15. Open decisions
 
