@@ -264,6 +264,19 @@ sequenceDiagram
 
 The mock uses the same signed-webhook path as a real gateway. Replacing it means writing one provider with two functions: `CreateCheckout` and `ParseWebhook`.
 
+How it works:
+
+- A fee belongs to a year and holds the amounts each class pays. Sending it makes one invoice per student and closes the amounts. Students who join later are counted as waiting, and get theirs when it is sent again.
+- A fee can be withdrawn, which voids its invoices, only while nobody has paid. A single invoice can be voided once its money has been refunded.
+- The `invoice_balances` view is the only place a balance is worked out. Anything that changes a balance locks the invoice first, so two payments at once can't both fit.
+- The app's database role may add payments, refunds and invoice lines but never change or delete them.
+- Every payment and refund form carries a request id, so sending it twice saves it once.
+- A recorded payment can't be more than the balance. An online one is always saved, because the money has already moved: if the invoice was paid or voided meanwhile, it shows as overpaid until someone refunds it.
+- A concession (a row in `waivers`) counts only once a School Admin approves it, never one they asked for or one for their own child. A school with a single admin therefore needs an accountant to ask.
+- A receipt is a copy made with the payment, so later changes to the school's name or the invoice never reach it. A refund is added to it as a note.
+- **Collections** lists every payment and refund on the day the money moved, with totals for each method and a file for a spreadsheet. Its net total equals payments less refunds on the invoices.
+- To add a real gateway, write one type with `Name`, `CreateCheckout` and `ParseWebhook` in `internal/fees/gateway.go`.
+
 **Safety rule:** the API refuses to start in production with the mock gateway enabled. Until a gateway is added, the "Pay online" button is hidden there and accountants record cash, cheque or transfer payments.
 
 **To decide before going live:** fees should go straight to each school's own gateway account. Collecting them in our account first may bring extra financial regulation.
@@ -293,7 +306,7 @@ A Postgres trigger on every important table saves the old row, new row, user, sc
 | Emails and announcement fan-out | On event |
 | Receipt and payslip PDFs, if drawing them on request is too slow | On publish or payment |
 | Monthly payroll draft | Accountant starts it; safe to run again |
-| Overdue books and fees | Daily |
+| Overdue books and fees | Daily. Families hear about each unpaid invoice once a month |
 
 CSV imports of up to 2,000 people run inside the request, and save everyone or nobody. Files from other software are matched first:
 

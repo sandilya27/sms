@@ -2,7 +2,7 @@
 
 A multi-school management platform. Each school gets its own private workspace for academics, attendance, exams, fees and daily operations. A central console manages all the schools.
 
-> **Status: March 2026.** Phases 0 to 3 are built: the foundation, then school setup and people, then attendance, leave, timetable and announcements, then exams, report cards and promotion. The features below are the full plan; the [roadmap](#roadmap) shows what is finished.
+> **Status: March 2026.** Phases 0 to 4 are built: the foundation, then school setup and people, then attendance, leave, timetable and announcements, then exams, report cards and promotion, then fees. The features below are the full plan; the [roadmap](#roadmap) shows what is finished.
 
 ## Contents
 
@@ -28,7 +28,7 @@ A multi-school management platform. Each school gets its own private workspace f
 | Timetable | Weekly timetable, clash prevention, cover lessons when a teacher is away |
 | Leave | Requests, approvals and notes |
 | Exams | Papers and dates for each class, written and internal marks, each school's own grades and pass mark, remarks, PDF report cards with the school's logo |
-| Fees | Fee structures, invoices, waivers, payments, receipts, defaulter reports |
+| Fees | Amounts for each class, invoices sent to a whole year at once, extra charges for one student, concessions that a second person approves, payments, refunds, PDF receipts, monthly collections to check against the bank, overdue list and reminders |
 | Payroll | Salary structures, monthly payroll, payslips |
 | Admissions | Application, review, interview, offer, conversion to student |
 | Library | Books, copies, loans, overdue tracking |
@@ -40,7 +40,7 @@ A multi-school management platform. Each school gets its own private workspace f
 | Reports | Role dashboards, charts, filters, CSV export |
 | Platform console | School approval, suspension, plans, users, settings, audit log |
 
-Online payment uses a **mock gateway** for now, in development and staging only. Cash, cheque and bank payments are recorded normally.
+Online payment uses a **mock gateway** for now, in development and staging only: parents see a practice page where they choose how the payment ends. The API refuses to start with it in production (`PAYMENT_GATEWAY`). Cash, cheque and bank payments are recorded normally.
 
 ## User roles
 
@@ -149,7 +149,7 @@ The seed fills in attendance for the three weeks before the day you run it. Gree
 
 | Command | Folder | Checks |
 |---|---|---|
-| `go test ./...` | `api` | Isolation, permissions, login, invitations, seat limits, imports, attendance, leave, timetable clashes, announcements, marks and grades, report cards, promotion, school branding and jobs, on a temporary database |
+| `go test ./...` | `api` | Isolation, permissions, login, invitations, seat limits, imports, attendance, leave, timetable clashes, announcements, marks and grades, report cards, promotion, fees, double and forged payments, school branding and jobs, on a temporary database |
 | `pnpm e2e` | `web` | Main journeys in a real browser. Uses the seeded development database, and leaves a suspended test school, some test leave and today's register behind |
 | `pnpm lint` and `pnpm types` | `web` | Code style and types |
 
@@ -182,7 +182,7 @@ Docker images and the server setup are not built yet. They come before the pilot
 - [x] **Phase 1:** schools, people, classes, CSV import
 - [x] **Phase 2:** attendance, leave, timetable, announcements
 - [x] **Phase 3:** exams, report cards, promotion
-- [ ] **Phase 4:** fees, receipts, mock online payments
+- [x] **Phase 4:** fees, receipts, mock online payments
 - [ ] **Pilot:** first real school
 - [ ] **Phase 5:** admissions, payroll
 - [ ] **Phase 6:** library, transport, hostel
