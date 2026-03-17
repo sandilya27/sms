@@ -6,6 +6,7 @@ A multi-school management platform. Each school gets its own private workspace f
 
 ## Contents
 
+- [Screenshots](#screenshots)
 - [Features](#features)
 - [User roles](#user-roles)
 - [Technology](#technology)
@@ -17,6 +18,42 @@ A multi-school management platform. Each school gets its own private workspace f
 - [Adding a feature](#adding-a-feature)
 - [Production](#production)
 - [Roadmap](#roadmap)
+
+## Screenshots
+
+These show the demo schools, with invented people and amounts.
+
+![Home page of a school admin: attendance for the last three weeks, registers still to take, fees received and overdue, and news](docs/screenshots/home.png)
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/attendance.png" alt="Monthly register for one class, with absences in red and late arrivals in yellow"><br><b>Attendance:</b> the monthly register</td>
+<td width="50%" valign="top"><img src="docs/screenshots/timetable.png" alt="Weekly timetable for one class, coloured by subject"><br><b>Timetable:</b> one class, one week</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/results.png" alt="Exam results for one class with marks, percentages and grades"><br><b>Exams:</b> results, ready to print as report cards</td>
+<td width="50%" valign="top"><img src="docs/screenshots/fees.png" alt="Fees for the year: collected, still to come, and each quarter"><br><b>Fees:</b> what was billed and collected</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/collections.png" alt="Payments received in one month, with a total for each payment method"><br><b>Collections:</b> a month to check against the bank</td>
+<td width="50%" valign="top"><img src="docs/screenshots/branding.png" alt="Branding page with colours, menu styles and corner styles, for a school that chose maroon"><br><b>Branding:</b> another school, with its own colour and menu</td>
+</tr>
+</table>
+
+On a phone:
+
+<table>
+<tr>
+<td width="25%" valign="top"><img src="docs/screenshots/phone-parent.png" alt="Parent home page with attendance, latest result and fees to pay"><br>A parent’s home page</td>
+<td width="25%" valign="top"><img src="docs/screenshots/phone-invoice.png" alt="Invoice with its parts and a button to pay online"><br>A fee to pay</td>
+<td width="25%" valign="top"><img src="docs/screenshots/phone-payment.png" alt="Practice payment page"><br>The practice payment page</td>
+<td width="25%" valign="top"><img src="docs/screenshots/phone-attendance.png" alt="Teacher marking attendance, one student absent and one late"><br>A teacher taking attendance</td>
+</tr>
+</table>
+
+Each school also gets its own sign-in page:
+
+![Sign-in page in the colours of Greenfield Public School](docs/screenshots/sign-in.png)
 
 ## Features
 
