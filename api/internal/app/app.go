@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/sandilya27/sms/api/internal/academics"
+	"github.com/sandilya27/sms/api/internal/admissions"
 	"github.com/sandilya27/sms/api/internal/attendance"
 	"github.com/sandilya27/sms/api/internal/audit"
 	"github.com/sandilya27/sms/api/internal/auth"
@@ -19,6 +20,7 @@ import (
 	"github.com/sandilya27/sms/api/internal/jobs"
 	"github.com/sandilya27/sms/api/internal/leave"
 	"github.com/sandilya27/sms/api/internal/notices"
+	"github.com/sandilya27/sms/api/internal/payroll"
 	"github.com/sandilya27/sms/api/internal/people"
 	"github.com/sandilya27/sms/api/internal/platform"
 	"github.com/sandilya27/sms/api/internal/school"
@@ -46,5 +48,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, queue *jobs.Client) (httpapi.Rou
 	notices.Routes(r, queue)
 	exams.Routes(r)
 	fees.Routes(r, cfg)
+	admissions.Routes(r, queue)
+	payroll.Routes(r)
 	return r, handler, nil
 }

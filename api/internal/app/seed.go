@@ -4,15 +4,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/sandilya27/sms/api/internal/admissions"
 	"github.com/sandilya27/sms/api/internal/auth"
 	"github.com/sandilya27/sms/api/internal/db"
 	"github.com/sandilya27/sms/api/internal/db/sqlc"
 	"github.com/sandilya27/sms/api/internal/exams"
 	"github.com/sandilya27/sms/api/internal/fees"
+	"github.com/sandilya27/sms/api/internal/payroll"
 	"github.com/sandilya27/sms/api/internal/people"
 )
 
@@ -83,7 +86,13 @@ on conflict do nothing`, school, p.email, role); err != nil {
 		if err = seedExams(ctx, tx); err != nil {
 			return err
 		}
-		return seedFees(ctx, tx)
+		if err = seedFees(ctx, tx); err != nil {
+			return err
+		}
+		if err = seedAdmissions(ctx, tx); err != nil {
+			return err
+		}
+		return seedPayroll(ctx, tx)
 	})
 }
 
@@ -323,5 +332,142 @@ insert into waivers (school_id, invoice_id, amount, reason, requested_by)
 select i.school_id, i.id, 262500, 'Second child in the school: 25% off tuition', $2
 from invoices i join invoice_balances b on b.id = i.id join students s on s.id = i.student_id
 where i.school_id = $1 and i.title = 'Quarter 3' and b.paid = 0 and s.name <> 'Aarav Nair' order by i.number limit 1`, school, clerk)
+	return err
+}
+
+// seedAdmissions opens admissions at Greenfield with applications at every step.
+func seedAdmissions(ctx context.Context, tx pgx.Tx) error {
+	var school, year uuid.UUID
+	err := tx.QueryRow(ctx, `
+select s.id, y.id from schools s join academic_years y on y.school_id = s.id and y.name = '2026–27'
+where s.code = 'greenfield' and not exists (select from admission_applications a where a.school_id = s.id)`).Scan(&school, &year)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := db.SetActor(ctx, tx, db.Actor{Action: "seed"}); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `update schools set admissions_year_id = $2 where id = $1`, school, year); err != nil {
+		return err
+	}
+	for i, a := range []struct {
+		name, gender, guardian, relation, previous string
+		class                                      int
+		day, status, message, note                 string
+	}{
+		{"Myra Kulkarni", "female", "Sneha Kulkarni", "mother", "", 1, "2026-02-03", "offered", "Welcome to Greenfield. Please bring the birth certificate when you come.", "Confident reader. Principal met the family."},
+		{"Reyansh Bhat", "male", "Girish Bhat", "father", "", 1, "2026-02-04", "offered", "", ""},
+		{"Zoya Ansari", "female", "Nadeem Ansari", "father", "Little Steps Preschool", 1, "2026-02-06", "interview", "Please bring the last school's report.", ""},
+		{"Advait Hegde", "male", "Pallavi Hegde", "mother", "", 1, "2026-02-09", "review", "", "Asked about the bus from HSR Layout."},
+		{"Tanvi Shetty", "female", "Ramesh Shetty", "father", "", 2, "2026-02-10", "interview", "", ""},
+		{"Joel Fernandes", "male", "Maria Fernandes", "mother", "St Anne's School", 3, "2026-02-11", "waitlist", "", "Wants the same section as a cousin."},
+		{"Aditi Rao", "female", "Vivek Rao", "father", "Vidya Niketan", 5, "2026-02-12", "rejected", "Class 5 is full this year. You are welcome to apply again.", ""},
+		{"Harsh Vora", "male", "Bhavna Vora", "mother", "", 1, "2026-02-13", "withdrawn", "", "The family is moving to Pune."},
+		{"Leela Menon", "female", "Arun Menon", "father", "", 2, "2026-02-16", "new", "", ""},
+		{"Ayaan Qureshi", "male", "Sadia Qureshi", "mother", "Bright Minds School", 4, "2026-02-17", "new", "", ""},
+		{"Navya Joseph", "female", "Biju Joseph", "father", "", 1, "2026-02-18", "new", "", ""},
+	} {
+		var class uuid.UUID
+		if err := tx.QueryRow(ctx, `select id from classes where school_id = $1 and position = $2`, school, a.class).Scan(&class); err != nil {
+			return err
+		}
+		id, _, err := admissions.Add(ctx, sqlc.New(tx), school, year, class, people.Applicant{Name: a.name, Gender: a.gender, DateOfBirth: fmt.Sprintf("%d-%02d-14", 2020-a.class, 1+i%12),
+			Guardian: a.guardian, Relation: a.relation, PreviousSchool: a.previous, Phone: fmt.Sprintf("+9198451%05d", 20413+i*3571)}, i%4 != 3)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `update admission_applications set created_at = $2::text::date + time '05:40', status = $3::text,
+  interview_at = case $3::text when 'interview' then timestamptz '2026-03-02 10:30+05:30' + $4::int * interval '20 minutes' end, offer_until = case $3::text when 'offered' then date '2026-03-31' end where id = $1`,
+			id, a.day, a.status, i); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `update admission_events set created_at = $2::text::date + time '05:40' where application_id = $1`, id, a.day); err != nil {
+			return err
+		}
+		if a.status == "new" {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `insert into admission_events (school_id, application_id, status, message, note, created_by, created_at)
+  select $1, $2, $3, $4, $5, id, $6::text::date + 2 + time '06:15' from users where email = 'principal@demo.test'`, school, id, a.status, a.message, a.note, a.day); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// seedPayroll pays Greenfield's staff from April to the month before last, and leaves last month waiting for the admin.
+func seedPayroll(ctx context.Context, tx pgx.Tx) error {
+	var school, clerk, admin uuid.UUID
+	err := tx.QueryRow(ctx, `
+select s.id, (select id from users where email = 'accounts@demo.test'), (select id from users where email = 'admin@demo.test') from schools s
+where s.code = 'greenfield' and not exists (select from salary_structures k where k.school_id = s.id)`).Scan(&school, &clerk, &admin)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	// Payroll works on "everyone at this school", so it must run as the app does, seeing one school.
+	if err := db.EnterSchool(ctx, tx, school); err != nil {
+		return err
+	}
+	q := sqlc.New(tx)
+	as := func(user uuid.UUID) error { return db.SetActor(ctx, tx, db.Actor{UserID: user, Action: "seed"}) }
+	basic := map[string]int64{"E001": 34000, "E002": 62000, "E003": 48000, "E004": 31000, "E005": 27000, "E006": 16500, "E007": 33500, "E008": 32000}
+	staff, err := q.ListSalaries(ctx, people.Today())
+	if err != nil {
+		return err
+	}
+	for _, m := range staff {
+		b := basic[m.EmployeeNo] * 100
+		if b == 0 {
+			continue
+		}
+		who := clerk
+		if m.EmployeeNo == "E005" {
+			who = admin // nobody sets their own pay
+		}
+		if err := as(who); err != nil {
+			return err
+		}
+		if err := payroll.SetSalary(ctx, q, school, m.ID, payroll.Salary{Since: "2026-04", Lines: []payroll.PayLine{
+			{Kind: "earning", Name: "Basic pay", Amount: b}, {Kind: "earning", Name: "House rent allowance", Amount: b * 2 / 5}, {Kind: "earning", Name: "Travel allowance", Amount: 160000},
+			{Kind: "deduction", Name: "Provident fund", Amount: min(b, 1500000) * 12 / 100}, {Kind: "deduction", Name: "Professional tax", Amount: 20000}}}); err != nil {
+			return err
+		}
+	}
+	today, err := time.Parse(time.DateOnly, people.Today())
+	if err != nil {
+		return err
+	}
+	last := time.Date(today.Year(), today.Month()-1, 1, 0, 0, 0, 0, time.UTC)
+	for m := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC); !m.After(last); m = m.AddDate(0, 1, 0) {
+		if err := as(clerk); err != nil {
+			return err
+		}
+		run, err := payroll.Start(ctx, q, school, m.Format("2006-01"))
+		if err != nil {
+			return err
+		}
+		if err := payroll.Submit(ctx, q, run); err != nil {
+			return err
+		}
+		if m.Equal(last) {
+			break
+		}
+		if err := as(admin); err != nil {
+			return err
+		}
+		if err := payroll.Approve(ctx, q, school, admin, run); err != nil {
+			return err
+		}
+		if err := q.SetRunPaid(ctx, sqlc.SetRunPaidParams{ID: run, PaidOn: m.AddDate(0, 1, 0).Format(time.DateOnly)}); err != nil {
+			return err
+		}
+	}
+	_, err = tx.Exec(ctx, `reset role`)
 	return err
 }

@@ -53,6 +53,9 @@ on conflict (school_id, phone, lower(name)) where phone <> '' do update
   set email = case when excluded.email = '' then guardians.email else excluded.email end, updated_at = now()
 returning id;
 
+-- name: GuardianHasEmail :one
+select exists (select from guardians where phone = $1 and lower(name) = lower(sqlc.arg(name)) and email <> '')::boolean;
+
 -- name: UpdateGuardian :execrows
 update guardians set name = $2, phone = $3, email = $4, updated_at = now() where id = $1;
 

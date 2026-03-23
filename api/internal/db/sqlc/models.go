@@ -22,6 +22,41 @@ type AcademicYear struct {
 	UpdatedAt time.Time
 }
 
+type AdmissionApplication struct {
+	ID             uuid.UUID
+	SchoolID       uuid.UUID
+	Number         string
+	YearID         uuid.UUID
+	ClassID        uuid.UUID
+	Name           string
+	DateOfBirth    pgtype.Date
+	Gender         string
+	Address        string
+	PreviousSchool string
+	Guardian       string
+	Relation       string
+	Phone          string
+	Email          string
+	Online         bool
+	Status         string
+	InterviewAt    *time.Time
+	OfferUntil     pgtype.Date
+	StudentID      *uuid.UUID
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type AdmissionEvent struct {
+	ID            uuid.UUID
+	SchoolID      uuid.UUID
+	ApplicationID uuid.UUID
+	Status        string
+	Message       string
+	Note          string
+	CreatedBy     *uuid.UUID
+	CreatedAt     time.Time
+}
+
 type Announcement struct {
 	ID        uuid.UUID
 	SchoolID  uuid.UUID
@@ -339,6 +374,52 @@ type PaymentEvent struct {
 	CreatedAt time.Time
 }
 
+type PayrollRun struct {
+	ID          uuid.UUID
+	SchoolID    uuid.UUID
+	Month       pgtype.Date
+	Status      string
+	Note        string
+	SubmittedBy *uuid.UUID
+	ApprovedBy  *uuid.UUID
+	ApprovedAt  *time.Time
+	PaidOn      pgtype.Date
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type Payslip struct {
+	ID         uuid.UUID
+	SchoolID   uuid.UUID
+	RunID      uuid.UUID
+	EmployeeID uuid.UUID
+	UnpaidDays pgtype.Numeric
+	DaysByHand bool
+	Slip       json.RawMessage
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type PayslipLine struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	PayslipID uuid.UUID
+	Position  int32
+	Kind      string
+	Name      string
+	Amount    int64
+	Extra     bool
+	CreatedAt time.Time
+}
+
+type PayslipTotal struct {
+	ID       uuid.UUID
+	SchoolID uuid.UUID
+	Earned   int64
+	Deducted int64
+	Net      int64
+}
+
 type Period struct {
 	ID        uuid.UUID
 	SchoolID  uuid.UUID
@@ -383,25 +464,46 @@ type ReportCard struct {
 	UpdatedAt time.Time
 }
 
+type SalaryComponent struct {
+	ID          uuid.UUID
+	SchoolID    uuid.UUID
+	StructureID uuid.UUID
+	Position    int32
+	Kind        string
+	Name        string
+	Amount      int64
+	CreatedAt   time.Time
+}
+
+type SalaryStructure struct {
+	ID         uuid.UUID
+	SchoolID   uuid.UUID
+	EmployeeID uuid.UUID
+	StartsOn   pgtype.Date
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type School struct {
-	ID             uuid.UUID
-	Name           string
-	Code           string
-	Colours        string
-	Status         string
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	Phone          string
-	Email          string
-	Address        string
-	City           string
-	State          string
-	Pin            string
-	AttendanceMode string
-	Motto          string
-	Menu           string
-	Corners        string
-	Logo           string
+	ID               uuid.UUID
+	Name             string
+	Code             string
+	Colours          string
+	Status           string
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	Phone            string
+	Email            string
+	Address          string
+	City             string
+	State            string
+	Pin              string
+	AttendanceMode   string
+	Motto            string
+	Menu             string
+	Corners          string
+	Logo             string
+	AdmissionsYearID *uuid.UUID
 }
 
 type SchoolApplication struct {

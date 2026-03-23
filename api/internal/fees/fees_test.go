@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/sandilya27/sms/api/internal/httpapi"
 	"github.com/sandilya27/sms/api/internal/people"
 )
 
@@ -86,13 +87,13 @@ func TestReceipt(t *testing.T) {
 }
 
 func TestStatement(t *testing.T) {
-	out, err := writeStatement([]Entry{{Date: "2026-10-05", Kind: "refund", Student: `=HYPERLINK("x")`, Method: "cash", Amount: -5}, {Student: "Nair, Aarav", Amount: 12345}})
+	sheet, err := httpapi.NewSheet("x", statementRows([]Entry{{Date: "2026-10-05", Kind: "refund", Student: `=HYPERLINK("x")`, Method: "cash", Amount: -5}, {Student: "Nair, Aarav", Amount: 12345}}))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{`"'=HYPERLINK(""x"")"`, "-0.05\n", `"Nair, Aarav"`, "123.45\n"} {
-		if !strings.Contains(string(out), want) {
-			t.Errorf("%q is missing from\n%s", want, out)
+		if !strings.Contains(string(sheet.Body), want) {
+			t.Errorf("%q is missing from\n%s", want, sheet.Body)
 		}
 	}
 }

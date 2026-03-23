@@ -19,6 +19,273 @@ components:
         - startsOn
         - endsOn
       type: object
+    Admission:
+      additionalProperties: false
+      properties:
+        address:
+          type: string
+        class:
+          type: string
+        classId:
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        dateOfBirth:
+          type: string
+        email:
+          type: string
+        events:
+          items:
+            $ref: "#/components/schemas/AdmissionEvent"
+          type: array
+        gender:
+          type: string
+        guardian:
+          type: string
+        id:
+          type: string
+        interviewAt:
+          format: date-time
+          type:
+            - string
+            - "null"
+        name:
+          type: string
+        number:
+          type: string
+        offerUntil:
+          type: string
+        online:
+          description: Sent by the family
+          type: boolean
+        phone:
+          type: string
+        previousSchool:
+          type: string
+        relation:
+          type: string
+        status:
+          enum:
+            - new
+            - review
+            - interview
+            - waitlist
+            - offered
+            - enrolled
+            - rejected
+            - withdrawn
+          type: string
+        studentId:
+          description: Set once enrolled
+          type:
+            - string
+            - "null"
+        year:
+          type: string
+        yearId:
+          type: string
+      required:
+        - id
+        - number
+        - yearId
+        - year
+        - classId
+        - class
+        - online
+        - status
+        - interviewAt
+        - offerUntil
+        - studentId
+        - createdAt
+        - events
+        - name
+        - dateOfBirth
+        - gender
+        - address
+        - previousSchool
+        - guardian
+        - relation
+        - phone
+        - email
+      type: object
+    AdmissionClass:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+      type: object
+    AdmissionEvent:
+      additionalProperties: false
+      properties:
+        by:
+          description: Empty for the family
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        id:
+          type: string
+        message:
+          description: The family can see this
+          type: string
+        note:
+          description: Only the school can see this
+          type: string
+        status:
+          enum:
+            - new
+            - review
+            - interview
+            - waitlist
+            - offered
+            - enrolled
+            - rejected
+            - withdrawn
+            - note
+          type: string
+      required:
+        - id
+        - status
+        - message
+        - note
+        - by
+        - createdAt
+      type: object
+    AdmissionForm:
+      additionalProperties: false
+      properties:
+        classes:
+          items:
+            $ref: "#/components/schemas/AdmissionClass"
+          type: array
+        year:
+          description: Empty when the school isn't taking applications
+          type: string
+      required:
+        - year
+        - classes
+      type: object
+    AdmissionPage:
+      additionalProperties: false
+      properties:
+        applications:
+          items:
+            $ref: "#/components/schemas/AdmissionRow"
+          type: array
+        total:
+          format: int64
+          type: integer
+      required:
+        - total
+        - applications
+      type: object
+    AdmissionProgress:
+      additionalProperties: false
+      properties:
+        class:
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        interviewAt:
+          format: date-time
+          type:
+            - string
+            - "null"
+        message:
+          type: string
+        name:
+          type: string
+        number:
+          type: string
+        offerUntil:
+          type: string
+        status:
+          enum:
+            - new
+            - review
+            - interview
+            - waitlist
+            - offered
+            - enrolled
+            - rejected
+            - withdrawn
+          type: string
+        year:
+          type: string
+      required:
+        - number
+        - name
+        - class
+        - year
+        - status
+        - interviewAt
+        - offerUntil
+        - message
+        - createdAt
+      type: object
+    AdmissionRow:
+      additionalProperties: false
+      properties:
+        class:
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        guardian:
+          type: string
+        id:
+          type: string
+        interviewAt:
+          format: date-time
+          type:
+            - string
+            - "null"
+        name:
+          type: string
+        number:
+          type: string
+        offerUntil:
+          type: string
+        phone:
+          type: string
+        status:
+          enum:
+            - new
+            - review
+            - interview
+            - waitlist
+            - offered
+            - enrolled
+            - rejected
+            - withdrawn
+          type: string
+      required:
+        - id
+        - number
+        - name
+        - class
+        - guardian
+        - phone
+        - status
+        - interviewAt
+        - offerUntil
+        - createdAt
+      type: object
+    AdmissionSent:
+      additionalProperties: false
+      properties:
+        number:
+          type: string
+      required:
+        - number
+      type: object
     Announcement:
       additionalProperties: false
       properties:
@@ -224,6 +491,37 @@ components:
           type: string
       required:
         - value
+      type: object
+    ClassSeats:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        offered:
+          description: Offers not taken up yet
+          format: int64
+          type: integer
+        seats:
+          description: In all the class's sections
+          format: int64
+          type: integer
+        students:
+          description: Already placed
+          format: int64
+          type: integer
+        waiting:
+          description: Applications not decided yet
+          format: int64
+          type: integer
+      required:
+        - id
+        - name
+        - seats
+        - students
+        - offered
+        - waiting
       type: object
     CoverDay:
       additionalProperties: false
@@ -1541,6 +1839,17 @@ components:
         - createdAt
         - read
       type: object
+    Opening:
+      additionalProperties: false
+      properties:
+        yearId:
+          description: The year families can apply for on the school's own page. Null when closed
+          type:
+            - string
+            - "null"
+      required:
+        - yearId
+      type: object
     Overdue:
       additionalProperties: false
       properties:
@@ -1649,6 +1958,31 @@ components:
         - startsAt
         - endsAt
       type: object
+    PayLine:
+      additionalProperties: false
+      properties:
+        amount:
+          description: In paise
+          format: int64
+          maximum: 1000000000
+          minimum: 1
+          type: integer
+        kind:
+          enum:
+            - earning
+            - deduction
+          type: string
+        name:
+          maxLength: 60
+          minLength: 1
+          pattern: \S
+          patternDescription: a name
+          type: string
+      required:
+        - kind
+        - name
+        - amount
+      type: object
     PaymentRow:
       additionalProperties: false
       properties:
@@ -1676,6 +2010,281 @@ components:
         - reference
         - receivedOn
         - recordedBy
+      type: object
+    PayrollMonth:
+      additionalProperties: false
+      properties:
+        approvedAt:
+          format: date-time
+          type:
+            - string
+            - "null"
+        approvedBy:
+          type: string
+        days:
+          format: int32
+          type: integer
+        id:
+          type: string
+        month:
+          type: string
+        noSalary:
+          description: Worked in the month but have no salary set
+          items:
+            $ref: "#/components/schemas/PayrollPerson"
+          type: array
+        note:
+          description: Why it was sent back
+          type: string
+        paidOn:
+          type: string
+        payslips:
+          items:
+            $ref: "#/components/schemas/PayslipRow"
+          type: array
+        status:
+          enum:
+            - draft
+            - submitted
+            - approved
+          type: string
+        submittedBy:
+          type: string
+        submittedByMe:
+          type: boolean
+      required:
+        - id
+        - month
+        - days
+        - status
+        - note
+        - submittedBy
+        - submittedByMe
+        - approvedBy
+        - approvedAt
+        - paidOn
+        - payslips
+        - noSalary
+      type: object
+    PayrollPerson:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+      type: object
+    PayrollRun:
+      additionalProperties: false
+      properties:
+        deducted:
+          format: int64
+          type: integer
+        earned:
+          format: int64
+          type: integer
+        id:
+          type: string
+        month:
+          description: YYYY-MM
+          type: string
+        net:
+          format: int64
+          type: integer
+        paidOn:
+          type: string
+        people:
+          format: int64
+          type: integer
+        status:
+          enum:
+            - draft
+            - submitted
+            - approved
+          type: string
+        submittedByMe:
+          type: boolean
+      required:
+        - id
+        - month
+        - status
+        - paidOn
+        - people
+        - earned
+        - deducted
+        - net
+        - submittedByMe
+      type: object
+    Payslip:
+      additionalProperties: false
+      properties:
+        days:
+          format: int32
+          type: integer
+        daysByHand:
+          description: Typed by the office, so attendance doesn't change it
+          type: boolean
+        deducted:
+          format: int64
+          type: integer
+        earned:
+          format: int64
+          type: integer
+        employeeId:
+          type: string
+        employeeNo:
+          type: string
+        id:
+          type: string
+        jobTitle:
+          type: string
+        lines:
+          items:
+            $ref: "#/components/schemas/PayslipLine"
+          type: array
+        mine:
+          type: boolean
+        month:
+          type: string
+        name:
+          type: string
+        net:
+          format: int64
+          type: integer
+        paidOn:
+          type: string
+        runId:
+          type: string
+        status:
+          enum:
+            - draft
+            - submitted
+            - approved
+          type: string
+        unpaidDays:
+          format: double
+          type: number
+      required:
+        - id
+        - runId
+        - employeeId
+        - status
+        - month
+        - days
+        - paidOn
+        - name
+        - employeeNo
+        - jobTitle
+        - unpaidDays
+        - daysByHand
+        - lines
+        - earned
+        - deducted
+        - net
+        - mine
+      type: object
+    PayslipLine:
+      additionalProperties: false
+      properties:
+        amount:
+          description: In paise
+          format: int64
+          maximum: 1000000000
+          minimum: 1
+          type: integer
+        extra:
+          description: For this month only
+          type: boolean
+        kind:
+          enum:
+            - earning
+            - deduction
+          type: string
+        name:
+          maxLength: 60
+          minLength: 1
+          pattern: \S
+          patternDescription: a name
+          type: string
+      required:
+        - extra
+        - kind
+        - name
+        - amount
+      type: object
+    PayslipRow:
+      additionalProperties: false
+      properties:
+        before:
+          description: Take-home pay the month before, or 0
+          format: int64
+          type: integer
+        deducted:
+          format: int64
+          type: integer
+        earned:
+          format: int64
+          type: integer
+        employeeId:
+          type: string
+        employeeNo:
+          type: string
+        hasExtras:
+          description: Has lines for this month only
+          type: boolean
+        id:
+          type: string
+        jobTitle:
+          type: string
+        name:
+          type: string
+        net:
+          format: int64
+          type: integer
+        unpaidDays:
+          format: double
+          type: number
+      required:
+        - id
+        - employeeId
+        - name
+        - employeeNo
+        - jobTitle
+        - unpaidDays
+        - earned
+        - deducted
+        - net
+        - before
+        - hasExtras
+      type: object
+    PayslipSummary:
+      additionalProperties: false
+      properties:
+        deducted:
+          format: int64
+          type: integer
+        earned:
+          format: int64
+          type: integer
+        id:
+          type: string
+        month:
+          type: string
+        net:
+          format: int64
+          type: integer
+        paidOn:
+          type: string
+      required:
+        - id
+        - month
+        - paidOn
+        - earned
+        - deducted
+        - net
       type: object
     PendingWaiver:
       additionalProperties: false
@@ -1818,6 +2427,100 @@ components:
         - name
         - startsOn
         - endsOn
+      type: object
+    Post-admissions-by-id-enrolRequest:
+      additionalProperties: false
+      properties:
+        admissionNo:
+          type: string
+        admittedOn:
+          type: string
+        sectionId:
+          type: string
+      required:
+        - admissionNo
+        - admittedOn
+        - sectionId
+      type: object
+    Post-admissions-by-id-notesRequest:
+      additionalProperties: false
+      properties:
+        note:
+          maxLength: 500
+          minLength: 1
+          pattern: \S
+          patternDescription: a note
+          type: string
+      required:
+        - note
+      type: object
+    Post-admissions-by-id-statusRequest:
+      additionalProperties: false
+      properties:
+        interviewAt:
+          description: Needed for an interview
+          format: date-time
+          type: string
+        message:
+          description: The family sees this
+          maxLength: 500
+          type: string
+        note:
+          description: Only the school sees this
+          maxLength: 500
+          type: string
+        offerUntil:
+          description: Needed for an offer
+          type: string
+        status:
+          enum:
+            - review
+            - interview
+            - waitlist
+            - offered
+            - rejected
+            - withdrawn
+          type: string
+      required:
+        - status
+      type: object
+    Post-admissionsRequest:
+      additionalProperties: false
+      properties:
+        address:
+          type: string
+        classId:
+          type: string
+        dateOfBirth:
+          type: string
+        email:
+          type: string
+        gender:
+          type: string
+        guardian:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        previousSchool:
+          type: string
+        relation:
+          type: string
+        yearId:
+          type: string
+      required:
+        - yearId
+        - classId
+        - name
+        - dateOfBirth
+        - gender
+        - address
+        - previousSchool
+        - guardian
+        - relation
+        - phone
+        - email
       type: object
     Post-announcementsRequest:
       additionalProperties: false
@@ -2117,6 +2820,23 @@ components:
         - refundedOn
         - reason
       type: object
+    Post-payroll-runs-by-id-returnRequest:
+      additionalProperties: false
+      properties:
+        note:
+          description: What needs changing
+          maxLength: 300
+          type: string
+      type: object
+    Post-payroll-runsRequest:
+      additionalProperties: false
+      properties:
+        month:
+          description: YYYY-MM
+          type: string
+      required:
+        - month
+      type: object
     Post-platform-applications-by-id-approveRequest:
       additionalProperties: false
       properties:
@@ -2185,6 +2905,60 @@ components:
         - contactName
         - email
         - phone
+      type: object
+    Post-schools-by-code-admissions-progressRequest:
+      additionalProperties: false
+      properties:
+        number:
+          maxLength: 20
+          minLength: 1
+          type: string
+        phone:
+          maxLength: 20
+          minLength: 1
+          type: string
+      required:
+        - number
+        - phone
+      type: object
+    Post-schools-by-code-admissionsRequest:
+      additionalProperties: false
+      properties:
+        address:
+          type: string
+        agreed:
+          description: The parent or guardian lets the school keep these details for this application
+          type: boolean
+        classId:
+          type: string
+        dateOfBirth:
+          type: string
+        email:
+          type: string
+        gender:
+          type: string
+        guardian:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        previousSchool:
+          type: string
+        relation:
+          type: string
+      required:
+        - classId
+        - agreed
+        - name
+        - dateOfBirth
+        - gender
+        - address
+        - previousSchool
+        - guardian
+        - relation
+        - phone
+        - email
       type: object
     Post-sectionsRequest:
       additionalProperties: false
@@ -2448,6 +3222,41 @@ components:
         - passed
         - exam
       type: object
+    Put-admissions-by-idRequest:
+      additionalProperties: false
+      properties:
+        address:
+          type: string
+        classId:
+          type: string
+        dateOfBirth:
+          type: string
+        email:
+          type: string
+        gender:
+          type: string
+        guardian:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        previousSchool:
+          type: string
+        relation:
+          type: string
+      required:
+        - classId
+        - name
+        - dateOfBirth
+        - gender
+        - address
+        - previousSchool
+        - guardian
+        - relation
+        - phone
+        - email
+      type: object
     Put-auth-my-passwordRequest:
       additionalProperties: false
       properties:
@@ -2578,6 +3387,34 @@ components:
           type: array
       required:
         - marks
+      type: object
+    Put-payroll-runs-by-id-paidRequest:
+      additionalProperties: false
+      properties:
+        paidOn:
+          type: string
+      required:
+        - paidOn
+      type: object
+    Put-payslips-by-idRequest:
+      additionalProperties: false
+      properties:
+        extras:
+          items:
+            $ref: "#/components/schemas/PayLine"
+          maxItems: 10
+          type: array
+        unpaidDays:
+          description: Null counts them from attendance and leave
+          format: double
+          maximum: 31
+          minimum: 0
+          type:
+            - number
+            - "null"
+      required:
+        - unpaidDays
+        - extras
       type: object
     Put-platform-schools-by-id-statusRequest:
       additionalProperties: false
@@ -2986,6 +3823,52 @@ components:
       required:
         - line
         - message
+      type: object
+    Salary:
+      additionalProperties: false
+      properties:
+        lines:
+          items:
+            $ref: "#/components/schemas/PayLine"
+          maxItems: 20
+          minItems: 1
+          type: array
+        since:
+          description: The first month it is paid, YYYY-MM
+          type: string
+      required:
+        - since
+        - lines
+      type: object
+    SalaryRow:
+      additionalProperties: false
+      properties:
+        deducted:
+          format: int64
+          type: integer
+        earned:
+          format: int64
+          type: integer
+        employeeNo:
+          type: string
+        id:
+          description: The employee
+          type: string
+        jobTitle:
+          type: string
+        name:
+          type: string
+        since:
+          description: YYYY-MM. Empty when no salary is set
+          type: string
+      required:
+        - id
+        - name
+        - employeeNo
+        - jobTitle
+        - since
+        - earned
+        - deducted
       type: object
     Scale:
       additionalProperties: false
@@ -3663,6 +4546,31 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Add an academic year
+  /api/v1/academic-years/{id}/admission-seats:
+    get:
+      operationId: list-academic-years-by-id-admission-seats
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/ClassSeats"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Seats and applications in each class of a year
   /api/v1/academic-years/{id}/copy-sections:
     post:
       operationId: post-academic-years-by-id-copy-sections
@@ -3757,6 +4665,252 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: List a year's sections
+  /api/v1/admissions:
+    get:
+      operationId: get-admissions
+      parameters:
+        - explode: false
+          in: query
+          name: yearId
+          required: true
+          schema:
+            format: uuid
+            type: string
+        - explode: false
+          in: query
+          name: classId
+          schema:
+            format: uuid
+            type: string
+        - explode: false
+          in: query
+          name: status
+          schema:
+            enum:
+              - open
+              - new
+              - review
+              - interview
+              - waitlist
+              - offered
+              - enrolled
+              - rejected
+              - withdrawn
+            type: string
+        - description: A child's or guardian's name, a mobile number or an exact application number
+          explode: false
+          in: query
+          name: search
+          schema:
+            description: A child's or guardian's name, a mobile number or an exact application number
+            maxLength: 100
+            type: string
+        - explode: false
+          in: query
+          name: page
+          schema:
+            default: 1
+            format: int32
+            maximum: 10000
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdmissionPage"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Find applications for a year, newest first
+    post:
+      operationId: post-admissions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-admissionsRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Add an application made on paper or by phone
+  /api/v1/admissions/opening:
+    get:
+      operationId: get-admissions-opening
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Opening"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Whether families can apply now
+    put:
+      operationId: put-admissions-opening
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Opening"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Open the public form for a year, or close it
+  /api/v1/admissions/{id}:
+    get:
+      operationId: get-admissions-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Admission"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: An application and everything that has happened to it
+    put:
+      operationId: put-admissions-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-admissions-by-idRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Correct an application's details
+  /api/v1/admissions/{id}/enrol:
+    post:
+      operationId: post-admissions-by-id-enrol
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-admissions-by-id-enrolRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Make a student from an accepted offer
+  /api/v1/admissions/{id}/notes:
+    post:
+      operationId: post-admissions-by-id-notes
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-admissions-by-id-notesRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Add a private note
+  /api/v1/admissions/{id}/status:
+    post:
+      operationId: post-admissions-by-id-status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-admissions-by-id-statusRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Move an application on, and email the family if they gave an address
   /api/v1/announcements:
     get:
       operationId: get-announcements
@@ -4432,6 +5586,55 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Email a teacher or staff member an invitation. Sending again replaces the old link
+  /api/v1/employees/{id}/salary:
+    get:
+      operationId: list-employees-by-id-salary
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Salary"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Someone's salary now and before, newest first
+    put:
+      operationId: put-employees-by-id-salary
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Salary"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Set what someone earns from a month on. Months still being prepared follow it
   /api/v1/exams:
     post:
       operationId: post-exams
@@ -5620,6 +6823,336 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Record money given back, or a payment that never arrived
+  /api/v1/payroll-runs:
+    get:
+      operationId: list-payroll-runs
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/PayrollRun"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Each month's payroll, newest first
+    post:
+      operationId: post-payroll-runs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-payroll-runsRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Start a month and work out everyone's pay
+  /api/v1/payroll-runs/{id}:
+    delete:
+      operationId: delete-payroll-runs-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Remove a draft month
+    get:
+      operationId: get-payroll-runs-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayrollMonth"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: One month, with everyone's pay
+  /api/v1/payroll-runs/{id}/approve:
+    post:
+      operationId: post-payroll-runs-by-id-approve
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Approve a month. It can't change after this, and everyone gets their payslip
+  /api/v1/payroll-runs/{id}/file:
+    get:
+      operationId: list-payroll-runs-by-id-file
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                contentEncoding: base64
+                type: string
+          description: OK
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+            Content-Disposition:
+              schema:
+                type: string
+            Content-Type:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: An approved month as a file for a spreadsheet
+  /api/v1/payroll-runs/{id}/paid:
+    put:
+      operationId: put-payroll-runs-by-id-paid
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-payroll-runs-by-id-paidRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Record the day salaries were paid
+  /api/v1/payroll-runs/{id}/refresh:
+    post:
+      operationId: post-payroll-runs-by-id-refresh
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Work a draft out again from salaries, attendance and leave
+  /api/v1/payroll-runs/{id}/return:
+    post:
+      operationId: post-payroll-runs-by-id-return
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-payroll-runs-by-id-returnRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Open a month again before it is approved
+  /api/v1/payroll-runs/{id}/submit:
+    post:
+      operationId: post-payroll-runs-by-id-submit
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Send a month for approval
+  /api/v1/payslips:
+    get:
+      operationId: list-payslips
+      parameters:
+        - explode: false
+          in: query
+          name: employeeId
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/PayslipSummary"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: "Approved payslips: your own, or one person's for those who run payroll"
+  /api/v1/payslips/{id}:
+    get:
+      operationId: get-payslips-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payslip"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: One payslip
+    put:
+      operationId: put-payslips-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Put-payslips-by-idRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Change one person's days and one-off lines for a month
+  /api/v1/payslips/{id}/pdf:
+    get:
+      operationId: list-payslips-by-id-pdf
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                contentEncoding: base64
+                type: string
+          description: OK
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+            Content-Disposition:
+              schema:
+                type: string
+            Content-Type:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: An approved payslip to print
   /api/v1/periods:
     get:
       operationId: list-periods
@@ -5924,6 +7457,25 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: A report card as a PDF
+  /api/v1/salaries:
+    get:
+      operationId: list-salaries
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/SalaryRow"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: What everyone at the school earns now
   /api/v1/school:
     get:
       operationId: get-school
@@ -6028,6 +7580,89 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Change how the school's pages look
+  /api/v1/schools/{code}/admissions:
+    get:
+      operationId: get-schools-by-code-admissions
+      parameters:
+        - in: path
+          name: code
+          required: true
+          schema:
+            maxLength: 30
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdmissionForm"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: The year and classes families can apply for
+    post:
+      operationId: post-schools-by-code-admissions
+      parameters:
+        - in: path
+          name: code
+          required: true
+          schema:
+            maxLength: 30
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-schools-by-code-admissionsRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdmissionSent"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Apply for a place at a school
+  /api/v1/schools/{code}/admissions/progress:
+    post:
+      operationId: post-schools-by-code-admissions-progress
+      parameters:
+        - in: path
+          name: code
+          required: true
+          schema:
+            maxLength: 30
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Post-schools-by-code-admissions-progressRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdmissionProgress"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: How an application is going, for its family
   /api/v1/schools/{code}/look:
     get:
       operationId: get-schools-by-code-look

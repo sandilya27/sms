@@ -2,14 +2,11 @@
 package fees
 
 import (
-	"bytes"
 	"context"
-	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -790,37 +787,13 @@ func (p *Period) entries(ctx context.Context, tx pgx.Tx) ([]Entry, error) {
 	return out, err
 }
 
-// Statement is a file for a spreadsheet.
-type Statement struct {
-	ContentType  string `header:"Content-Type"`
-	Disposition  string `header:"Content-Disposition"`
-	CacheControl string `header:"Cache-Control"`
-	Body         []byte
-}
-
-// cell stops a spreadsheet from running a name or reference as a formula.
-func cell(v string) string {
-	if v != "" && strings.ContainsRune("=+-@\t\r", rune(v[0])) {
-		return "'" + v
-	}
-	return v
-}
-
-func writeStatement(entries []Entry) ([]byte, error) {
-	var out bytes.Buffer
-	out.WriteString("\ufeff") // or Excel misreads names in Indian scripts
-	w := csv.NewWriter(&out)
+func statementRows(entries []Entry) [][]string {
+	cell := httpapi.Cell
 	rows := [][]string{{"Date", "Type", "Receipt", "Invoice", "For", "Student", "Admission no", "Class", "Method", "Reference or reason", "Amount in rupees"}}
 	for _, e := range entries {
-		sign, paise := "", e.Amount
-		if paise < 0 {
-			sign, paise = "-", -paise
-		}
-		rows = append(rows, []string{e.Date, e.Kind, e.Number, e.Invoice, cell(e.Title), cell(e.Student), cell(e.AdmissionNo), cell(e.Section), methods[e.Method], cell(e.Detail),
-			sign + strconv.FormatInt(paise/100, 10) + fmt.Sprintf(".%02d", paise%100)})
+		rows = append(rows, []string{e.Date, e.Kind, e.Number, e.Invoice, cell(e.Title), cell(e.Student), cell(e.AdmissionNo), cell(e.Section), methods[e.Method], cell(e.Detail), httpapi.Rupees(e.Amount)})
 	}
-	err := w.WriteAll(rows)
-	return out.Bytes(), err
+	return rows
 }
 
 func reportRoutes(r httpapi.Router) {
@@ -851,12 +824,12 @@ func reportRoutes(r httpapi.Router) {
 		})
 
 	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/fee-collections.csv", Permission: "fees:report", Summary: "The same, as a file for a spreadsheet"},
-		func(ctx context.Context, req *httpapi.Request, in *Period) (*Statement, error) {
+		func(ctx context.Context, req *httpapi.Request, in *Period) (*httpapi.Sheet, error) {
 			entries, err := in.entries(ctx, req.Tx)
 			if err != nil {
 				return nil, err
 			}
-			body, err := writeStatement(entries)
-			return &Statement{"text/csv; charset=utf-8", `attachment; filename="collections-` + in.From + "-to-" + in.To + `.csv"`, "private, no-store", body}, err
+			httpapi.Audit(ctx, r.Pool, req, "export.downloaded", map[string]string{"file": "Fee collections", "from": in.From, "to": in.To})
+			return httpapi.NewSheet("collections-"+in.From+"-to-"+in.To, statementRows(entries))
 		})
 }

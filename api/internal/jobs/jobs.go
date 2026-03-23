@@ -155,6 +155,45 @@ func (w *announcementEmailWorker) Work(ctx context.Context, job *river.Job[Annou
 		"Hello "+user.Name+",\n\n"+a.Body+"\n\n"+a.School+"\n"+w.cfg.WebOrigin+"/announcements")
 }
 
+// AdmissionEmail tells a family that their application has moved.
+type AdmissionEmail struct {
+	SchoolID uuid.UUID `json:"school_id"`
+	EventID  uuid.UUID `json:"event_id"`
+}
+
+func (AdmissionEmail) Kind() string { return "admission_email" }
+
+type admissionEmailWorker struct {
+	river.WorkerDefaults[AdmissionEmail]
+	pool *pgxpool.Pool
+	cfg  config.Config
+}
+
+func (w *admissionEmailWorker) Work(ctx context.Context, job *river.Job[AdmissionEmail]) error {
+	var e sqlc.GetAdmissionEmailRow
+	err := db.WithTenant(ctx, w.pool, job.Args.SchoolID, db.Actor{Action: "admission.emailed"}, func(tx pgx.Tx) (err error) {
+		e, err = sqlc.New(tx).GetAdmissionEmail(ctx, job.Args.EventID)
+		return err
+	})
+	if err != nil || e.Email == "" {
+		return err
+	}
+	news := map[string]string{
+		"review":   "The school is looking at the application.",
+		"waitlist": "All the seats are taken for now, so the application is on the waiting list.",
+		"offered":  "The school is pleased to offer a place. Please accept it at the school office by " + e.OfferUntil + ".",
+		"rejected": "We are sorry that the school can't offer a place this time.",
+	}[e.Status]
+	if e.Status == "interview" && e.InterviewAt != nil {
+		news = "The school would like to meet you and " + e.Name + " on " + e.InterviewAt.In(people.India).Format("Monday, 2 January 2006 at 3:04 pm") + "."
+	}
+	if e.Message != "" {
+		news += "\n\n" + e.Message
+	}
+	return mail.Send(ctx, w.cfg, e.Email, e.School+": application "+e.Number, "Hello "+e.Guardian+",\n\nThis is about "+e.Name+"'s application for "+e.Year+".\n\n"+news+
+		"\n\nSee how it is going, with the number "+e.Number+" and your mobile number:\n"+w.cfg.WebOrigin+"/s/"+e.Code+"/application\n\n"+e.School)
+}
+
 // Cleanup removes expired sessions, tokens and login counters.
 type Cleanup struct{}
 
@@ -205,6 +244,7 @@ func NewWorker(pool *pgxpool.Pool, cfg config.Config) (*Client, error) {
 	river.AddWorker(workers, &invitationWorker{pool: pool, cfg: cfg})
 	river.AddWorker(workers, &announcementWorker{pool: pool})
 	river.AddWorker(workers, &announcementEmailWorker{pool: pool, cfg: cfg})
+	river.AddWorker(workers, &admissionEmailWorker{pool: pool, cfg: cfg})
 	river.AddWorker(workers, &cleanupWorker{pool: pool})
 	river.AddWorker(workers, &overdueFeesWorker{pool: pool})
 	return river.NewClient(riverpgxv5.New(pool), &river.Config{

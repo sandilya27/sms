@@ -13,6 +13,100 @@ import (
 	"github.com/google/uuid"
 )
 
+const addAdmissionEvent = `-- name: AddAdmissionEvent :one
+insert into admission_events (school_id, application_id, status, message, note, created_by) values ($1, $2, $3, $4, $5, current_app_user()) returning id
+`
+
+type AddAdmissionEventParams struct {
+	SchoolID      uuid.UUID
+	ApplicationID uuid.UUID
+	Status        string
+	Message       string
+	Note          string
+}
+
+func (q *Queries) AddAdmissionEvent(ctx context.Context, arg AddAdmissionEventParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, addAdmissionEvent,
+		arg.SchoolID,
+		arg.ApplicationID,
+		arg.Status,
+		arg.Message,
+		arg.Note,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const addExtra = `-- name: AddExtra :exec
+insert into payslip_lines (school_id, payslip_id, position, kind, name, amount, extra) values ($1, $2, $3, $4, $5, $6, true)
+`
+
+type AddExtraParams struct {
+	SchoolID  uuid.UUID
+	PayslipID uuid.UUID
+	Position  int32
+	Kind      string
+	Name      string
+	Amount    int64
+}
+
+func (q *Queries) AddExtra(ctx context.Context, arg AddExtraParams) error {
+	_, err := q.db.Exec(ctx, addExtra,
+		arg.SchoolID,
+		arg.PayslipID,
+		arg.Position,
+		arg.Kind,
+		arg.Name,
+		arg.Amount,
+	)
+	return err
+}
+
+const addPayslips = `-- name: AddPayslips :exec
+insert into payslips (school_id, run_id, employee_id) select r.school_id, r.id, d.employee_id from payroll_runs r cross join payroll_due(r.month) d where r.id = $1
+on conflict on constraint payslips_once do nothing
+`
+
+func (q *Queries) AddPayslips(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, addPayslips, id)
+	return err
+}
+
+const addSalaryPayLines = `-- name: AddSalaryPayLines :exec
+insert into payslip_lines (school_id, payslip_id, position, kind, name, amount, extra)
+select p.school_id, p.id, c.position, c.kind, c.name, case when c.kind = 'deduction' or p.unpaid_days = 0 then c.amount else (round(c.amount * (z.days - p.unpaid_days) / z.days / 100) * 100)::bigint end, false
+from payroll_runs r
+cross join lateral (select extract(day from r.month + interval '1 month' - interval '1 day') as days) z
+cross join payroll_due(r.month) d
+join payslips p on p.run_id = r.id and p.employee_id = d.employee_id
+join salary_components c on c.structure_id = d.structure_id
+where r.id = $1
+`
+
+// Earnings shrink with unpaid days, to the nearest rupee. Deductions stay as the office set them.
+func (q *Queries) AddSalaryPayLines(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, addSalaryPayLines, id)
+	return err
+}
+
+const admissionsYear = `-- name: AdmissionsYear :one
+select y.id, y.name from schools s join academic_years y on y.id = s.admissions_year_id where s.id = current_school()
+`
+
+type AdmissionsYearRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+// The year families can apply for now. No row means the school isn't taking applications.
+func (q *Queries) AdmissionsYear(ctx context.Context) (AdmissionsYearRow, error) {
+	row := q.db.QueryRow(ctx, admissionsYear)
+	var i AdmissionsYearRow
+	err := row.Scan(&i.ID, &i.Name)
+	return i, err
+}
+
 const apply = `-- name: Apply :exec
 insert into school_applications (school_name, city, state, contact_name, email, phone) values ($1, $2, $3, $4, $5, $6)
 `
@@ -250,6 +344,16 @@ func (q *Queries) CountSeats(ctx context.Context, sectionID uuid.UUID) (int64, e
 	return count, err
 }
 
+const countUnpaidDays = `-- name: CountUnpaidDays :exec
+update payslips p set unpaid_days = d.unpaid, updated_at = now() from payroll_runs r cross join payroll_due(r.month) d
+where r.id = $1 and p.run_id = r.id and d.employee_id = p.employee_id and not p.days_by_hand and p.unpaid_days <> d.unpaid
+`
+
+func (q *Queries) CountUnpaidDays(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, countUnpaidDays, id)
+	return err
+}
+
 const countUnread = `-- name: CountUnread :one
 select count(*) from notifications where user_id = current_app_user() and read_at is null
 `
@@ -280,6 +384,50 @@ func (q *Queries) CreateAcademicYear(ctx context.Context, arg CreateAcademicYear
 		arg.Name,
 		arg.StartsOn,
 		arg.EndsOn,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createAdmission = `-- name: CreateAdmission :one
+insert into admission_applications (school_id, number, year_id, class_id, name, date_of_birth, gender, address, previous_school, guardian, relation, phone, email, online)
+values ($1, $2, $3, $4, $5, $14::text::date, $6, $7, $8, $9, $10, $11, $12, $13) returning id
+`
+
+type CreateAdmissionParams struct {
+	SchoolID       uuid.UUID
+	Number         string
+	YearID         uuid.UUID
+	ClassID        uuid.UUID
+	Name           string
+	Gender         string
+	Address        string
+	PreviousSchool string
+	Guardian       string
+	Relation       string
+	Phone          string
+	Email          string
+	Online         bool
+	DateOfBirth    string
+}
+
+func (q *Queries) CreateAdmission(ctx context.Context, arg CreateAdmissionParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createAdmission,
+		arg.SchoolID,
+		arg.Number,
+		arg.YearID,
+		arg.ClassID,
+		arg.Name,
+		arg.Gender,
+		arg.Address,
+		arg.PreviousSchool,
+		arg.Guardian,
+		arg.Relation,
+		arg.Phone,
+		arg.Email,
+		arg.Online,
+		arg.DateOfBirth,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -598,6 +746,22 @@ type CreateResetTokenParams struct {
 func (q *Queries) CreateResetToken(ctx context.Context, arg CreateResetTokenParams) error {
 	_, err := q.db.Exec(ctx, createResetToken, arg.TokenHash, arg.UserID, arg.ExpiresAt)
 	return err
+}
+
+const createRun = `-- name: CreateRun :one
+insert into payroll_runs (school_id, month) values ($1, $2::text::date) returning id
+`
+
+type CreateRunParams struct {
+	SchoolID uuid.UUID
+	Month    string
+}
+
+func (q *Queries) CreateRun(ctx context.Context, arg CreateRunParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createRun, arg.SchoolID, arg.Month)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const createSchool = `-- name: CreateSchool :one
@@ -1007,6 +1171,18 @@ func (q *Queries) DeleteReportCards(ctx context.Context, examID uuid.UUID) error
 	return err
 }
 
+const deleteRun = `-- name: DeleteRun :execrows
+delete from payroll_runs where id = $1 and status = 'draft'
+`
+
+func (q *Queries) DeleteRun(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteRun, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteSection = `-- name: DeleteSection :execrows
 delete from sections where id = $1
 `
@@ -1049,6 +1225,15 @@ func (q *Queries) DeleteUserSessions(ctx context.Context, userID uuid.UUID) erro
 	return err
 }
 
+const dropExtras = `-- name: DropExtras :exec
+delete from payslip_lines where payslip_id = $1 and extra
+`
+
+func (q *Queries) DropExtras(ctx context.Context, payslipID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, dropExtras, payslipID)
+	return err
+}
+
 const dropFeeAmounts = `-- name: DropFeeAmounts :exec
 delete from fee_components where structure_id = $1 and class_id = $2
 `
@@ -1075,6 +1260,34 @@ type DropPapersParams struct {
 
 func (q *Queries) DropPapers(ctx context.Context, arg DropPapersParams) error {
 	_, err := q.db.Exec(ctx, dropPapers, arg.ExamID, arg.ClassID, arg.Keep)
+	return err
+}
+
+const dropPayslips = `-- name: DropPayslips :exec
+delete from payslips p using payroll_runs r where r.id = $1 and p.run_id = r.id and not exists (select from payroll_due(r.month) d where d.employee_id = p.employee_id)
+`
+
+// People whose salary or dates changed, so they are no longer due.
+func (q *Queries) DropPayslips(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, dropPayslips, id)
+	return err
+}
+
+const dropSalaryLines = `-- name: DropSalaryLines :exec
+delete from salary_components where structure_id = $1
+`
+
+func (q *Queries) DropSalaryLines(ctx context.Context, structureID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, dropSalaryLines, structureID)
+	return err
+}
+
+const dropSalaryPayLines = `-- name: DropSalaryPayLines :exec
+delete from payslip_lines l using payslips p where p.id = l.payslip_id and p.run_id = $1 and not l.extra
+`
+
+func (q *Queries) DropSalaryPayLines(ctx context.Context, runID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, dropSalaryPayLines, runID)
 	return err
 }
 
@@ -1107,6 +1320,48 @@ update auth_tokens set used_at = now() where user_id = $1 and used_at is null
 func (q *Queries) ExpireUserTokens(ctx context.Context, userID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, expireUserTokens, userID)
 	return err
+}
+
+const findAdmission = `-- name: FindAdmission :one
+select a.number, a.name, c.name as class, y.name as year, a.status, a.interview_at, coalesce(to_char(a.offer_until, 'YYYY-MM-DD'), '')::text as offer_until,
+  coalesce((select e.message from admission_events e where e.application_id = a.id and e.status = a.status order by e.created_at desc limit 1), '')::text as message, a.created_at
+from admission_applications a join classes c on c.id = a.class_id join academic_years y on y.id = a.year_id
+where upper(a.number) = upper($2) and a.phone = $1
+`
+
+type FindAdmissionParams struct {
+	Phone  string
+	Number any
+}
+
+type FindAdmissionRow struct {
+	Number      string
+	Name        string
+	Class       string
+	Year        string
+	Status      string
+	InterviewAt *time.Time
+	OfferUntil  string
+	Message     string
+	CreatedAt   time.Time
+}
+
+// For the family. It takes the number and the mobile number together, and never returns staff notes.
+func (q *Queries) FindAdmission(ctx context.Context, arg FindAdmissionParams) (FindAdmissionRow, error) {
+	row := q.db.QueryRow(ctx, findAdmission, arg.Phone, arg.Number)
+	var i FindAdmissionRow
+	err := row.Scan(
+		&i.Number,
+		&i.Name,
+		&i.Class,
+		&i.Year,
+		&i.Status,
+		&i.InterviewAt,
+		&i.OfferUntil,
+		&i.Message,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const findPayment = `-- name: FindPayment :one
@@ -1155,6 +1410,107 @@ update auth_throttle set attempts = greatest(attempts - 1, 0) where key = $1
 func (q *Queries) ForgiveAttempt(ctx context.Context, key string) error {
 	_, err := q.db.Exec(ctx, forgiveAttempt, key)
 	return err
+}
+
+const getAdmission = `-- name: GetAdmission :one
+select a.id, a.number, a.year_id, y.name as year, a.class_id, c.name as class, a.name, to_char(a.date_of_birth, 'YYYY-MM-DD')::text as date_of_birth, a.gender, a.address, a.previous_school,
+  a.guardian, a.relation, a.phone, a.email, a.online, a.status, a.interview_at, coalesce(to_char(a.offer_until, 'YYYY-MM-DD'), '')::text as offer_until, a.student_id, a.created_at
+from admission_applications a join academic_years y on y.id = a.year_id join classes c on c.id = a.class_id
+where a.id = $1
+`
+
+type GetAdmissionRow struct {
+	ID             uuid.UUID
+	Number         string
+	YearID         uuid.UUID
+	Year           string
+	ClassID        uuid.UUID
+	Class          string
+	Name           string
+	DateOfBirth    string
+	Gender         string
+	Address        string
+	PreviousSchool string
+	Guardian       string
+	Relation       string
+	Phone          string
+	Email          string
+	Online         bool
+	Status         string
+	InterviewAt    *time.Time
+	OfferUntil     string
+	StudentID      *uuid.UUID
+	CreatedAt      time.Time
+}
+
+func (q *Queries) GetAdmission(ctx context.Context, id uuid.UUID) (GetAdmissionRow, error) {
+	row := q.db.QueryRow(ctx, getAdmission, id)
+	var i GetAdmissionRow
+	err := row.Scan(
+		&i.ID,
+		&i.Number,
+		&i.YearID,
+		&i.Year,
+		&i.ClassID,
+		&i.Class,
+		&i.Name,
+		&i.DateOfBirth,
+		&i.Gender,
+		&i.Address,
+		&i.PreviousSchool,
+		&i.Guardian,
+		&i.Relation,
+		&i.Phone,
+		&i.Email,
+		&i.Online,
+		&i.Status,
+		&i.InterviewAt,
+		&i.OfferUntil,
+		&i.StudentID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getAdmissionEmail = `-- name: GetAdmissionEmail :one
+select a.number, a.name, a.guardian, a.email, c.name as class, y.name as year, s.name as school, s.code, e.status, e.message, a.interview_at, coalesce(to_char(a.offer_until, 'FMDD Mon YYYY'), '')::text as offer_until
+from admission_events e join admission_applications a on a.id = e.application_id join classes c on c.id = a.class_id join academic_years y on y.id = a.year_id join schools s on s.id = a.school_id
+where e.id = $1
+`
+
+type GetAdmissionEmailRow struct {
+	Number      string
+	Name        string
+	Guardian    string
+	Email       string
+	Class       string
+	Year        string
+	School      string
+	Code        string
+	Status      string
+	Message     string
+	InterviewAt *time.Time
+	OfferUntil  string
+}
+
+func (q *Queries) GetAdmissionEmail(ctx context.Context, id uuid.UUID) (GetAdmissionEmailRow, error) {
+	row := q.db.QueryRow(ctx, getAdmissionEmail, id)
+	var i GetAdmissionEmailRow
+	err := row.Scan(
+		&i.Number,
+		&i.Name,
+		&i.Guardian,
+		&i.Email,
+		&i.Class,
+		&i.Year,
+		&i.School,
+		&i.Code,
+		&i.Status,
+		&i.Message,
+		&i.InterviewAt,
+		&i.OfferUntil,
+	)
+	return i, err
 }
 
 const getAnnouncement = `-- name: GetAnnouncement :one
@@ -1437,6 +1793,63 @@ func (q *Queries) GetPayment(ctx context.Context, arg GetPaymentParams) (GetPaym
 	return i, err
 }
 
+const getPayslip = `-- name: GetPayslip :one
+select p.id, p.run_id, p.employee_id, r.status, to_char(r.month, 'YYYY-MM')::text as month, extract(day from r.month + interval '1 month' - interval '1 day')::int as days, coalesce(to_char(r.paid_on, 'YYYY-MM-DD'), '')::text as paid_on,
+  m.name, m.employee_no, m.job_title, p.unpaid_days::float8 as unpaid_days, p.days_by_hand, p.slip, t.earned, t.deducted, t.net, (m.user_id is not distinct from current_app_user())::boolean as mine
+from payslips p join payroll_runs r on r.id = p.run_id join employees m on m.id = p.employee_id join payslip_totals t on t.id = p.id
+where p.id = $1 and ($2::int >= 3 or m.user_id = current_app_user() and r.status = 'approved')
+`
+
+type GetPayslipParams struct {
+	ID    uuid.UUID
+	Scope int32
+}
+
+type GetPayslipRow struct {
+	ID         uuid.UUID
+	RunID      uuid.UUID
+	EmployeeID uuid.UUID
+	Status     string
+	Month      string
+	Days       int32
+	PaidOn     string
+	Name       string
+	EmployeeNo string
+	JobTitle   string
+	UnpaidDays float64
+	DaysByHand bool
+	Slip       json.RawMessage
+	Earned     int64
+	Deducted   int64
+	Net        int64
+	Mine       bool
+}
+
+func (q *Queries) GetPayslip(ctx context.Context, arg GetPayslipParams) (GetPayslipRow, error) {
+	row := q.db.QueryRow(ctx, getPayslip, arg.ID, arg.Scope)
+	var i GetPayslipRow
+	err := row.Scan(
+		&i.ID,
+		&i.RunID,
+		&i.EmployeeID,
+		&i.Status,
+		&i.Month,
+		&i.Days,
+		&i.PaidOn,
+		&i.Name,
+		&i.EmployeeNo,
+		&i.JobTitle,
+		&i.UnpaidDays,
+		&i.DaysByHand,
+		&i.Slip,
+		&i.Earned,
+		&i.Deducted,
+		&i.Net,
+		&i.Mine,
+	)
+	return i, err
+}
+
 const getPromotion = `-- name: GetPromotion :one
 select x.id, x.year_id, y.name as year, (c.name || ' ' || x.name)::text as section, x.class_id, c.name as class,
   n.id as next_year_id, coalesce(n.name, '')::text as next_year, u.id as next_class_id, coalesce(u.name, '')::text as next_class
@@ -1593,6 +2006,43 @@ func (q *Queries) GetResultSheet(ctx context.Context, arg GetResultSheetParams) 
 		&i.Year,
 		&i.Section,
 		&i.Yours,
+	)
+	return i, err
+}
+
+const getRun = `-- name: GetRun :one
+select r.id, to_char(r.month, 'YYYY-MM')::text as month, extract(day from r.month + interval '1 month' - interval '1 day')::int as days, r.status, r.note, coalesce(u.name, '')::text as submitted_by, coalesce(a.name, '')::text as approved_by, r.approved_at,
+  coalesce(to_char(r.paid_on, 'YYYY-MM-DD'), '')::text as paid_on, (r.submitted_by is not distinct from current_app_user())::boolean as submitted_by_me
+from payroll_runs r left join users u on u.id = r.submitted_by left join users a on a.id = r.approved_by where r.id = $1
+`
+
+type GetRunRow struct {
+	ID            uuid.UUID
+	Month         string
+	Days          int32
+	Status        string
+	Note          string
+	SubmittedBy   string
+	ApprovedBy    string
+	ApprovedAt    *time.Time
+	PaidOn        string
+	SubmittedByMe bool
+}
+
+func (q *Queries) GetRun(ctx context.Context, id uuid.UUID) (GetRunRow, error) {
+	row := q.db.QueryRow(ctx, getRun, id)
+	var i GetRunRow
+	err := row.Scan(
+		&i.ID,
+		&i.Month,
+		&i.Days,
+		&i.Status,
+		&i.Note,
+		&i.SubmittedBy,
+		&i.ApprovedBy,
+		&i.ApprovedAt,
+		&i.PaidOn,
+		&i.SubmittedByMe,
 	)
 	return i, err
 }
@@ -1777,6 +2227,22 @@ func (q *Queries) GetWaiver(ctx context.Context, id uuid.UUID) (GetWaiverRow, er
 	return i, err
 }
 
+const guardianHasEmail = `-- name: GuardianHasEmail :one
+select exists (select from guardians where phone = $1 and lower(name) = lower($2) and email <> '')::boolean
+`
+
+type GuardianHasEmailParams struct {
+	Phone string
+	Name  string
+}
+
+func (q *Queries) GuardianHasEmail(ctx context.Context, arg GuardianHasEmailParams) (bool, error) {
+	row := q.db.QueryRow(ctx, guardianHasEmail, arg.Phone, arg.Name)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const inviteEmployee = `-- name: InviteEmployee :one
 insert into invitations (school_id, email, role, employee_id)
 select school_id, email, $1, id from employees where employees.id = $2 and email <> '' and left_on is null
@@ -1839,6 +2305,17 @@ func (q *Queries) IsAdmin(ctx context.Context, userID uuid.UUID) (bool, error) {
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const isMyRecord = `-- name: IsMyRecord :one
+select (user_id is not distinct from current_app_user())::boolean from employees where id = $1
+`
+
+func (q *Queries) IsMyRecord(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, isMyRecord, id)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const issueInvoices = `-- name: IssueInvoices :one
@@ -1926,6 +2403,165 @@ func (q *Queries) ListAcademicYears(ctx context.Context) ([]ListAcademicYearsRow
 			&i.Name,
 			&i.StartsOn,
 			&i.EndsOn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAdmissionEvents = `-- name: ListAdmissionEvents :many
+select e.id, e.status, e.message, e.note, coalesce(u.name, '')::text as by, e.created_at
+from admission_events e left join users u on u.id = e.created_by where e.application_id = $1 order by e.created_at desc
+`
+
+type ListAdmissionEventsRow struct {
+	ID        uuid.UUID
+	Status    string
+	Message   string
+	Note      string
+	By        string
+	CreatedAt time.Time
+}
+
+func (q *Queries) ListAdmissionEvents(ctx context.Context, applicationID uuid.UUID) ([]ListAdmissionEventsRow, error) {
+	rows, err := q.db.Query(ctx, listAdmissionEvents, applicationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAdmissionEventsRow
+	for rows.Next() {
+		var i ListAdmissionEventsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Status,
+			&i.Message,
+			&i.Note,
+			&i.By,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAdmissionSeats = `-- name: ListAdmissionSeats :many
+select c.id, c.name,
+  coalesce((select sum(x.capacity) from sections x where x.class_id = c.id and x.year_id = $1), 0)::bigint as seats,
+  (select count(*) from enrollments e join sections x on x.id = e.section_id join students s on s.id = e.student_id where x.class_id = c.id and x.year_id = $1 and s.left_on is null) as students,
+  count(a.id) filter (where a.status = 'offered') as offered,
+  count(a.id) filter (where a.status in ('new', 'review', 'interview', 'waitlist')) as waiting
+from classes c left join admission_applications a on a.class_id = c.id and a.year_id = $1
+group by c.id order by c.position, c.name
+`
+
+type ListAdmissionSeatsRow struct {
+	ID       uuid.UUID
+	Name     string
+	Seats    int64
+	Students int64
+	Offered  int64
+	Waiting  int64
+}
+
+// For each class in a year: its seats, who has them, and who may still take one.
+func (q *Queries) ListAdmissionSeats(ctx context.Context, yearID uuid.UUID) ([]ListAdmissionSeatsRow, error) {
+	rows, err := q.db.Query(ctx, listAdmissionSeats, yearID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAdmissionSeatsRow
+	for rows.Next() {
+		var i ListAdmissionSeatsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Seats,
+			&i.Students,
+			&i.Offered,
+			&i.Waiting,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAdmissions = `-- name: ListAdmissions :many
+select a.id, a.number, a.name, c.name as class, a.guardian, a.phone, a.status, a.interview_at, coalesce(to_char(a.offer_until, 'YYYY-MM-DD'), '')::text as offer_until, a.created_at, count(*) over () as total
+from admission_applications a join classes c on c.id = a.class_id
+where a.year_id = $1 and ($2::uuid is null or a.class_id = $2)
+  and case $3::text when '' then true when 'open' then a.status not in ('enrolled', 'rejected', 'withdrawn') else a.status = $3 end
+  and ($4::text = '' or strpos(lower(a.name), lower($4)) > 0 or strpos(lower(a.guardian), lower($4)) > 0
+    or lower(a.number) = lower($4) or strpos(a.phone, regexp_replace($4, '\s', '', 'g')) > 0)
+order by a.created_at desc, a.id
+limit 50 offset $5::int
+`
+
+type ListAdmissionsParams struct {
+	YearID  uuid.UUID
+	ClassID *uuid.UUID
+	Status  string
+	Search  string
+	Skip    int32
+}
+
+type ListAdmissionsRow struct {
+	ID          uuid.UUID
+	Number      string
+	Name        string
+	Class       string
+	Guardian    string
+	Phone       string
+	Status      string
+	InterviewAt *time.Time
+	OfferUntil  string
+	CreatedAt   time.Time
+	Total       int64
+}
+
+func (q *Queries) ListAdmissions(ctx context.Context, arg ListAdmissionsParams) ([]ListAdmissionsRow, error) {
+	rows, err := q.db.Query(ctx, listAdmissions,
+		arg.YearID,
+		arg.ClassID,
+		arg.Status,
+		arg.Search,
+		arg.Skip,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAdmissionsRow
+	for rows.Next() {
+		var i ListAdmissionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.Name,
+			&i.Class,
+			&i.Guardian,
+			&i.Phone,
+			&i.Status,
+			&i.InterviewAt,
+			&i.OfferUntil,
+			&i.CreatedAt,
+			&i.Total,
 		); err != nil {
 			return nil, err
 		}
@@ -3367,6 +4003,50 @@ func (q *Queries) ListMyLessons(ctx context.Context, fromDate string) ([]ListMyL
 	return items, nil
 }
 
+const listMyPayslips = `-- name: ListMyPayslips :many
+select p.id, to_char(r.month, 'YYYY-MM')::text as month, coalesce(to_char(r.paid_on, 'YYYY-MM-DD'), '')::text as paid_on, t.earned, t.deducted, t.net
+from payslips p join payroll_runs r on r.id = p.run_id join employees m on m.id = p.employee_id join payslip_totals t on t.id = p.id
+where r.status = 'approved' and case when $1::uuid is null then m.user_id = current_app_user() else m.id = $1 end
+order by r.month desc
+`
+
+type ListMyPayslipsRow struct {
+	ID       uuid.UUID
+	Month    string
+	PaidOn   string
+	Earned   int64
+	Deducted int64
+	Net      int64
+}
+
+// One person's approved payslips: the caller's own, or anyone's for those who run payroll.
+func (q *Queries) ListMyPayslips(ctx context.Context, employeeID *uuid.UUID) ([]ListMyPayslipsRow, error) {
+	rows, err := q.db.Query(ctx, listMyPayslips, employeeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMyPayslipsRow
+	for rows.Next() {
+		var i ListMyPayslipsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Month,
+			&i.PaidOn,
+			&i.Earned,
+			&i.Deducted,
+			&i.Net,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listNotifications = `-- name: ListNotifications :many
 select id, title, href, created_at, (read_at is not null)::boolean as read from notifications
 where user_id = current_app_user() order by created_at desc, id limit 50
@@ -3399,6 +4079,30 @@ func (q *Queries) ListNotifications(ctx context.Context) ([]ListNotificationsRow
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenRuns = `-- name: ListOpenRuns :many
+select id from payroll_runs where status = 'draft' and month >= $1::text::date order by id for update
+`
+
+func (q *Queries) ListOpenRuns(ctx context.Context, month string) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listOpenRuns, month)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -3488,6 +4192,97 @@ func (q *Queries) ListPayments(ctx context.Context, invoiceID uuid.UUID) ([]List
 			&i.Reference,
 			&i.ReceivedOn,
 			&i.RecordedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPayslipLines = `-- name: ListPayslipLines :many
+select kind, name, amount, extra from payslip_lines where payslip_id = $1 order by extra, position
+`
+
+type ListPayslipLinesRow struct {
+	Kind   string
+	Name   string
+	Amount int64
+	Extra  bool
+}
+
+func (q *Queries) ListPayslipLines(ctx context.Context, payslipID uuid.UUID) ([]ListPayslipLinesRow, error) {
+	rows, err := q.db.Query(ctx, listPayslipLines, payslipID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPayslipLinesRow
+	for rows.Next() {
+		var i ListPayslipLinesRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.Name,
+			&i.Amount,
+			&i.Extra,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPayslips = `-- name: ListPayslips :many
+select p.id, m.id as employee_id, m.name, m.employee_no, m.job_title, p.unpaid_days::float8 as unpaid_days, t.earned, t.deducted, t.net,
+  coalesce((select o.net from payslips q join payroll_runs b on b.id = q.run_id join payslip_totals o on o.id = q.id where q.employee_id = m.id and b.month = r.month - interval '1 month'), 0)::bigint as before,
+  exists (select from payslip_lines l where l.payslip_id = p.id and l.extra)::boolean as has_extras
+from payslips p join payroll_runs r on r.id = p.run_id join employees m on m.id = p.employee_id join payslip_totals t on t.id = p.id
+where p.run_id = $1 order by m.name, m.id
+`
+
+type ListPayslipsRow struct {
+	ID         uuid.UUID
+	EmployeeID uuid.UUID
+	Name       string
+	EmployeeNo string
+	JobTitle   string
+	UnpaidDays float64
+	Earned     int64
+	Deducted   int64
+	Net        int64
+	Before     int64
+	HasExtras  bool
+}
+
+// With last month's take-home pay beside it, so a mistake stands out.
+func (q *Queries) ListPayslips(ctx context.Context, runID uuid.UUID) ([]ListPayslipsRow, error) {
+	rows, err := q.db.Query(ctx, listPayslips, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPayslipsRow
+	for rows.Next() {
+		var i ListPayslipsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.EmployeeID,
+			&i.Name,
+			&i.EmployeeNo,
+			&i.JobTitle,
+			&i.UnpaidDays,
+			&i.Earned,
+			&i.Deducted,
+			&i.Net,
+			&i.Before,
+			&i.HasExtras,
 		); err != nil {
 			return nil, err
 		}
@@ -4022,6 +4817,140 @@ func (q *Queries) ListResultStudents(ctx context.Context, arg ListResultStudents
 	return items, nil
 }
 
+const listRuns = `-- name: ListRuns :many
+select r.id, to_char(r.month, 'YYYY-MM')::text as month, r.status, coalesce(to_char(r.paid_on, 'YYYY-MM-DD'), '')::text as paid_on, count(t.id) as people,
+  coalesce(sum(t.earned), 0)::bigint as earned, coalesce(sum(t.deducted), 0)::bigint as deducted, coalesce(sum(t.net), 0)::bigint as net,
+  (r.submitted_by is not distinct from current_app_user())::boolean as submitted_by_me
+from payroll_runs r left join payslips s on s.run_id = r.id left join payslip_totals t on t.id = s.id
+group by r.id order by r.month desc
+`
+
+type ListRunsRow struct {
+	ID            uuid.UUID
+	Month         string
+	Status        string
+	PaidOn        string
+	People        int64
+	Earned        int64
+	Deducted      int64
+	Net           int64
+	SubmittedByMe bool
+}
+
+func (q *Queries) ListRuns(ctx context.Context) ([]ListRunsRow, error) {
+	rows, err := q.db.Query(ctx, listRuns)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRunsRow
+	for rows.Next() {
+		var i ListRunsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Month,
+			&i.Status,
+			&i.PaidOn,
+			&i.People,
+			&i.Earned,
+			&i.Deducted,
+			&i.Net,
+			&i.SubmittedByMe,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSalaries = `-- name: ListSalaries :many
+select m.id, m.name, m.employee_no, m.job_title, coalesce(to_char(s.starts_on, 'YYYY-MM'), '')::text as since, coalesce(t.earned, 0)::bigint as earned, coalesce(t.deducted, 0)::bigint as deducted
+from employees m
+left join lateral (select k.id, k.starts_on from salary_structures k where k.employee_id = m.id and k.starts_on <= $1::text::date order by k.starts_on desc limit 1) s on true
+left join lateral (select sum(c.amount) filter (where c.kind = 'earning') as earned, sum(c.amount) filter (where c.kind = 'deduction') as deducted from salary_components c where c.structure_id = s.id) t on true
+where m.left_on is null order by m.name, m.id
+`
+
+type ListSalariesRow struct {
+	ID         uuid.UUID
+	Name       string
+	EmployeeNo string
+	JobTitle   string
+	Since      string
+	Earned     int64
+	Deducted   int64
+}
+
+// Everyone at the school now, with what they earn in a full month.
+func (q *Queries) ListSalaries(ctx context.Context, today string) ([]ListSalariesRow, error) {
+	rows, err := q.db.Query(ctx, listSalaries, today)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSalariesRow
+	for rows.Next() {
+		var i ListSalariesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.EmployeeNo,
+			&i.JobTitle,
+			&i.Since,
+			&i.Earned,
+			&i.Deducted,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSalaryHistory = `-- name: ListSalaryHistory :many
+select to_char(s.starts_on, 'YYYY-MM')::text as since, c.kind, c.name, c.amount
+from salary_structures s join salary_components c on c.structure_id = s.id where s.employee_id = $1 order by s.starts_on desc, c.position
+`
+
+type ListSalaryHistoryRow struct {
+	Since  string
+	Kind   string
+	Name   string
+	Amount int64
+}
+
+func (q *Queries) ListSalaryHistory(ctx context.Context, employeeID uuid.UUID) ([]ListSalaryHistoryRow, error) {
+	rows, err := q.db.Query(ctx, listSalaryHistory, employeeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSalaryHistoryRow
+	for rows.Next() {
+		var i ListSalaryHistoryRow
+		if err := rows.Scan(
+			&i.Since,
+			&i.Kind,
+			&i.Name,
+			&i.Amount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSchools = `-- name: ListSchools :many
 select s.id, s.name, s.code, s.colours, s.logo, s.status, s.city, count(distinct m.user_id) as people
 from schools s
@@ -4166,6 +5095,30 @@ func (q *Queries) ListSections(ctx context.Context, arg ListSectionsParams) ([]L
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSlips = `-- name: ListSlips :many
+select p.slip from payslips p join employees m on m.id = p.employee_id where p.run_id = $1 and p.slip is not null order by m.name, m.id
+`
+
+func (q *Queries) ListSlips(ctx context.Context, runID uuid.UUID) ([]json.RawMessage, error) {
+	rows, err := q.db.Query(ctx, listSlips, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []json.RawMessage
+	for rows.Next() {
+		var slip json.RawMessage
+		if err := rows.Scan(&slip); err != nil {
+			return nil, err
+		}
+		items = append(items, slip)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -4746,6 +5699,48 @@ func (q *Queries) ListWaivers(ctx context.Context, invoiceID uuid.UUID) ([]ListW
 	return items, nil
 }
 
+const listWithoutSalary = `-- name: ListWithoutSalary :many
+select m.id, m.name from employees m join payroll_runs r on r.id = $1
+where m.joined_on < r.month + interval '1 month' and (m.left_on is null or m.left_on >= r.month) and not exists (select from payroll_due(r.month) d where d.employee_id = m.id)
+order by m.name
+`
+
+type ListWithoutSalaryRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+// People who worked in the month but have no salary set, so no payslip.
+func (q *Queries) ListWithoutSalary(ctx context.Context, id uuid.UUID) ([]ListWithoutSalaryRow, error) {
+	rows, err := q.db.Query(ctx, listWithoutSalary, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListWithoutSalaryRow
+	for rows.Next() {
+		var i ListWithoutSalaryRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockAdmission = `-- name: LockAdmission :exec
+select from admission_applications where id = $1 for update
+`
+
+// Taken before anything that changes an application, so it can't be offered and turned down at once.
+func (q *Queries) LockAdmission(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockAdmission, id)
+	return err
+}
+
 const lockApplication = `-- name: LockApplication :one
 select school_name, city, state, email, phone from school_applications where id = $1 and status = 'pending' for update
 `
@@ -4856,6 +5851,31 @@ func (q *Queries) LockInvoice(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const lockRun = `-- name: LockRun :one
+select id, to_char(month, 'YYYY-MM')::text as month, status, submitted_by, coalesce(to_char(paid_on, 'YYYY-MM-DD'), '')::text as paid_on from payroll_runs where id = $1 for update
+`
+
+type LockRunRow struct {
+	ID          uuid.UUID
+	Month       string
+	Status      string
+	SubmittedBy *uuid.UUID
+	PaidOn      string
+}
+
+func (q *Queries) LockRun(ctx context.Context, id uuid.UUID) (LockRunRow, error) {
+	row := q.db.QueryRow(ctx, lockRun, id)
+	var i LockRunRow
+	err := row.Scan(
+		&i.ID,
+		&i.Month,
+		&i.Status,
+		&i.SubmittedBy,
+		&i.PaidOn,
+	)
+	return i, err
+}
+
 const lockSchool = `-- name: LockSchool :exec
 select from schools where id = $1 for update
 `
@@ -4937,6 +5957,19 @@ on conflict on constraint notified_once do nothing
 // Tells guardians once per day, however many periods were missed. Approved leave needs no message.
 func (q *Queries) NotifyAbsent(ctx context.Context, registerID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, notifyAbsent, registerID)
+	return err
+}
+
+const notifyAdmission = `-- name: NotifyAdmission :exec
+insert into notifications (school_id, user_id, key, title, href)
+select distinct a.school_id, m.user_id, 'admission:' || a.id, 'New application: ' || a.name || ' for ' || case when c.name ~ '^\d' then 'Class ' else '' end || c.name, '/admissions/' || a.id
+from admission_applications a join classes c on c.id = a.class_id join memberships m on m.school_id = a.school_id and m.role in ('school_admin', 'principal', 'vice_principal')
+where a.id = $1
+on conflict on constraint notified_once do nothing
+`
+
+func (q *Queries) NotifyAdmission(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, notifyAdmission, id)
 	return err
 }
 
@@ -5052,6 +6085,33 @@ func (q *Queries) NotifyPayment(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const notifyPayrollSubmitted = `-- name: NotifyPayrollSubmitted :exec
+insert into notifications (school_id, user_id, key, title, href)
+select distinct r.school_id, m.user_id, 'payroll:' || r.id, 'Payroll for ' || to_char(r.month, 'FMMonth YYYY') || ' needs approval', '/payroll/' || r.id
+from payroll_runs r join memberships m on m.school_id = r.school_id and m.role = 'school_admin'
+where r.id = $1 and m.user_id is distinct from r.submitted_by
+on conflict on constraint notified_once do nothing
+`
+
+func (q *Queries) NotifyPayrollSubmitted(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, notifyPayrollSubmitted, id)
+	return err
+}
+
+const notifyPayslips = `-- name: NotifyPayslips :exec
+insert into notifications (school_id, user_id, key, title, href)
+select p.school_id, m.user_id, 'payslip:' || p.id, 'Your payslip for ' || to_char(r.month, 'FMMonth YYYY') || ' is ready', '/payslips/' || p.id
+from payslips p join payroll_runs r on r.id = p.run_id join employees m on m.id = p.employee_id join memberships z on z.school_id = p.school_id and z.user_id = m.user_id
+where r.id = $1
+group by p.id, r.id, m.id
+on conflict on constraint notified_once do nothing
+`
+
+func (q *Queries) NotifyPayslips(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, notifyPayslips, id)
+	return err
+}
+
 const notifyReportCards = `-- name: NotifyReportCards :exec
 insert into notifications (school_id, user_id, key, title, href)
 select distinct r.school_id, p.user_id, 'report:' || r.exam_id || ':' || s.id, s.name || '''s report card for ' || a.name || ' is ready', '/students/' || s.id || '/results'
@@ -5080,6 +6140,15 @@ on conflict on constraint notified_once do nothing
 
 func (q *Queries) NotifyWaiver(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, notifyWaiver, id)
+	return err
+}
+
+const openAdmissions = `-- name: OpenAdmissions :exec
+update schools set admissions_year_id = $1, updated_at = now() where id = current_school()
+`
+
+func (q *Queries) OpenAdmissions(ctx context.Context, yearID *uuid.UUID) error {
+	_, err := q.db.Exec(ctx, openAdmissions, yearID)
 	return err
 }
 
@@ -5488,6 +6557,49 @@ func (q *Queries) SaveRemark(ctx context.Context, arg SaveRemarkParams) error {
 	return err
 }
 
+const saveSalary = `-- name: SaveSalary :one
+insert into salary_structures (school_id, employee_id, starts_on) values ($1, $2, $3::text::date)
+on conflict on constraint salary_structures_once do update set updated_at = now() returning id
+`
+
+type SaveSalaryParams struct {
+	SchoolID   uuid.UUID
+	EmployeeID uuid.UUID
+	StartsOn   string
+}
+
+func (q *Queries) SaveSalary(ctx context.Context, arg SaveSalaryParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, saveSalary, arg.SchoolID, arg.EmployeeID, arg.StartsOn)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const saveSalaryLine = `-- name: SaveSalaryLine :exec
+insert into salary_components (school_id, structure_id, position, kind, name, amount) values ($1, $2, $3, $4, $5, $6)
+`
+
+type SaveSalaryLineParams struct {
+	SchoolID    uuid.UUID
+	StructureID uuid.UUID
+	Position    int32
+	Kind        string
+	Name        string
+	Amount      int64
+}
+
+func (q *Queries) SaveSalaryLine(ctx context.Context, arg SaveSalaryLineParams) error {
+	_, err := q.db.Exec(ctx, saveSalaryLine,
+		arg.SchoolID,
+		arg.StructureID,
+		arg.Position,
+		arg.Kind,
+		arg.Name,
+		arg.Amount,
+	)
+	return err
+}
+
 const saveStaffMarks = `-- name: SaveStaffMarks :exec
 insert into staff_attendance (school_id, employee_id, date, status, marked_by)
 select $1, m.employee_id, $2::text::date, m.status, current_app_user()
@@ -5525,6 +6637,34 @@ type SetActiveSchoolParams struct {
 
 func (q *Queries) SetActiveSchool(ctx context.Context, arg SetActiveSchoolParams) error {
 	_, err := q.db.Exec(ctx, setActiveSchool, arg.TokenHash, arg.ActiveSchoolID)
+	return err
+}
+
+const setAdmissionStatus = `-- name: SetAdmissionStatus :exec
+update admission_applications set status = $2,
+  interview_at = case when $2 = 'interview' then $3 else interview_at end,
+  offer_until = case when $2 = 'offered' then nullif($4::text, '')::date else offer_until end,
+  student_id = $5, updated_at = now()
+where id = $1
+`
+
+type SetAdmissionStatusParams struct {
+	ID          uuid.UUID
+	Status      string
+	InterviewAt *time.Time
+	OfferUntil  string
+	StudentID   *uuid.UUID
+}
+
+// A visit or an offer's last day stays only while it matters.
+func (q *Queries) SetAdmissionStatus(ctx context.Context, arg SetAdmissionStatusParams) error {
+	_, err := q.db.Exec(ctx, setAdmissionStatus,
+		arg.ID,
+		arg.Status,
+		arg.InterviewAt,
+		arg.OfferUntil,
+		arg.StudentID,
+	)
 	return err
 }
 
@@ -5674,6 +6814,37 @@ func (q *Queries) SetPassword(ctx context.Context, arg SetPasswordParams) error 
 	return err
 }
 
+const setRunPaid = `-- name: SetRunPaid :exec
+update payroll_runs set paid_on = $2::text::date, updated_at = now() where id = $1
+`
+
+type SetRunPaidParams struct {
+	ID     uuid.UUID
+	PaidOn string
+}
+
+func (q *Queries) SetRunPaid(ctx context.Context, arg SetRunPaidParams) error {
+	_, err := q.db.Exec(ctx, setRunPaid, arg.ID, arg.PaidOn)
+	return err
+}
+
+const setRunStatus = `-- name: SetRunStatus :exec
+update payroll_runs set status = $2, note = $3, submitted_by = case $2 when 'submitted' then current_app_user() when 'approved' then submitted_by end,
+  approved_by = case $2 when 'approved' then current_app_user() end, approved_at = case $2 when 'approved' then now() end, updated_at = now()
+where id = $1
+`
+
+type SetRunStatusParams struct {
+	ID     uuid.UUID
+	Status string
+	Note   string
+}
+
+func (q *Queries) SetRunStatus(ctx context.Context, arg SetRunStatusParams) error {
+	_, err := q.db.Exec(ctx, setRunStatus, arg.ID, arg.Status, arg.Note)
+	return err
+}
+
 const setSchoolStatus = `-- name: SetSchoolStatus :execrows
 update schools set status = $2, updated_at = now() where id = $1
 `
@@ -5691,6 +6862,20 @@ func (q *Queries) SetSchoolStatus(ctx context.Context, arg SetSchoolStatusParams
 	return result.RowsAffected(), nil
 }
 
+const setSlip = `-- name: SetSlip :exec
+update payslips set slip = $2, updated_at = now() where id = $1
+`
+
+type SetSlipParams struct {
+	ID   uuid.UUID
+	Slip json.RawMessage
+}
+
+func (q *Queries) SetSlip(ctx context.Context, arg SetSlipParams) error {
+	_, err := q.db.Exec(ctx, setSlip, arg.ID, arg.Slip)
+	return err
+}
+
 const setStudentPassword = `-- name: SetStudentPassword :one
 select set_student_password($1::uuid, $2::text)
 `
@@ -5705,6 +6890,20 @@ func (q *Queries) SetStudentPassword(ctx context.Context, arg SetStudentPassword
 	var set_student_password bool
 	err := row.Scan(&set_student_password)
 	return set_student_password, err
+}
+
+const setUnpaidDays = `-- name: SetUnpaidDays :exec
+update payslips set unpaid_days = $2::float8::numeric, days_by_hand = true, updated_at = now() where id = $1
+`
+
+type SetUnpaidDaysParams struct {
+	ID   uuid.UUID
+	Days float64
+}
+
+func (q *Queries) SetUnpaidDays(ctx context.Context, arg SetUnpaidDaysParams) error {
+	_, err := q.db.Exec(ctx, setUnpaidDays, arg.ID, arg.Days)
+	return err
 }
 
 const shareExam = `-- name: ShareExam :exec
@@ -5808,6 +7007,43 @@ func (q *Queries) UnlinkGuardian(ctx context.Context, arg UnlinkGuardianParams) 
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const updateAdmission = `-- name: UpdateAdmission :exec
+update admission_applications set class_id = $2, name = $3, date_of_birth = $11::text::date, gender = $4, address = $5, previous_school = $6,
+  guardian = $7, relation = $8, phone = $9, email = $10, updated_at = now()
+where id = $1
+`
+
+type UpdateAdmissionParams struct {
+	ID             uuid.UUID
+	ClassID        uuid.UUID
+	Name           string
+	Gender         string
+	Address        string
+	PreviousSchool string
+	Guardian       string
+	Relation       string
+	Phone          string
+	Email          string
+	DateOfBirth    string
+}
+
+func (q *Queries) UpdateAdmission(ctx context.Context, arg UpdateAdmissionParams) error {
+	_, err := q.db.Exec(ctx, updateAdmission,
+		arg.ID,
+		arg.ClassID,
+		arg.Name,
+		arg.Gender,
+		arg.Address,
+		arg.PreviousSchool,
+		arg.Guardian,
+		arg.Relation,
+		arg.Phone,
+		arg.Email,
+		arg.DateOfBirth,
+	)
+	return err
 }
 
 const updateEmployee = `-- name: UpdateEmployee :one
@@ -6033,6 +7269,15 @@ func (q *Queries) UpdateStudent(ctx context.Context, arg UpdateStudentParams) (i
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const useAttendanceDays = `-- name: UseAttendanceDays :exec
+update payslips set days_by_hand = false, updated_at = now() where id = $1
+`
+
+func (q *Queries) UseAttendanceDays(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, useAttendanceDays, id)
+	return err
 }
 
 const useResetToken = `-- name: UseResetToken :one

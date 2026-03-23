@@ -107,6 +107,29 @@ func saveGuardian(ctx context.Context, q *sqlc.Queries, school, student uuid.UUI
 	return q.WithdrawStaleInvitations(ctx) // a corrected email must not leave the old link working
 }
 
+// Admit makes a student from an accepted application, with a place in a section and one guardian.
+func Admit(ctx context.Context, q *sqlc.Queries, school uuid.UUID, a Applicant, admissionNo, admittedOn string, section uuid.UUID) (uuid.UUID, error) {
+	s := StudentInput{AdmissionNo: admissionNo, Name: a.Name, DateOfBirth: a.DateOfBirth, Gender: a.Gender, Address: a.Address, AdmittedOn: admittedOn}
+	if err := httpapi.Invalid(s.check()); err != nil {
+		return uuid.Nil, err
+	}
+	id, err := q.CreateStudent(ctx, studentParams(school, s))
+	if err != nil {
+		return id, err
+	}
+	if err := enroll(ctx, q, school, id, section); err != nil {
+		return id, err
+	}
+	g := GuardianInput{Name: a.Guardian, Phone: a.Phone, Email: a.Email, Relation: a.Relation}
+	// Anyone can fill in the public form, so it must not change the email a known guardian is invited at.
+	if known, err := q.GuardianHasEmail(ctx, sqlc.GuardianHasEmailParams{Phone: g.Phone, Name: g.Name}); err != nil {
+		return id, err
+	} else if known {
+		g.Email = ""
+	}
+	return id, saveGuardian(ctx, q, school, id, g)
+}
+
 func studentParams(school uuid.UUID, s StudentInput) sqlc.CreateStudentParams {
 	return sqlc.CreateStudentParams{SchoolID: school, AdmissionNo: s.AdmissionNo, Name: s.Name, Gender: s.Gender, Address: s.Address,
 		DateOfBirth: s.DateOfBirth, AdmittedOn: s.AdmittedOn, LeftOn: s.LeftOn}

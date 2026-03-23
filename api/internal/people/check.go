@@ -11,7 +11,7 @@ import (
 var (
 	phonePattern = regexp.MustCompile(`^[6-9][0-9]{9}$`)
 	emailPattern = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
-	india        = time.FixedZone("IST", 5*3600+1800)
+	India        = time.FixedZone("IST", 5*3600+1800)
 )
 
 // Phone turns the ways people write an Indian mobile number into +91 and ten digits.
@@ -42,7 +42,7 @@ func date(raw string) (string, bool) {
 }
 
 // Today is the date in India, as 2026-02-16.
-func Today() string { return time.Now().In(india).Format("2006-01-02") }
+func Today() string { return time.Now().In(India).Format("2006-01-02") }
 
 type problems map[string]string
 
@@ -168,5 +168,33 @@ func (e *EmployeeInput) check() problems {
 	if len(p) == 0 && e.LeftOn != "" && e.LeftOn < e.JoinedOn {
 		p["leftOn"] = "can't be before the joining date"
 	}
+	return p
+}
+
+// Applicant is a child someone wants to admit, and who to contact about it.
+type Applicant struct {
+	Name           string `json:"name"`
+	DateOfBirth    string `json:"dateOfBirth"`
+	Gender         string `json:"gender"`
+	Address        string `json:"address"`
+	PreviousSchool string `json:"previousSchool"`
+	Guardian       string `json:"guardian"`
+	Relation       string `json:"relation"`
+	Phone          string `json:"phone"`
+	Email          string `json:"email"`
+}
+
+// Check tidies the details and names each wrong one.
+func (a *Applicant) Check() map[string]string {
+	p := problems{}
+	p.text("name", &a.Name, 120, true)
+	p.date("dateOfBirth", &a.DateOfBirth, true)
+	p.choice("gender", &a.Gender, map[string]string{"female": "female", "male": "male", "other": "other"}, "must be female, male or other")
+	p.text("address", &a.Address, 300, false)
+	p.text("previousSchool", &a.PreviousSchool, 120, false)
+	p.text("guardian", &a.Guardian, 120, true)
+	p.choice("relation", &a.Relation, map[string]string{"mother": "mother", "father": "father", "guardian": "guardian"}, "must be mother, father or guardian")
+	p.phone("phone", &a.Phone, true)
+	p.email("email", &a.Email)
 	return p
 }
