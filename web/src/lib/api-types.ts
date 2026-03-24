@@ -22,6 +22,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/academic-years/{id}/admission-seats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seats and applications in each class of a year */
+        get: operations["list-academic-years-by-id-admission-seats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/academic-years/{id}/copy-sections": {
         parameters: {
             query?: never;
@@ -84,6 +101,111 @@ export interface paths {
         get: operations["list-academic-years-by-id-sections"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find applications for a year, newest first */
+        get: operations["get-admissions"];
+        put?: never;
+        /** Add an application made on paper or by phone */
+        post: operations["post-admissions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether families can apply now */
+        get: operations["get-admissions-opening"];
+        /** Open the public form for a year, or close it */
+        put: operations["put-admissions-opening"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An application and everything that has happened to it */
+        get: operations["get-admissions-by-id"];
+        /** Correct an application's details */
+        put: operations["put-admissions-by-id"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/{id}/enrol": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a student from an accepted offer */
+        post: operations["post-admissions-by-id-enrol"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a private note */
+        post: operations["post-admissions-by-id-notes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admissions/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move an application on, and email the family if they gave an address */
+        post: operations["post-admissions-by-id-status"];
         delete?: never;
         options?: never;
         head?: never;
@@ -497,6 +619,24 @@ export interface paths {
         put?: never;
         /** Email a teacher or staff member an invitation. Sending again replaces the old link */
         post: operations["post-employees-by-id-invitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/salary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Someone's salary now and before, newest first */
+        get: operations["list-employees-by-id-salary"];
+        /** Set what someone earns from a month on. Months still being prepared follow it */
+        put: operations["put-employees-by-id-salary"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1175,6 +1315,196 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payroll-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Each month's payroll, newest first */
+        get: operations["list-payroll-runs"];
+        put?: never;
+        /** Start a month and work out everyone's pay */
+        post: operations["post-payroll-runs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll-runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One month, with everyone's pay */
+        get: operations["get-payroll-runs-by-id"];
+        put?: never;
+        post?: never;
+        /** Remove a draft month */
+        delete: operations["delete-payroll-runs-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll-runs/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a month. It can't change after this, and everyone gets their payslip */
+        post: operations["post-payroll-runs-by-id-approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll-runs/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An approved month as a file for a spreadsheet */
+        get: operations["list-payroll-runs-by-id-file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll-runs/{id}/paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Record the day salaries were paid */
+        put: operations["put-payroll-runs-by-id-paid"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll-runs/{id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Work a draft out again from salaries, attendance and leave */
+        post: operations["post-payroll-runs-by-id-refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll-runs/{id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open a month again before it is approved */
+        post: operations["post-payroll-runs-by-id-return"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll-runs/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a month for approval */
+        post: operations["post-payroll-runs-by-id-submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Approved payslips: your own, or one person's for those who run payroll */
+        get: operations["list-payslips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payslips/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One payslip */
+        get: operations["get-payslips-by-id"];
+        /** Change one person's days and one-off lines for a month */
+        put: operations["put-payslips-by-id"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payslips/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An approved payslip to print */
+        get: operations["list-payslips-by-id-pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/periods": {
         parameters: {
             query?: never;
@@ -1364,6 +1694,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/salaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What everyone at the school earns now */
+        get: operations["list-salaries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/school": {
         parameters: {
             query?: never;
@@ -1428,6 +1775,41 @@ export interface paths {
         /** Change how the school's pages look */
         put: operations["put-school-look"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{code}/admissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The year and classes families can apply for */
+        get: operations["get-schools-by-code-admissions"];
+        put?: never;
+        /** Apply for a place at a school */
+        post: operations["post-schools-by-code-admissions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{code}/admissions/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** How an application is going, for its family */
+        post: operations["post-schools-by-code-admissions-progress"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1933,6 +2315,94 @@ export interface components {
             /** Format: date */
             startsOn: string;
         };
+        Admission: {
+            address: string;
+            class: string;
+            classId: string;
+            /** Format: date-time */
+            createdAt: string;
+            dateOfBirth: string;
+            email: string;
+            events: components["schemas"]["AdmissionEvent"][];
+            gender: string;
+            guardian: string;
+            id: string;
+            /** Format: date-time */
+            interviewAt: string | null;
+            name: string;
+            number: string;
+            offerUntil: string;
+            /** @description Sent by the family */
+            online: boolean;
+            phone: string;
+            previousSchool: string;
+            relation: string;
+            /** @enum {string} */
+            status: "new" | "review" | "interview" | "waitlist" | "offered" | "enrolled" | "rejected" | "withdrawn";
+            /** @description Set once enrolled */
+            studentId: string | null;
+            year: string;
+            yearId: string;
+        };
+        AdmissionClass: {
+            id: string;
+            name: string;
+        };
+        AdmissionEvent: {
+            /** @description Empty for the family */
+            by: string;
+            /** Format: date-time */
+            createdAt: string;
+            id: string;
+            /** @description The family can see this */
+            message: string;
+            /** @description Only the school can see this */
+            note: string;
+            /** @enum {string} */
+            status: "new" | "review" | "interview" | "waitlist" | "offered" | "enrolled" | "rejected" | "withdrawn" | "note";
+        };
+        AdmissionForm: {
+            classes: components["schemas"]["AdmissionClass"][];
+            /** @description Empty when the school isn't taking applications */
+            year: string;
+        };
+        AdmissionPage: {
+            applications: components["schemas"]["AdmissionRow"][];
+            /** Format: int64 */
+            total: number;
+        };
+        AdmissionProgress: {
+            class: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            interviewAt: string | null;
+            message: string;
+            name: string;
+            number: string;
+            offerUntil: string;
+            /** @enum {string} */
+            status: "new" | "review" | "interview" | "waitlist" | "offered" | "enrolled" | "rejected" | "withdrawn";
+            year: string;
+        };
+        AdmissionRow: {
+            class: string;
+            /** Format: date-time */
+            createdAt: string;
+            guardian: string;
+            id: string;
+            /** Format: date-time */
+            interviewAt: string | null;
+            name: string;
+            number: string;
+            offerUntil: string;
+            phone: string;
+            /** @enum {string} */
+            status: "new" | "review" | "interview" | "waitlist" | "offered" | "enrolled" | "rejected" | "withdrawn";
+        };
+        AdmissionSent: {
+            number: string;
+        };
         Announcement: {
             /** @enum {string} */
             audience: "everyone" | "staff" | "families" | "section";
@@ -2014,6 +2484,30 @@ export interface components {
             /** @description Leave out to add these students without a class */
             sectionId?: string;
             value: string;
+        };
+        ClassSeats: {
+            id: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description Offers not taken up yet
+             */
+            offered: number;
+            /**
+             * Format: int64
+             * @description In all the class's sections
+             */
+            seats: number;
+            /**
+             * Format: int64
+             * @description Already placed
+             */
+            students: number;
+            /**
+             * Format: int64
+             * @description Applications not decided yet
+             */
+            waiting: number;
         };
         CoverDay: {
             free: components["schemas"]["FreeTeacher"][];
@@ -2534,6 +3028,10 @@ export interface components {
             read: boolean;
             title: string;
         };
+        Opening: {
+            /** @description The year families can apply for on the school's own page. Null when closed */
+            yearId: string | null;
+        };
         Overdue: {
             admissionNo: string;
             /** Format: int64 */
@@ -2575,6 +3073,16 @@ export interface components {
             startsAt: string;
             subjectId: string;
         };
+        PayLine: {
+            /**
+             * Format: int64
+             * @description In paise
+             */
+            amount: number;
+            /** @enum {string} */
+            kind: "earning" | "deduction";
+            name: string;
+        };
         PaymentRow: {
             /** Format: int64 */
             amount: number;
@@ -2585,6 +3093,117 @@ export interface components {
             /** @description Empty when paid online */
             recordedBy: string;
             reference: string;
+        };
+        PayrollMonth: {
+            /** Format: date-time */
+            approvedAt: string | null;
+            approvedBy: string;
+            /** Format: int32 */
+            days: number;
+            id: string;
+            month: string;
+            /** @description Worked in the month but have no salary set */
+            noSalary: components["schemas"]["PayrollPerson"][];
+            /** @description Why it was sent back */
+            note: string;
+            paidOn: string;
+            payslips: components["schemas"]["PayslipRow"][];
+            /** @enum {string} */
+            status: "draft" | "submitted" | "approved";
+            submittedBy: string;
+            submittedByMe: boolean;
+        };
+        PayrollPerson: {
+            id: string;
+            name: string;
+        };
+        PayrollRun: {
+            /** Format: int64 */
+            deducted: number;
+            /** Format: int64 */
+            earned: number;
+            id: string;
+            /** @description YYYY-MM */
+            month: string;
+            /** Format: int64 */
+            net: number;
+            paidOn: string;
+            /** Format: int64 */
+            people: number;
+            /** @enum {string} */
+            status: "draft" | "submitted" | "approved";
+            submittedByMe: boolean;
+        };
+        Payslip: {
+            /** Format: int32 */
+            days: number;
+            /** @description Typed by the office, so attendance doesn't change it */
+            daysByHand: boolean;
+            /** Format: int64 */
+            deducted: number;
+            /** Format: int64 */
+            earned: number;
+            employeeId: string;
+            employeeNo: string;
+            id: string;
+            jobTitle: string;
+            lines: components["schemas"]["PayslipLine"][];
+            mine: boolean;
+            month: string;
+            name: string;
+            /** Format: int64 */
+            net: number;
+            paidOn: string;
+            runId: string;
+            /** @enum {string} */
+            status: "draft" | "submitted" | "approved";
+            /** Format: double */
+            unpaidDays: number;
+        };
+        PayslipLine: {
+            /**
+             * Format: int64
+             * @description In paise
+             */
+            amount: number;
+            /** @description For this month only */
+            extra: boolean;
+            /** @enum {string} */
+            kind: "earning" | "deduction";
+            name: string;
+        };
+        PayslipRow: {
+            /**
+             * Format: int64
+             * @description Take-home pay the month before, or 0
+             */
+            before: number;
+            /** Format: int64 */
+            deducted: number;
+            /** Format: int64 */
+            earned: number;
+            employeeId: string;
+            employeeNo: string;
+            /** @description Has lines for this month only */
+            hasExtras: boolean;
+            id: string;
+            jobTitle: string;
+            name: string;
+            /** Format: int64 */
+            net: number;
+            /** Format: double */
+            unpaidDays: number;
+        };
+        PayslipSummary: {
+            /** Format: int64 */
+            deducted: number;
+            /** Format: int64 */
+            earned: number;
+            id: string;
+            month: string;
+            /** Format: int64 */
+            net: number;
+            paidOn: string;
         };
         PendingWaiver: {
             /** Format: int64 */
@@ -2633,6 +3252,42 @@ export interface components {
             name: string;
             /** Format: date */
             startsOn: string;
+        };
+        "Post-admissions-by-id-enrolRequest": {
+            admissionNo: string;
+            admittedOn: string;
+            sectionId: string;
+        };
+        "Post-admissions-by-id-notesRequest": {
+            note: string;
+        };
+        "Post-admissions-by-id-statusRequest": {
+            /**
+             * Format: date-time
+             * @description Needed for an interview
+             */
+            interviewAt?: string;
+            /** @description The family sees this */
+            message?: string;
+            /** @description Only the school sees this */
+            note?: string;
+            /** @description Needed for an offer */
+            offerUntil?: string;
+            /** @enum {string} */
+            status: "review" | "interview" | "waitlist" | "offered" | "rejected" | "withdrawn";
+        };
+        "Post-admissionsRequest": {
+            address: string;
+            classId: string;
+            dateOfBirth: string;
+            email: string;
+            gender: string;
+            guardian: string;
+            name: string;
+            phone: string;
+            previousSchool: string;
+            relation: string;
+            yearId: string;
         };
         "Post-announcementsRequest": {
             /** @enum {string} */
@@ -2730,6 +3385,14 @@ export interface components {
             refundedOn: string;
             requestId: string;
         };
+        "Post-payroll-runs-by-id-returnRequest": {
+            /** @description What needs changing */
+            note?: string;
+        };
+        "Post-payroll-runsRequest": {
+            /** @description YYYY-MM */
+            month: string;
+        };
         "Post-platform-applications-by-id-approveRequest": {
             code: string;
         };
@@ -2748,6 +3411,24 @@ export interface components {
             phone: string;
             schoolName: string;
             state: string;
+        };
+        "Post-schools-by-code-admissions-progressRequest": {
+            number: string;
+            phone: string;
+        };
+        "Post-schools-by-code-admissionsRequest": {
+            address: string;
+            /** @description The parent or guardian lets the school keep these details for this application */
+            agreed: boolean;
+            classId: string;
+            dateOfBirth: string;
+            email: string;
+            gender: string;
+            guardian: string;
+            name: string;
+            phone: string;
+            previousSchool: string;
+            relation: string;
         };
         "Post-sectionsRequest": {
             /** Format: int32 */
@@ -2841,6 +3522,18 @@ export interface components {
              */
             percent: number | null;
         };
+        "Put-admissions-by-idRequest": {
+            address: string;
+            classId: string;
+            dateOfBirth: string;
+            email: string;
+            gender: string;
+            guardian: string;
+            name: string;
+            phone: string;
+            previousSchool: string;
+            relation: string;
+        };
         "Put-auth-my-passwordRequest": {
             current: string;
             password: string;
@@ -2876,6 +3569,17 @@ export interface components {
         };
         "Put-papers-by-id-sections-by-section-id-marksRequest": {
             marks: components["schemas"]["MarkInput"][];
+        };
+        "Put-payroll-runs-by-id-paidRequest": {
+            paidOn: string;
+        };
+        "Put-payslips-by-idRequest": {
+            extras: components["schemas"]["PayLine"][];
+            /**
+             * Format: double
+             * @description Null counts them from attendance and leave
+             */
+            unpaidDays: number | null;
         };
         "Put-platform-schools-by-id-statusRequest": {
             /** @enum {string} */
@@ -3031,6 +3735,24 @@ export interface components {
              */
             line: number;
             message: string;
+        };
+        Salary: {
+            lines: components["schemas"]["PayLine"][];
+            /** @description The first month it is paid, YYYY-MM */
+            since: string;
+        };
+        SalaryRow: {
+            /** Format: int64 */
+            deducted: number;
+            /** Format: int64 */
+            earned: number;
+            employeeNo: string;
+            /** @description The employee */
+            id: string;
+            jobTitle: string;
+            name: string;
+            /** @description YYYY-MM. Empty when no salary is set */
+            since: string;
         };
         Scale: {
             /** @description Best first. The last starts at 0 */
@@ -3329,6 +4051,37 @@ export interface operations {
             };
         };
     };
+    "list-academic-years-by-id-admission-seats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassSeats"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "post-academic-years-by-id-copy-sections": {
         parameters: {
             query?: never;
@@ -3439,6 +4192,300 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Section"][];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-admissions": {
+        parameters: {
+            query: {
+                yearId: string;
+                classId?: string;
+                status?: "open" | "new" | "review" | "interview" | "waitlist" | "offered" | "enrolled" | "rejected" | "withdrawn";
+                /** @description A child's or guardian's name, a mobile number or an exact application number */
+                search?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmissionPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-admissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-admissionsRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-admissions-opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Opening"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-admissions-opening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Opening"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-admissions-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Admission"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-admissions-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-admissions-by-idRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-admissions-by-id-enrol": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-admissions-by-id-enrolRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-admissions-by-id-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-admissions-by-id-notesRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-admissions-by-id-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-admissions-by-id-statusRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {
@@ -4345,6 +5392,70 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Post-employees-by-id-invitationRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-employees-by-id-salary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Salary"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-employees-by-id-salary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Salary"];
             };
         };
         responses: {
@@ -5886,6 +6997,444 @@ export interface operations {
             };
         };
     };
+    "list-payroll-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRun"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-payroll-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-payroll-runsRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-payroll-runs-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollMonth"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-payroll-runs-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-payroll-runs-by-id-approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-payroll-runs-by-id-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "Content-Disposition"?: string;
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-payroll-runs-by-id-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-payroll-runs-by-id-paidRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-payroll-runs-by-id-refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-payroll-runs-by-id-return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-payroll-runs-by-id-returnRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-payroll-runs-by-id-submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-payslips": {
+        parameters: {
+            query?: {
+                employeeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayslipSummary"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-payslips-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payslip"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-payslips-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-payslips-by-idRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-payslips-by-id-pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "Content-Disposition"?: string;
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-periods": {
         parameters: {
             query?: never;
@@ -6296,6 +7845,35 @@ export interface operations {
             };
         };
     };
+    "list-salaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryRow"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-school": {
         parameters: {
             query?: never;
@@ -6464,6 +8042,107 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-schools-by-code-admissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmissionForm"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-schools-by-code-admissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-schools-by-code-admissionsRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmissionSent"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-schools-by-code-admissions-progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-schools-by-code-admissions-progressRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmissionProgress"];
+                };
             };
             /** @description Error */
             default: {

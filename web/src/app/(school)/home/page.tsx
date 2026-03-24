@@ -8,7 +8,7 @@ import { Empty, PageHeader, Panel } from "@/components/ui/page";
 import { Tag } from "@/components/ui/status";
 import { YearStrip } from "@/components/year-strip";
 import type { Schemas } from "@/lib/api";
-import { addDays, className, rupees, showDate, showDay, showTime, today as todayInIndia } from "@/lib/format";
+import { addDays, className, rupees, showDate, showDay, showMonth, showTime, today as todayInIndia } from "@/lib/format";
 import { getSchool, read } from "@/lib/server";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +23,7 @@ export default async function Page() {
   const office = can("classes:read") && can("employees:manage"), family = has("parent") || has("student");
   const monday = addDays(date, -((new Date(date).getUTCDay() + 6) % 7));
 
-  const [years, news, recent, day, waiting, lessons, students, staff, dues, collected, concessions] = await Promise.all([
+  const [years, news, recent, day, waiting, lessons, students, staff, dues, collected, concessions, payroll, applied] = await Promise.all([
     read<Schemas["AcademicYear"][]>("/academic-years"),
     read<Schemas["AnnouncementPage"]>("/announcements"),
     can("attendance:manage") ? read<Schemas["DayTotal"][]>(`/attendance/recent?date=${date}`) : [],
@@ -35,6 +35,8 @@ export default async function Page() {
     can("fees:report") ? read<Schemas["Overdue"][]>("/fee-dues") : null,
     can("fees:report") ? read<Schemas["Entry"][]>(`/fee-collections?from=${date.slice(0, 7)}-01&to=${date}`) : null,
     can("fees:approve") ? read<Schemas["PendingWaiver"][]>("/waivers") : null,
+    can("payroll:approve") ? read<Schemas["PayrollRun"][]>("/payroll-runs") : [],
+    can("admissions:manage") ? newApplications() : 0,
   ]);
   const year = years.find((y) => y.startsOn <= date && date <= y.endsOn);
   const sheets = can("marks:manage") && year ? await marksToEnter(year.id, date) : [];
@@ -50,6 +52,8 @@ export default async function Page() {
     ...sheets,
     ...(waiting?.total ? [{ href: "/leave", text: `${waiting.total} leave ${waiting.total === 1 ? "request" : "requests"} to decide`, detail: "Waiting for you" }] : []),
     ...(decide ? [{ href: "/fees/concessions", text: `${decide} fee ${decide === 1 ? "concession" : "concessions"} to decide`, detail: "Waiting for you" }] : []),
+    ...payroll.filter((p) => p.status === "submitted" && !p.submittedByMe).map((p) => ({ href: `/payroll/${p.id}`, text: `Payroll for ${showMonth(p.month)} to approve`, detail: "Waiting for you" })),
+    ...(applied ? [{ href: "/admissions?status=new", text: `${applied} new ${applied === 1 ? "application" : "applications"} to review`, detail: "Admissions" }] : []),
   ];
   const mine = lessons?.filter((l) => l.date === date) ?? [];
   const counts = [
@@ -240,4 +244,9 @@ async function Child({ student: s }: { student: Schemas["StudentPage"]["students
       )}
     </section>
   );
+}
+
+async function newApplications() {
+  const { yearId } = await read<Schemas["Opening"]>("/admissions/opening");
+  return yearId ? (await read<Schemas["AdmissionPage"]>(`/admissions?yearId=${yearId}&status=new`)).total : 0;
 }

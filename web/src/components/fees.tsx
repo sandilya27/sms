@@ -1,22 +1,12 @@
-import Link from "next/link";
+import { Tabs } from "@/components/tabs";
 import { Tag } from "@/components/ui/status";
 import { rupees, showDate, today } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const tabs = [["/fees", "Fees"], ["/fees/invoices", "Invoices"], ["/fees/unpaid", "Overdue"], ["/fees/collections", "Collections"], ["/fees/concessions", "Concessions"]];
+const tabs: [string, string][] = [["/fees", "Fees"], ["/fees/invoices", "Invoices"], ["/fees/unpaid", "Overdue"], ["/fees/collections", "Collections"], ["/fees/concessions", "Concessions"]];
 
 /** The parts of the fee office. */
-export function FeeTabs({ current }: { current: string }) {
-  return (
-    <nav aria-label="Fees" className="-mx-1 mb-5 overflow-x-auto border-b px-1">
-      <ul className="flex gap-3.5 max-sm:text-xs sm:gap-6">
-        {tabs.map(([href, name]) => (
-          <li key={href}><Link href={href} aria-current={href === current ? "page" : undefined} className={cn("-mb-px flex min-h-11 items-center border-b-2 font-medium whitespace-nowrap", href === current ? "border-school text-school" : "border-transparent text-ink-soft hover:text-ink")}>{name}</Link></li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
+export const FeeTabs = ({ current }: { current: string }) => <Tabs label="Fees" tabs={tabs} current={current} />;
 
 type Money = { voidedAt: string | null; balance: number; billed: number; waived: number; paid: number; refunded: number; dueOn: string };
 

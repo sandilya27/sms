@@ -29,6 +29,10 @@ export function dateFrom(value: unknown) {
   return /^\d{4}-\d\d-\d\d$/.test(v) && !isNaN(Date.parse(v)) ? v : today();
 }
 
+/** A moment in India: "Mon, 2 Mar 2026, 10:30 am". */
+export const showWhen = (at: string) =>
+  new Date(at).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+
 /** "09:15" becomes "9:15 am". */
 export function showTime(t: string) {
   const [h, m] = t.split(":");

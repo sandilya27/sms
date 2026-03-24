@@ -15,7 +15,7 @@ const Errors = createContext<Record<string, string>>({});
 const newId = () => crypto.randomUUID();
 
 /** A form that sends its fields to the API as JSON, then refreshes the page. */
-export function SendForm({ method = "POST", path, submit, done, goTo, extra, numbers = [], money = [], once, toBody, booleans = [], optional = [], keep = method === "PUT", size, className = "grid max-w-sm content-start gap-4", children }: {
+export function SendForm({ method = "POST", path, submit, done, goTo, extra, numbers = [], money = [], once, toBody, onSaved, booleans = [], optional = [], keep = method === "PUT", size, className = "grid max-w-sm content-start gap-4", children }: {
   method?: "POST" | "PUT";
   path: string;
   submit: string;
@@ -33,6 +33,8 @@ export function SendForm({ method = "POST", path, submit, done, goTo, extra, num
   once?: boolean;
   /** Last change to what is sent. For forms made in client components. */
   toBody?: (values: Record<string, unknown>) => unknown;
+  /** Given the API's answer. For forms made in client components. */
+  onSaved?: (answer: unknown) => void;
   /** Checkboxes. */
   booleans?: string[];
   /** Fields left out when empty. */
@@ -59,6 +61,7 @@ export function SendForm({ method = "POST", path, submit, done, goTo, extra, num
     if (goTo) router.push(goTo.replace(":id", created?.id ?? ""));
     else if (!keep) form.reset();
     setSaved(true);
+    onSaved?.(created);
     router.refresh();
   });
   return (

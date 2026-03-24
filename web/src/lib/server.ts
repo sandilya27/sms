@@ -33,3 +33,10 @@ export const getLook = cache(async (code: string) => {
   if (!res.ok) throw await readError(res);
   return res.json() as Promise<Schemas["SchoolLook"]>;
 });
+
+/** The year and classes families can apply for. The year is empty while admissions are closed. */
+export async function getAdmissions(code: string) {
+  const res = await fetch(`${base}/api/v1/schools/${encodeURIComponent(code)}/admissions`, { cache: "no-store" });
+  if (!res.ok) throw await readError(res);
+  return res.json() as Promise<Schemas["AdmissionForm"]>;
+}

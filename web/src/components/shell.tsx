@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Avatar, Crest } from "@/components/crest";
 import {
   BellIcon, BuildingsIcon, CalendarBlankIcon, CalendarCheckIcon, CalendarDotsIcon, CaretUpDownIcon, ChalkboardTeacherIcon, ClockCounterClockwiseIcon,
-  ExamIcon, GearSixIcon, HouseIcon, IdentificationCardIcon, KeyIcon, ListIcon, MagnifyingGlassIcon, MegaphoneIcon, PaletteIcon, ReceiptIcon, StudentIcon, TrayIcon, UmbrellaIcon, XIcon,
+  ExamIcon, GearSixIcon, HouseIcon, IdentificationCardIcon, KeyIcon, ListIcon, MagnifyingGlassIcon, MegaphoneIcon, MoneyWavyIcon, PaletteIcon, ReceiptIcon, StudentIcon, TrayIcon, UmbrellaIcon, UserPlusIcon, WalletIcon, XIcon,
 } from "@/components/icons";
 import { SignOut } from "@/components/sign-out";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 const icons: Record<string, typeof HouseIcon> = {
   home: HouseIcon, students: StudentIcon, staff: IdentificationCardIcon, classes: ChalkboardTeacherIcon, attendance: CalendarCheckIcon, timetable: CalendarDotsIcon,
   exams: ExamIcon, fees: ReceiptIcon, leave: UmbrellaIcon, announcements: MegaphoneIcon, years: CalendarBlankIcon, accounts: KeyIcon, branding: PaletteIcon, settings: GearSixIcon,
-  log: ClockCounterClockwiseIcon, schools: BuildingsIcon, applications: TrayIcon,
+  log: ClockCounterClockwiseIcon, schools: BuildingsIcon, applications: TrayIcon, admissions: UserPlusIcon, payroll: WalletIcon, payslips: MoneyWavyIcon,
 };
 
 /** The frame around every signed-in page, dressed in the school's look. */
@@ -34,7 +34,7 @@ export function Shell({ look, title, person, detail, switchable, unread, search,
   children: React.ReactNode;
 }) {
   const path = usePathname();
-  const isCurrent = (href: string) => path === href || path.startsWith(href + "/") || (href === "/timetable/mine" && path.startsWith("/timetable")) || (href === "/fees" && path.startsWith("/invoices/"));
+  const isCurrent = (href: string) => path === href || path.startsWith(href + "/") || (href === "/timetable/mine" && path.startsWith("/timetable")) || (href === "/fees" && path.startsWith("/invoices/")) || (href === "/payroll" && path.startsWith("/payslips"));
   const groups = [...new Set(nav.map((n) => n.group))];
   const brand = (
     <div className="flex items-center gap-3">

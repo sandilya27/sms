@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { send } from "@/lib/api";
 
 /** One click that changes something. Pass `confirm` when it can't be undone easily. */
-export function ActionButton({ method, path, body, confirm, done, danger, children }: {
+export function ActionButton({ method, path, body, confirm, done, danger, goTo, children }: {
   method: "POST" | "PUT" | "DELETE";
   path: string;
   body?: unknown;
@@ -14,6 +14,8 @@ export function ActionButton({ method, path, body, confirm, done, danger, childr
   confirm?: string;
   done?: string;
   danger?: boolean;
+  /** Page to open afterwards, when this one is gone. */
+  goTo?: string;
   children: string;
 }) {
   const router = useRouter();
@@ -26,6 +28,7 @@ export function ActionButton({ method, path, body, confirm, done, danger, childr
     try {
       await send(method, path, body);
       setState("done");
+      if (goTo) router.push(goTo);
       router.refresh();
     } catch (e) {
       setError((e as Error).message);

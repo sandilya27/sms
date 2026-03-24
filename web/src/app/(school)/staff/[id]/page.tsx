@@ -23,6 +23,7 @@ export default async function Page({ params }: PageProps<"/staff/[id]">) {
         <div className="flex flex-wrap items-center gap-2">
           {e.leftOn && <Tag tone="warn">{`Left on ${showDate(e.leftOn)}`}</Tag>}
           {can("staff_attendance:read") && <Link href={`/staff/${id}/attendance`} className={buttonVariants({ variant: "outline" })}>Attendance</Link>}
+          {can("payroll:report") && <Link href={`/staff/${id}/salary`} className={buttonVariants({ variant: "outline" })}>Salary</Link>}
           {can("leave:decide") && can("roles:read") && !e.leftOn && <Link href={`/leave/new?employee=${id}`} className={buttonVariants({ variant: "outline" })}>Record leave</Link>}
         </div>
       }>

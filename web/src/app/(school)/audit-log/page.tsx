@@ -28,6 +28,8 @@ const things: Record<string, string> = {
   exams: "Exam", exam_subjects: "Paper", marks: "Marks", remarks: "Remark", report_cards: "Report card", grade_scales: "Grades",
   fee_structures: "Fee", fee_components: "Fee amount", invoices: "Invoice", invoice_lines: "Invoice line", waivers: "Concession", payments: "Payment", refunds: "Refund",
   payment_attempts: "Online payment", payment_events: "Gateway message",
+  admission_applications: "Application", admission_events: "Application step", salary_structures: "Salary", salary_components: "Salary amount",
+  payroll_runs: "Payroll month", payslips: "Payslip", payslip_lines: "Payslip line",
 };
 const boring = new Set(["id", "created_at", "updated_at", "token_hash", "receipt"]);
 
