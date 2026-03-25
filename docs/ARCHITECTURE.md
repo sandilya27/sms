@@ -1,6 +1,6 @@
 # School ERP: Architecture
 
-Status: March 2026. Phases 0 to 4 are built and tested. Later phases are plans.
+Status: March 2026. Phases 0 to 5 are built and tested. Later phases are plans.
 
 ## 1. Decisions
 
@@ -182,11 +182,13 @@ Starting role map (S = school, C = class, O = own, r = read, w = create/update, 
 | Announcements | S rw | S rw | S rw | O r | O r | O r | O r | O r |
 | Audit log | S r | S r | | | | | | |
 
-Super Admin and Plain User are platform-level and get no school access by default. "If assigned" is a flag on the membership, such as librarian. Nobody can approve their own leave, waiver or payroll, or their own child's leave.
+Super Admin and Plain User are platform-level and get no school access by default. "If assigned" is a flag on the membership, such as librarian. Nobody can approve their own leave or waiver, a payroll they sent, or their own child's leave. Nobody can change their own pay.
 
 A teacher may take the register for any section they teach, and for a lesson they cover on that date. Only the class teacher decides a student's leave; without one, it goes to the school's leaders.
 
 Marks are entered by the section's class teacher, the subject's teacher there, or a leader. Only the class teacher or a leader writes remarks. Leaders set up exams, publish them and move students to the next year. Families see a result only once it is published.
+
+In admissions, a Vice Principal can review, interview and use the waiting list. Only a School Admin or Principal offers a place or turns a child down.
 
 ## 7. Database
 
@@ -282,7 +284,28 @@ How it works:
 
 **To decide before going live:** fees should go straight to each school's own gateway account. Collecting them in our account first may bring extra financial regulation.
 
-## 9. Audit log
+## 9. Admissions and payroll
+
+Admissions:
+
+- A school opens admissions for one year. Its page `/s/<code>/apply` then takes applications without an account. They are limited by address, and the family must agree to the school keeping the details.
+- A family follows progress with the application number and their mobile number. They see the step and messages meant for them, never the school's own notes.
+- Steps are new, in review, interview, waiting list, offered, enrolled, turned down and withdrawn. Each one adds an `admission_events` row, and emails the family if they gave an address.
+- Free seats are the seats in a class's sections, less its students and open offers.
+- Enrolling makes the student, guardian and enrolment in one transaction, with the same code and checks as adding a student by hand.
+- Documents and application fees are not collected online. Documents need file storage first.
+
+Payroll:
+
+- A salary is a list of earnings and deductions with the first month it applies to. A change is a new salary, so earlier months keep the old one.
+- `payroll_due(month)` counts unpaid days: before joining, after leaving, and absences or half days without approved leave. The accountant can type a different number.
+- Earnings shrink with unpaid days, to the nearest rupee. Deductions stay as typed.
+- Provident fund, ESI, professional tax and TDS are typed as deductions. The app does not work them out.
+- A month goes from draft to waiting to approved to paid. The person who sent it cannot approve it, so a school needs a School Admin and one more person.
+- Approval saves a copy on every payslip and tells the staff. After that, triggers stop any change to the month.
+- Marking a month paid records the date. It moves no money. The app stores no bank details or PAN.
+
+## 10. Audit log
 
 A Postgres trigger on every important table saves the old row, new row, user, school, action, request ID and time. Developers cannot forget it because it isn't in application code.
 
@@ -291,7 +314,7 @@ A Postgres trigger on every important table saves the old row, new row, user, sc
 - Logins, exports and permission failures are logged by the API, since no row changes.
 - Platform events are in the same table with no school, so schools never see them.
 
-## 10. Security and privacy
+## 11. Security and privacy
 
 - National ID, medical notes and bank details are encrypted (AES-256-GCM) by the API. The key is kept outside the database.
 - Files are private, with type and size checked on upload.
@@ -300,7 +323,7 @@ A Postgres trigger on every important table saves the old row, new row, user, sc
 - CSV exports neutralise cells beginning with `=`, `+`, `-` or `@`, and are audited.
 - The product holds children's data. Get legal advice on privacy law, consent and retention in India, starting with the Digital Personal Data Protection Act, before the pilot.
 
-## 11. Background jobs
+## 12. Background jobs
 
 | Job | Trigger |
 |---|---|
@@ -319,7 +342,7 @@ An announcement email becomes one job per reader, so a failure is retried for th
 
 Jobs are queued in the same transaction as the change that caused them. Jobs may run twice, so each one must be safe to repeat.
 
-## 12. Hosting
+## 13. Hosting
 
 | Environment | Setup |
 |---|---|
@@ -334,7 +357,7 @@ Jobs are queued in the same transaction as the change that caused them. Jobs may
 
 One VPS is a single point of failure. Web, API and worker keep no local state, so a second server can be added later.
 
-## 13. Needed to sell it
+## 14. Needed to sell it
 
 The first three belong in the first release:
 
@@ -344,7 +367,7 @@ The first three belong in the first release:
 4. Automated subscription billing, later.
 5. SMS or WhatsApp messages, later. Many parents may not read email.
 
-## 14. Build order
+## 15. Build order
 
 | Phase | Contents | Done when |
 |---|---|---|
@@ -353,8 +376,8 @@ The first three belong in the first release:
 | 2. Daily use | Attendance, leave, timetable, announcements | Teachers can use it every day |
 | 3. Exams | Exams, marks, remarks, report card PDFs, promotion | A term can be closed |
 | 4. Fees | Structures, invoices, manual and mock payments, receipts, defaulters | An accountant can reconcile a month |
+| 5. Office | Admissions, payroll | An applicant becomes a student, and staff get their payslips |
 | **Pilot** | Simple website, monitoring, restore test, security review | **One real school uses it** |
-| 5. Office | Admissions, payroll | |
 | 6. Facilities | Library, transport, hostel | |
 | 7. Growth | Advanced reports, full marketing site, ownership transfer, real gateway | |
 | 8. School websites | Connect the website builder: a site per school, its look copied from Branding, chosen notices as news, enquiries into admissions, sign-in link, own domain | A school publishes its own site from the ERP |
@@ -363,7 +386,7 @@ Each phase includes its own dashboards, permissions and tests.
 
 Phase 8 needs stage B2 of the website builder, and Phase 5 for enquiries. The builder is a separate project, so it can be built alongside the other phases. The ERP keeps only a link to the school's site; pages, media and domains live in the builder. Nothing about a student is sent to it automatically.
 
-## 15. Open decisions
+## 16. Open decisions
 
 | Question | Needed by | Default |
 |---|---|---|

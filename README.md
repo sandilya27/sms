@@ -38,6 +38,10 @@ These show the demo schools, with invented people and amounts.
 <td width="50%" valign="top"><img src="docs/screenshots/collections.png" alt="Payments received in one month, with a total for each payment method"><br><b>Collections:</b> a month to check against the bank</td>
 <td width="50%" valign="top"><img src="docs/screenshots/branding.png" alt="Branding page with colours, menu styles and corner styles, for a school that chose maroon"><br><b>Branding:</b> another school, with its own colour and menu</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/admissions.png" alt="Applications for next year with the step each has reached, and free seats in each class"><br><b>Admissions:</b> applications and free seats</td>
+<td width="50%" valign="top"><img src="docs/screenshots/payroll.png" alt="Payroll for one month with earnings, deductions and take-home pay for each person"><br><b>Payroll:</b> a month waiting for approval</td>
+</tr>
 </table>
 
 On a phone:
@@ -66,8 +70,8 @@ Each school also gets its own sign-in page:
 | Leave | Requests, approvals and notes |
 | Exams | Papers and dates for each class, written and internal marks, each school's own grades and pass mark, remarks, PDF report cards with the school's logo |
 | Fees | Amounts for each class, invoices sent to a whole year at once, extra charges for one student, concessions that a second person approves, payments, refunds, PDF receipts, monthly collections to check against the bank, overdue list and reminders |
-| Payroll | Salary structures, monthly payroll, payslips |
-| Admissions | Application, review, interview, offer, conversion to student |
+| Payroll | A salary for each person, monthly payroll that takes off unpaid days from attendance and leave, approval by a second person, PDF payslips, a file for the bank or accountant. Provident fund, ESI, professional tax and TDS are typed in, not worked out |
+| Admissions | An application form on the school's own page, or typed in by the office. Review, interview, waiting list and offer, free seats in each class, emails to the family, a page where they follow progress, and enrolment as a student in one step |
 | Library | Books, copies, loans, overdue tracking |
 | Transport | Routes, stops, student allocation, seat limits |
 | Hostel | Buildings, rooms, bed allocation, move-in and move-out |
@@ -162,7 +166,7 @@ pnpm install
 pnpm dev                        # website on http://localhost:3000
 ```
 
-Invitation, password reset and announcement emails need the worker. In a third terminal, run `go run . work` in `api`. In development it prints emails instead of sending them.
+Invitation, password reset, announcement and admission emails need the worker. In a third terminal, run `go run . work` in `api`. In development it prints emails instead of sending them.
 
 ### Demo accounts
 
@@ -180,14 +184,14 @@ There is also `principal`, `vice`, `accounts`, `student` and `staff`, all at `@d
 
 Greenfield's own sign-in page is at http://localhost:3000/s/greenfield. Sign in as `admin@demo.test` and open **Branding** to change how the school looks. The design system is at http://localhost:3000/design.
 
-The seed fills in attendance for the three weeks before the day you run it. Greenfield also has a published half-yearly exam and a final exam waiting for marks.
+The seed fills in attendance for the three weeks before the day you run it. Greenfield also has a published half-yearly exam and a final exam waiting for marks. Its admissions for 2026–27 are open at http://localhost:3000/s/greenfield/apply, and last month's payroll waits for `admin@demo.test` to approve it.
 
 ## Tests
 
 | Command | Folder | Checks |
 |---|---|---|
-| `go test ./...` | `api` | Isolation, permissions, login, invitations, seat limits, imports, attendance, leave, timetable clashes, announcements, marks and grades, report cards, promotion, fees, double and forged payments, school branding and jobs, on a temporary database |
-| `pnpm e2e` | `web` | Main journeys in a real browser. Uses the seeded development database, and leaves a suspended test school, some test leave and today's register behind |
+| `go test ./...` | `api` | Isolation, permissions, login, invitations, seat limits, imports, attendance, leave, timetable clashes, announcements, marks and grades, report cards, promotion, fees, double and forged payments, admissions, payroll, school branding and jobs, on a temporary database |
+| `pnpm e2e` | `web` | Main journeys in a real browser. Uses the seeded development database, and leaves a suspended test school, some test leave, a test application and today's register behind |
 | `pnpm lint` and `pnpm types` | `web` | Code style and types |
 
 GitHub runs all of these on every push to `main` and every pull request.
@@ -220,8 +224,8 @@ Docker images and the server setup are not built yet. They come before the pilot
 - [x] **Phase 2:** attendance, leave, timetable, announcements
 - [x] **Phase 3:** exams, report cards, promotion
 - [x] **Phase 4:** fees, receipts, mock online payments
+- [x] **Phase 5:** admissions, payroll
 - [ ] **Pilot:** first real school
-- [ ] **Phase 5:** admissions, payroll
 - [ ] **Phase 6:** library, transport, hostel
 - [ ] **Phase 7:** advanced reports, full marketing site, real payment gateway
 - [ ] **Phase 8:** school websites with their own domains, through a separate [website builder](docs/WEBSITE_BUILDER.md)

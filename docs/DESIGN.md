@@ -72,9 +72,9 @@ We found little formal research on school software. The evidence is mostly user 
 |---|---|
 | Page title | `PageHeader` |
 | Action | `Button`: `default`, `outline`, `ghost`, `destructive`; `pending` while saving |
-| Form that saves to the API | `SendForm` with `TextField`, `TextArea` and `SelectField`. It shows errors, progress and success |
+| Form that saves to the API | `SendForm` with `TextField`, `TextArea` and `SelectField`. It shows errors, progress and success. `onSaved` runs something after saving |
 | Other form control | `Field` around `Input`, `Select` or `Textarea` |
-| One-click change | `ActionButton`, with `confirm` when it removes something |
+| One-click change | `ActionButton`, with `confirm` when it removes something and `goTo` when the page it is on goes away |
 | Bringing in a CSV file | `ImportForm`, in three steps: file, columns, classes |
 | Search, pages and read-only details | `ListFilter`, `Pager`, `Details` |
 | List of records | `Table`, with `numeric` for figures |
@@ -85,8 +85,9 @@ We found little formal research on school software. The evidence is mostly user 
 | Taking attendance | `MarkForm` |
 | Entering numbers down a list, such as marks | `MarksForm` in `exams/[id]/marks`. Enter and the arrow keys move down |
 | Switching between academic years | `YearTabs` |
-| Moving between the parts of one area, such as Fees | An underlined tab row like `FeeTabs` |
+| Moving between the parts of one area, such as Fees or Payroll | `Tabs`, an underlined row |
 | Amounts of money | `rupees()` to show, `MoneyField` with the form's `money` to type. Always paise in between |
+| Earnings and deductions | `SalaryForm` and `PayslipForm` in `pay-lines.tsx` |
 | Moving between dates | `DayNav` |
 | Group related things | `Panel`; `flush` when it holds a list |
 | Identify a school, a person | `Crest`, `Avatar` |
