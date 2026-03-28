@@ -38,6 +38,24 @@ func (q *Queries) AddAdmissionEvent(ctx context.Context, arg AddAdmissionEventPa
 	return id, err
 }
 
+const addCopy = `-- name: AddCopy :execrows
+insert into book_copies (school_id, book_id, number) values ($1, $2, $3) on conflict (school_id, lower(number)) do nothing
+`
+
+type AddCopyParams struct {
+	SchoolID uuid.UUID
+	BookID   uuid.UUID
+	Number   string
+}
+
+func (q *Queries) AddCopy(ctx context.Context, arg AddCopyParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addCopy, arg.SchoolID, arg.BookID, arg.Number)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const addExtra = `-- name: AddExtra :exec
 insert into payslip_lines (school_id, payslip_id, position, kind, name, amount, extra) values ($1, $2, $3, $4, $5, $6, true)
 `
@@ -73,6 +91,55 @@ func (q *Queries) AddPayslips(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const addRide = `-- name: AddRide :one
+insert into route_assignments (school_id, student_id, route_id, stop_id, started_on) values ($1, $2, $3, $4, $5::text::date) returning id
+`
+
+type AddRideParams struct {
+	SchoolID  uuid.UUID
+	StudentID uuid.UUID
+	RouteID   uuid.UUID
+	StopID    *uuid.UUID
+	StartedOn string
+}
+
+func (q *Queries) AddRide(ctx context.Context, arg AddRideParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, addRide,
+		arg.SchoolID,
+		arg.StudentID,
+		arg.RouteID,
+		arg.StopID,
+		arg.StartedOn,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const addRoom = `-- name: AddRoom :execrows
+insert into rooms (school_id, hostel_id, name, beds) values ($1, $2, $3, $4) on conflict (hostel_id, lower(name)) do nothing
+`
+
+type AddRoomParams struct {
+	SchoolID uuid.UUID
+	HostelID uuid.UUID
+	Name     string
+	Beds     int32
+}
+
+func (q *Queries) AddRoom(ctx context.Context, arg AddRoomParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addRoom,
+		arg.SchoolID,
+		arg.HostelID,
+		arg.Name,
+		arg.Beds,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const addSalaryPayLines = `-- name: AddSalaryPayLines :exec
 insert into payslip_lines (school_id, payslip_id, position, kind, name, amount, extra)
 select p.school_id, p.id, c.position, c.kind, c.name, case when c.kind = 'deduction' or p.unpaid_days = 0 then c.amount else (round(c.amount * (z.days - p.unpaid_days) / z.days / 100) * 100)::bigint end, false
@@ -87,6 +154,54 @@ where r.id = $1
 // Earnings shrink with unpaid days, to the nearest rupee. Deductions stay as the office set them.
 func (q *Queries) AddSalaryPayLines(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, addSalaryPayLines, id)
+	return err
+}
+
+const addStay = `-- name: AddStay :one
+insert into room_allocations (school_id, student_id, room_id, started_on) values ($1, $2, $3, $4::text::date) returning id
+`
+
+type AddStayParams struct {
+	SchoolID  uuid.UUID
+	StudentID uuid.UUID
+	RoomID    uuid.UUID
+	StartedOn string
+}
+
+func (q *Queries) AddStay(ctx context.Context, arg AddStayParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, addStay,
+		arg.SchoolID,
+		arg.StudentID,
+		arg.RoomID,
+		arg.StartedOn,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const addStop = `-- name: AddStop :exec
+insert into stops (school_id, route_id, position, name, pickup, dropoff) values ($1, $2, $3, $4, nullif($5::text, '')::time, nullif($6::text, '')::time)
+`
+
+type AddStopParams struct {
+	SchoolID uuid.UUID
+	RouteID  uuid.UUID
+	Position int32
+	Name     string
+	Pickup   string
+	Dropoff  string
+}
+
+func (q *Queries) AddStop(ctx context.Context, arg AddStopParams) error {
+	_, err := q.db.Exec(ctx, addStop,
+		arg.SchoolID,
+		arg.RouteID,
+		arg.Position,
+		arg.Name,
+		arg.Pickup,
+		arg.Dropoff,
+	)
 	return err
 }
 
@@ -244,6 +359,36 @@ func (q *Queries) CopyFeeAmounts(ctx context.Context, arg CopyFeeAmountsParams) 
 	return err
 }
 
+const copyLoan = `-- name: CopyLoan :one
+select l.id, coalesce(s.name, m.name, '')::text as borrower, to_char(l.due_on, 'YYYY-MM-DD')::text as due_on, greatest(0, $2::text::date - l.due_on)::int as days_late
+from loans l left join students s on s.id = l.student_id left join employees m on m.id = l.employee_id
+where l.copy_id = $1 and l.returned_on is null
+`
+
+type CopyLoanParams struct {
+	CopyID uuid.UUID
+	Today  string
+}
+
+type CopyLoanRow struct {
+	ID       uuid.UUID
+	Borrower string
+	DueOn    string
+	DaysLate int32
+}
+
+func (q *Queries) CopyLoan(ctx context.Context, arg CopyLoanParams) (CopyLoanRow, error) {
+	row := q.db.QueryRow(ctx, copyLoan, arg.CopyID, arg.Today)
+	var i CopyLoanRow
+	err := row.Scan(
+		&i.ID,
+		&i.Borrower,
+		&i.DueOn,
+		&i.DaysLate,
+	)
+	return i, err
+}
+
 const copyPapers = `-- name: CopyPapers :exec
 insert into exam_subjects (school_id, exam_id, class_id, subject_id, max_marks, internal_max)
 select p.school_id, $1::uuid, p.class_id, p.subject_id, p.max_marks, p.internal_max from exam_subjects p where p.exam_id = $2
@@ -327,6 +472,28 @@ select count(*) from fee_waiting($1)
 
 func (q *Queries) CountFeeWaiting(ctx context.Context, pStructure uuid.UUID) (int64, error) {
 	row := q.db.QueryRow(ctx, countFeeWaiting, pStructure)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countLoans = `-- name: CountLoans :one
+select count(*) from loans where student_id = $1 and returned_on is null
+`
+
+func (q *Queries) CountLoans(ctx context.Context, studentID *uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countLoans, studentID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countRiders = `-- name: CountRiders :one
+select count(*) from route_assignments where route_id = $1 and ended_on is null
+`
+
+func (q *Queries) CountRiders(ctx context.Context, routeID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countRiders, routeID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -485,6 +652,33 @@ func (q *Queries) CreateAttempt(ctx context.Context, arg CreateAttemptParams) (u
 	return id, err
 }
 
+const createBook = `-- name: CreateBook :one
+insert into books (school_id, title, author, isbn, category, shelf) values ($1, $2, $3, $4, $5, $6) returning id
+`
+
+type CreateBookParams struct {
+	SchoolID uuid.UUID
+	Title    string
+	Author   string
+	Isbn     string
+	Category string
+	Shelf    string
+}
+
+func (q *Queries) CreateBook(ctx context.Context, arg CreateBookParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createBook,
+		arg.SchoolID,
+		arg.Title,
+		arg.Author,
+		arg.Isbn,
+		arg.Category,
+		arg.Shelf,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createClass = `-- name: CreateClass :one
 insert into classes (school_id, name, position)
 values ($1, $2, (select coalesce(max(position), 0) + 1 from classes))
@@ -572,6 +766,31 @@ func (q *Queries) CreateFee(ctx context.Context, arg CreateFeeParams) (uuid.UUID
 		arg.YearID,
 		arg.Name,
 		arg.DueOn,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createHostel = `-- name: CreateHostel :one
+insert into hostels (school_id, name, kind, warden, warden_phone) values ($1, $2, $3, $4, $5) returning id
+`
+
+type CreateHostelParams struct {
+	SchoolID    uuid.UUID
+	Name        string
+	Kind        string
+	Warden      string
+	WardenPhone string
+}
+
+func (q *Queries) CreateHostel(ctx context.Context, arg CreateHostelParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createHostel,
+		arg.SchoolID,
+		arg.Name,
+		arg.Kind,
+		arg.Warden,
+		arg.WardenPhone,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -746,6 +965,33 @@ type CreateResetTokenParams struct {
 func (q *Queries) CreateResetToken(ctx context.Context, arg CreateResetTokenParams) error {
 	_, err := q.db.Exec(ctx, createResetToken, arg.TokenHash, arg.UserID, arg.ExpiresAt)
 	return err
+}
+
+const createRoute = `-- name: CreateRoute :one
+insert into routes (school_id, name, vehicle, seats, driver, driver_phone) values ($1, $2, $3, $4, $5, $6) returning id
+`
+
+type CreateRouteParams struct {
+	SchoolID    uuid.UUID
+	Name        string
+	Vehicle     string
+	Seats       int32
+	Driver      string
+	DriverPhone string
+}
+
+func (q *Queries) CreateRoute(ctx context.Context, arg CreateRouteParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createRoute,
+		arg.SchoolID,
+		arg.Name,
+		arg.Vehicle,
+		arg.Seats,
+		arg.Driver,
+		arg.DriverPhone,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const createRun = `-- name: CreateRun :one
@@ -1018,6 +1264,18 @@ func (q *Queries) DeleteAssignment(ctx context.Context, arg DeleteAssignmentPara
 	return result.RowsAffected(), nil
 }
 
+const deleteBook = `-- name: DeleteBook :execrows
+delete from books where id = $1
+`
+
+func (q *Queries) DeleteBook(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteBook, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteClass = `-- name: DeleteClass :execrows
 delete from classes where id = $1
 `
@@ -1088,6 +1346,15 @@ func (q *Queries) DeleteFee(ctx context.Context, id uuid.UUID) (int64, error) {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const deleteHostel = `-- name: DeleteHostel :exec
+delete from hostels where id = $1
+`
+
+func (q *Queries) DeleteHostel(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteHostel, id)
+	return err
 }
 
 const deleteInvitation = `-- name: DeleteInvitation :execrows
@@ -1171,6 +1438,24 @@ func (q *Queries) DeleteReportCards(ctx context.Context, examID uuid.UUID) error
 	return err
 }
 
+const deleteRoom = `-- name: DeleteRoom :exec
+delete from rooms where id = $1
+`
+
+func (q *Queries) DeleteRoom(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteRoom, id)
+	return err
+}
+
+const deleteRoute = `-- name: DeleteRoute :exec
+delete from routes where id = $1
+`
+
+func (q *Queries) DeleteRoute(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteRoute, id)
+	return err
+}
+
 const deleteRun = `-- name: DeleteRun :execrows
 delete from payroll_runs where id = $1 and status = 'draft'
 `
@@ -1201,6 +1486,15 @@ delete from sessions where token_hash = $1
 
 func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) error {
 	_, err := q.db.Exec(ctx, deleteSession, tokenHash)
+	return err
+}
+
+const deleteStop = `-- name: DeleteStop :exec
+delete from stops where id = $1
+`
+
+func (q *Queries) DeleteStop(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteStop, id)
 	return err
 }
 
@@ -1291,6 +1585,80 @@ func (q *Queries) DropSalaryPayLines(ctx context.Context, runID uuid.UUID) error
 	return err
 }
 
+const endLoan = `-- name: EndLoan :exec
+update loans set returned_on = greatest(lent_on, $3::text::date), lost = $2, updated_at = now() where id = $1
+`
+
+type EndLoanParams struct {
+	ID    uuid.UUID
+	Lost  bool
+	Today string
+}
+
+func (q *Queries) EndLoan(ctx context.Context, arg EndLoanParams) error {
+	_, err := q.db.Exec(ctx, endLoan, arg.ID, arg.Lost, arg.Today)
+	return err
+}
+
+const endRide = `-- name: EndRide :execrows
+update route_assignments set ended_on = greatest(started_on, $2::text::date), updated_at = now() where id = $1 and ended_on is null
+`
+
+type EndRideParams struct {
+	ID    uuid.UUID
+	Today string
+}
+
+func (q *Queries) EndRide(ctx context.Context, arg EndRideParams) (int64, error) {
+	result, err := q.db.Exec(ctx, endRide, arg.ID, arg.Today)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const endRides = `-- name: EndRides :exec
+update route_assignments set ended_on = greatest(started_on, $2::text::date), updated_at = now() where student_id = $1 and ended_on is null
+`
+
+type EndRidesParams struct {
+	StudentID uuid.UUID
+	Today     string
+}
+
+func (q *Queries) EndRides(ctx context.Context, arg EndRidesParams) error {
+	_, err := q.db.Exec(ctx, endRides, arg.StudentID, arg.Today)
+	return err
+}
+
+const endStay = `-- name: EndStay :exec
+update room_allocations set ended_on = $2::text::date, updated_at = now() where id = $1
+`
+
+type EndStayParams struct {
+	ID  uuid.UUID
+	Day string
+}
+
+func (q *Queries) EndStay(ctx context.Context, arg EndStayParams) error {
+	_, err := q.db.Exec(ctx, endStay, arg.ID, arg.Day)
+	return err
+}
+
+const endStays = `-- name: EndStays :exec
+update room_allocations set ended_on = $2::text::date, updated_at = now() where student_id = $1 and ended_on is null
+`
+
+type EndStaysParams struct {
+	StudentID uuid.UUID
+	Day       string
+}
+
+func (q *Queries) EndStays(ctx context.Context, arg EndStaysParams) error {
+	_, err := q.db.Exec(ctx, endStays, arg.StudentID, arg.Day)
+	return err
+}
+
 const enroll = `-- name: Enroll :exec
 insert into enrollments (school_id, student_id, year_id, section_id) values ($1, $2, $3, $4)
 on conflict (school_id, student_id, year_id) do update set section_id = excluded.section_id, updated_at = now()
@@ -1364,6 +1732,51 @@ func (q *Queries) FindAdmission(ctx context.Context, arg FindAdmissionParams) (F
 	return i, err
 }
 
+const findBorrowers = `-- name: FindBorrowers :many
+select id, name, 'student'::text as kind, admission_no as number, current_section(id) as detail, (select count(*) from loans l where l.student_id = students.id and l.returned_on is null) as holding
+from students where left_on is null and (strpos(lower(name), lower($1::text)) > 0 or lower(admission_no) = lower($1))
+union all
+select id, name, 'employee', employee_no, job_title, (select count(*) from loans l where l.employee_id = employees.id and l.returned_on is null)
+from employees where left_on is null and (strpos(lower(name), lower($1)) > 0 or lower(employee_no) = lower($1))
+order by 2, 1 limit 12
+`
+
+type FindBorrowersRow struct {
+	ID      uuid.UUID
+	Name    string
+	Kind    string
+	Number  string
+	Detail  string
+	Holding int64
+}
+
+func (q *Queries) FindBorrowers(ctx context.Context, search string) ([]FindBorrowersRow, error) {
+	rows, err := q.db.Query(ctx, findBorrowers, search)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FindBorrowersRow
+	for rows.Next() {
+		var i FindBorrowersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Kind,
+			&i.Number,
+			&i.Detail,
+			&i.Holding,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const findPayment = `-- name: FindPayment :one
 select id from payments where request_id = $1
 `
@@ -1373,6 +1786,56 @@ func (q *Queries) FindPayment(ctx context.Context, requestID uuid.UUID) (uuid.UU
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const findPlaceable = `-- name: FindPlaceable :many
+select s.id, s.name, s.admission_no, current_section(s.id) as section,
+  coalesce(case when $1::text = 'transport'
+    then (select r.name from route_assignments a join routes r on r.id = a.route_id where a.student_id = s.id and a.ended_on is null)
+    else (select h.name || ', room ' || m.name from room_allocations a join rooms m on m.id = a.room_id join hostels h on h.id = m.hostel_id where a.student_id = s.id and a.ended_on is null) end, '')::text as now_in
+from students s
+where s.left_on is null and (strpos(lower(s.name), lower($2::text)) > 0 or lower(s.admission_no) = lower($2))
+order by s.name, s.id limit 12
+`
+
+type FindPlaceableParams struct {
+	Kind   string
+	Search string
+}
+
+type FindPlaceableRow struct {
+	ID          uuid.UUID
+	Name        string
+	AdmissionNo string
+	Section     string
+	NowIn       string
+}
+
+// Students to give a seat or a bed, with what they have now.
+func (q *Queries) FindPlaceable(ctx context.Context, arg FindPlaceableParams) ([]FindPlaceableRow, error) {
+	rows, err := q.db.Query(ctx, findPlaceable, arg.Kind, arg.Search)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FindPlaceableRow
+	for rows.Next() {
+		var i FindPlaceableRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.AdmissionNo,
+			&i.Section,
+			&i.NowIn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const findStudentLogin = `-- name: FindStudentLogin :one
@@ -1530,6 +1993,33 @@ func (q *Queries) GetAnnouncement(ctx context.Context, id uuid.UUID) (GetAnnounc
 	return i, err
 }
 
+const getBook = `-- name: GetBook :one
+select id, title, author, isbn, category, shelf from books where id = $1
+`
+
+type GetBookRow struct {
+	ID       uuid.UUID
+	Title    string
+	Author   string
+	Isbn     string
+	Category string
+	Shelf    string
+}
+
+func (q *Queries) GetBook(ctx context.Context, id uuid.UUID) (GetBookRow, error) {
+	row := q.db.QueryRow(ctx, getBook, id)
+	var i GetBookRow
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Author,
+		&i.Isbn,
+		&i.Category,
+		&i.Shelf,
+	)
+	return i, err
+}
+
 const getEmployee = `-- name: GetEmployee :one
 select m.id, m.user_id, m.employee_no, m.name, m.kind, m.job_title, m.phone, m.email, to_char(m.joined_on, 'YYYY-MM-DD')::text as joined_on,
   coalesce(to_char(m.left_on, 'YYYY-MM-DD'), '')::text as left_on,
@@ -1652,6 +2142,31 @@ func (q *Queries) GetGradeScale(ctx context.Context, schoolID uuid.UUID) (GetGra
 	row := q.db.QueryRow(ctx, getGradeScale, schoolID)
 	var i GetGradeScaleRow
 	err := row.Scan(&i.Bands, &i.PassPercent)
+	return i, err
+}
+
+const getHostel = `-- name: GetHostel :one
+select id, name, kind, warden, warden_phone from hostels where id = $1
+`
+
+type GetHostelRow struct {
+	ID          uuid.UUID
+	Name        string
+	Kind        string
+	Warden      string
+	WardenPhone string
+}
+
+func (q *Queries) GetHostel(ctx context.Context, id uuid.UUID) (GetHostelRow, error) {
+	row := q.db.QueryRow(ctx, getHostel, id)
+	var i GetHostelRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Kind,
+		&i.Warden,
+		&i.WardenPhone,
+	)
 	return i, err
 }
 
@@ -2010,6 +2525,50 @@ func (q *Queries) GetResultSheet(ctx context.Context, arg GetResultSheetParams) 
 	return i, err
 }
 
+const getRoom = `-- name: GetRoom :one
+select m.name, m.beds, (select count(*) from room_allocations a where a.room_id = m.id and a.ended_on is null) as taken from rooms m where m.id = $1
+`
+
+type GetRoomRow struct {
+	Name  string
+	Beds  int32
+	Taken int64
+}
+
+func (q *Queries) GetRoom(ctx context.Context, id uuid.UUID) (GetRoomRow, error) {
+	row := q.db.QueryRow(ctx, getRoom, id)
+	var i GetRoomRow
+	err := row.Scan(&i.Name, &i.Beds, &i.Taken)
+	return i, err
+}
+
+const getRoute = `-- name: GetRoute :one
+select id, name, vehicle, seats, driver, driver_phone from routes where id = $1
+`
+
+type GetRouteRow struct {
+	ID          uuid.UUID
+	Name        string
+	Vehicle     string
+	Seats       int32
+	Driver      string
+	DriverPhone string
+}
+
+func (q *Queries) GetRoute(ctx context.Context, id uuid.UUID) (GetRouteRow, error) {
+	row := q.db.QueryRow(ctx, getRoute, id)
+	var i GetRouteRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Vehicle,
+		&i.Seats,
+		&i.Driver,
+		&i.DriverPhone,
+	)
+	return i, err
+}
+
 const getRun = `-- name: GetRun :one
 select r.id, to_char(r.month, 'YYYY-MM')::text as month, extract(day from r.month + interval '1 month' - interval '1 day')::int as days, r.status, r.note, coalesce(u.name, '')::text as submitted_by, coalesce(a.name, '')::text as approved_by, r.approved_at,
   coalesce(to_char(r.paid_on, 'YYYY-MM-DD'), '')::text as paid_on, (r.submitted_by is not distinct from current_app_user())::boolean as submitted_by_me
@@ -2243,6 +2802,24 @@ func (q *Queries) GuardianHasEmail(ctx context.Context, arg GuardianHasEmailPara
 	return column_1, err
 }
 
+const hostelOccupants = `-- name: HostelOccupants :one
+select count(*) as people, count(*) filter (where s.gender = 'female') as girls, count(*) filter (where s.gender = 'male') as boys
+from room_allocations a join rooms m on m.id = a.room_id join students s on s.id = a.student_id where m.hostel_id = $1 and a.ended_on is null
+`
+
+type HostelOccupantsRow struct {
+	People int64
+	Girls  int64
+	Boys   int64
+}
+
+func (q *Queries) HostelOccupants(ctx context.Context, hostelID uuid.UUID) (HostelOccupantsRow, error) {
+	row := q.db.QueryRow(ctx, hostelOccupants, hostelID)
+	var i HostelOccupantsRow
+	err := row.Scan(&i.People, &i.Girls, &i.Boys)
+	return i, err
+}
+
 const inviteEmployee = `-- name: InviteEmployee :one
 insert into invitations (school_id, email, role, employee_id)
 select school_id, email, $1, id from employees where employees.id = $2 and email <> '' and left_on is null
@@ -2352,6 +2929,61 @@ func (q *Queries) IssueInvoices(ctx context.Context, arg IssueInvoicesParams) (i
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const lastStay = `-- name: LastStay :one
+select coalesce(to_char(max(coalesce(ended_on, started_on)), 'YYYY-MM-DD'), '')::text from room_allocations where student_id = $1
+`
+
+// The first day a student can move in again, so two stays never overlap.
+func (q *Queries) LastStay(ctx context.Context, studentID uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, lastStay, studentID)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const lend = `-- name: Lend :one
+insert into loans (school_id, copy_id, student_id, employee_id, lent_on, due_on) values ($1, $2, $3, $4, $5::text::date, $6::text::date) returning id
+`
+
+type LendParams struct {
+	SchoolID   uuid.UUID
+	CopyID     uuid.UUID
+	StudentID  *uuid.UUID
+	EmployeeID *uuid.UUID
+	LentOn     string
+	DueOn      string
+}
+
+func (q *Queries) Lend(ctx context.Context, arg LendParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lend,
+		arg.SchoolID,
+		arg.CopyID,
+		arg.StudentID,
+		arg.EmployeeID,
+		arg.LentOn,
+		arg.DueOn,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const libraryRules = `-- name: LibraryRules :one
+select library_days as days, library_limit as max from schools where id = current_school()
+`
+
+type LibraryRulesRow struct {
+	Days int32
+	Max  int32
+}
+
+func (q *Queries) LibraryRules(ctx context.Context) (LibraryRulesRow, error) {
+	row := q.db.QueryRow(ctx, libraryRules)
+	var i LibraryRulesRow
+	err := row.Scan(&i.Days, &i.Max)
+	return i, err
 }
 
 const linkGuardian = `-- name: LinkGuardian :exec
@@ -2804,6 +3436,89 @@ func (q *Queries) ListAuditLogs(ctx context.Context, before int64) ([]ListAuditL
 	return items, nil
 }
 
+const listBookCategories = `-- name: ListBookCategories :many
+select distinct category from books where category <> '' order by category
+`
+
+func (q *Queries) ListBookCategories(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, listBookCategories)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var category string
+		if err := rows.Scan(&category); err != nil {
+			return nil, err
+		}
+		items = append(items, category)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBooks = `-- name: ListBooks :many
+select b.id, b.title, b.author, b.category, b.shelf,
+  count(k.id) filter (where k.state = 'in_use') as copies,
+  count(k.id) filter (where k.state = 'in_use' and not exists (select from loans l where l.copy_id = k.id and l.returned_on is null)) as available,
+  count(*) over () as total
+from books b left join book_copies k on k.book_id = b.id
+where ($1::text = '' or b.category = $1)
+  and ($2::text = '' or strpos(lower(b.title), lower($2)) > 0 or strpos(lower(b.author), lower($2)) > 0
+    or b.isbn = replace($2, '-', '') or exists (select from book_copies n where n.book_id = b.id and lower(n.number) = lower($2)))
+group by b.id order by b.title, b.id
+limit 50 offset $3::int
+`
+
+type ListBooksParams struct {
+	Category string
+	Search   string
+	Skip     int32
+}
+
+type ListBooksRow struct {
+	ID        uuid.UUID
+	Title     string
+	Author    string
+	Category  string
+	Shelf     string
+	Copies    int64
+	Available int64
+	Total     int64
+}
+
+func (q *Queries) ListBooks(ctx context.Context, arg ListBooksParams) ([]ListBooksRow, error) {
+	rows, err := q.db.Query(ctx, listBooks, arg.Category, arg.Search, arg.Skip)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListBooksRow
+	for rows.Next() {
+		var i ListBooksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Author,
+			&i.Category,
+			&i.Shelf,
+			&i.Copies,
+			&i.Available,
+			&i.Total,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listClasses = `-- name: ListClasses :many
 select id, name from classes order by position, name
 `
@@ -2889,6 +3604,56 @@ func (q *Queries) ListCollections(ctx context.Context, arg ListCollectionsParams
 			&i.Method,
 			&i.Detail,
 			&i.Amount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCopies = `-- name: ListCopies :many
+select k.id, k.number, k.state, (l.id is not null)::boolean as lent, coalesce(to_char(l.due_on, 'YYYY-MM-DD'), '')::text as due_on,
+  case when $2::int >= 3 then coalesce(s.name, m.name, '') else '' end::text as borrower
+from book_copies k left join loans l on l.copy_id = k.id and l.returned_on is null
+left join students s on s.id = l.student_id left join employees m on m.id = l.employee_id
+where k.book_id = $1 order by k.number
+`
+
+type ListCopiesParams struct {
+	BookID uuid.UUID
+	Scope  int32
+}
+
+type ListCopiesRow struct {
+	ID       uuid.UUID
+	Number   string
+	State    string
+	Lent     bool
+	DueOn    string
+	Borrower string
+}
+
+// Who has each copy is only for the people who run the library.
+func (q *Queries) ListCopies(ctx context.Context, arg ListCopiesParams) ([]ListCopiesRow, error) {
+	rows, err := q.db.Query(ctx, listCopies, arg.BookID, arg.Scope)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCopiesRow
+	for rows.Next() {
+		var i ListCopiesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Number,
+			&i.State,
+			&i.Lent,
+			&i.DueOn,
+			&i.Borrower,
 		); err != nil {
 			return nil, err
 		}
@@ -3373,6 +4138,53 @@ func (q *Queries) ListGuardians(ctx context.Context, studentID uuid.UUID) ([]Lis
 	return items, nil
 }
 
+const listHostels = `-- name: ListHostels :many
+select h.id, h.name, h.kind, h.warden, h.warden_phone, (select count(*) from rooms m where m.hostel_id = h.id) as rooms,
+  coalesce((select sum(m.beds) from rooms m where m.hostel_id = h.id), 0)::bigint as beds,
+  (select count(*) from room_allocations a join rooms m on m.id = a.room_id where m.hostel_id = h.id and a.ended_on is null) as taken
+from hostels h order by h.name
+`
+
+type ListHostelsRow struct {
+	ID          uuid.UUID
+	Name        string
+	Kind        string
+	Warden      string
+	WardenPhone string
+	Rooms       int64
+	Beds        int64
+	Taken       int64
+}
+
+func (q *Queries) ListHostels(ctx context.Context) ([]ListHostelsRow, error) {
+	rows, err := q.db.Query(ctx, listHostels)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListHostelsRow
+	for rows.Next() {
+		var i ListHostelsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Kind,
+			&i.Warden,
+			&i.WardenPhone,
+			&i.Rooms,
+			&i.Beds,
+			&i.Taken,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listInvitations = `-- name: ListInvitations :many
 select id, email, role, created_at, coalesce(expires_at < now(), false)::boolean as expired
 from invitations where accepted_at is null order by created_at desc
@@ -3649,6 +4461,85 @@ func (q *Queries) ListLessons(ctx context.Context, sectionID uuid.UUID) ([]ListL
 	return items, nil
 }
 
+const listLoans = `-- name: ListLoans :many
+select l.id, b.id as book_id, b.title, k.number, coalesce(s.name, m.name, '')::text as borrower, l.student_id, l.employee_id, coalesce(current_section(l.student_id), '')::text as section,
+  to_char(l.lent_on, 'YYYY-MM-DD')::text as lent_on, to_char(l.due_on, 'YYYY-MM-DD')::text as due_on, coalesce(to_char(l.returned_on, 'YYYY-MM-DD'), '')::text as returned_on, l.lost, count(*) over () as total
+from loans l join book_copies k on k.id = l.copy_id join books b on b.id = k.book_id
+left join students s on s.id = l.student_id left join employees m on m.id = l.employee_id
+where ($1::int >= 3 or l.student_id is not null and can_see_student(l.student_id, 1) or m.user_id = current_app_user())
+  and ($2::uuid is null or l.student_id = $2)
+  and case $3::text when 'out' then l.returned_on is null when 'overdue' then l.returned_on is null and l.due_on < $4::text::date when 'returned' then l.returned_on is not null else true end
+  and ($5::text = '' or strpos(lower(b.title), lower($5)) > 0 or strpos(lower(coalesce(s.name, m.name, '')), lower($5)) > 0 or lower(k.number) = lower($5))
+order by l.returned_on desc nulls first, l.due_on, l.id
+limit 50 offset $6::int
+`
+
+type ListLoansParams struct {
+	Scope     int32
+	StudentID *uuid.UUID
+	Show      string
+	Today     string
+	Search    string
+	Skip      int32
+}
+
+type ListLoansRow struct {
+	ID         uuid.UUID
+	BookID     uuid.UUID
+	Title      string
+	Number     string
+	Borrower   string
+	StudentID  *uuid.UUID
+	EmployeeID *uuid.UUID
+	Section    string
+	LentOn     string
+	DueOn      string
+	ReturnedOn string
+	Lost       bool
+	Total      int64
+}
+
+func (q *Queries) ListLoans(ctx context.Context, arg ListLoansParams) ([]ListLoansRow, error) {
+	rows, err := q.db.Query(ctx, listLoans,
+		arg.Scope,
+		arg.StudentID,
+		arg.Show,
+		arg.Today,
+		arg.Search,
+		arg.Skip,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLoansRow
+	for rows.Next() {
+		var i ListLoansRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.BookID,
+			&i.Title,
+			&i.Number,
+			&i.Borrower,
+			&i.StudentID,
+			&i.EmployeeID,
+			&i.Section,
+			&i.LentOn,
+			&i.DueOn,
+			&i.ReturnedOn,
+			&i.Lost,
+			&i.Total,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMarkSheets = `-- name: ListMarkSheets :many
 select x.id as section_id, (c.name || ' ' || x.name)::text as section, p.id as paper_id, j.name as subject,
   (select count(*) from enrollments e join students s on s.id = e.student_id and s.left_on is null where e.section_id = x.id) as students,
@@ -3788,17 +4679,18 @@ func (q *Queries) ListMatches(ctx context.Context, list string) ([]ListMatchesRo
 }
 
 const listMembers = `-- name: ListMembers :many
-select m.id, u.name, coalesce(u.email, '')::text as email, m.role, m.user_id = current_app_user() as is_me
+select m.id, u.name, coalesce(u.email, '')::text as email, m.role, m.duties, m.user_id = current_app_user() as is_me
 from memberships m join users u on u.id = m.user_id
 order by u.name, m.role
 `
 
 type ListMembersRow struct {
-	ID    uuid.UUID
-	Name  string
-	Email string
-	Role  string
-	IsMe  bool
+	ID     uuid.UUID
+	Name   string
+	Email  string
+	Role   string
+	Duties []string
+	IsMe   bool
 }
 
 func (q *Queries) ListMembers(ctx context.Context) ([]ListMembersRow, error) {
@@ -3815,6 +4707,7 @@ func (q *Queries) ListMembers(ctx context.Context) ([]ListMembersRow, error) {
 			&i.Name,
 			&i.Email,
 			&i.Role,
+			&i.Duties,
 			&i.IsMe,
 		); err != nil {
 			return nil, err
@@ -3828,7 +4721,7 @@ func (q *Queries) ListMembers(ctx context.Context) ([]ListMembersRow, error) {
 }
 
 const listMemberships = `-- name: ListMemberships :many
-select s.id as school_id, s.name, s.colours, s.menu, s.corners, s.motto, s.logo, m.role
+select s.id as school_id, s.name, s.colours, s.menu, s.corners, s.motto, s.logo, m.role, m.duties
 from memberships m
 join schools s on s.id = m.school_id
 where m.user_id = $1 and s.status = 'active'
@@ -3844,6 +4737,7 @@ type ListMembershipsRow struct {
 	Motto    string
 	Logo     string
 	Role     string
+	Duties   []string
 }
 
 func (q *Queries) ListMemberships(ctx context.Context, userID uuid.UUID) ([]ListMembershipsRow, error) {
@@ -3864,6 +4758,7 @@ func (q *Queries) ListMemberships(ctx context.Context, userID uuid.UUID) ([]List
 			&i.Motto,
 			&i.Logo,
 			&i.Role,
+			&i.Duties,
 		); err != nil {
 			return nil, err
 		}
@@ -4817,6 +5712,165 @@ func (q *Queries) ListResultStudents(ctx context.Context, arg ListResultStudents
 	return items, nil
 }
 
+const listRides = `-- name: ListRides :many
+select a.id, a.student_id, s.name as student, s.admission_no, current_section(s.id) as section, r.id as route_id, r.name as route, r.vehicle, r.driver, r.driver_phone,
+  t.id as stop_id, t.name as stop, coalesce(to_char(t.pickup, 'HH24:MI'), '')::text as pickup, coalesce(to_char(t.dropoff, 'HH24:MI'), '')::text as dropoff, to_char(a.started_on, 'YYYY-MM-DD')::text as started_on,
+  case when $1::int >= 3 then coalesce(c.name, '') else '' end::text as guardian, case when $1::int >= 3 then coalesce(c.phone, '') else '' end::text as guardian_phone
+from route_assignments a join students s on s.id = a.student_id join routes r on r.id = a.route_id join stops t on t.id = a.stop_id
+left join lateral (select g.name, g.phone from student_guardians l join guardians g on g.id = l.guardian_id where l.student_id = s.id and g.phone <> '' order by g.name limit 1) c on true
+where a.ended_on is null and can_see_student(s.id, $1::int)
+  and ($2::uuid is null or a.student_id = $2) and ($3::uuid is null or a.route_id = $3)
+order by r.name, t.position, s.name limit 500
+`
+
+type ListRidesParams struct {
+	Scope     int32
+	StudentID *uuid.UUID
+	RouteID   *uuid.UUID
+}
+
+type ListRidesRow struct {
+	ID            uuid.UUID
+	StudentID     uuid.UUID
+	Student       string
+	AdmissionNo   string
+	Section       string
+	RouteID       uuid.UUID
+	Route         string
+	Vehicle       string
+	Driver        string
+	DriverPhone   string
+	StopID        uuid.UUID
+	Stop          string
+	Pickup        string
+	Dropoff       string
+	StartedOn     string
+	Guardian      string
+	GuardianPhone string
+}
+
+// A guardian's number is only for the people who run transport.
+func (q *Queries) ListRides(ctx context.Context, arg ListRidesParams) ([]ListRidesRow, error) {
+	rows, err := q.db.Query(ctx, listRides, arg.Scope, arg.StudentID, arg.RouteID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRidesRow
+	for rows.Next() {
+		var i ListRidesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.StudentID,
+			&i.Student,
+			&i.AdmissionNo,
+			&i.Section,
+			&i.RouteID,
+			&i.Route,
+			&i.Vehicle,
+			&i.Driver,
+			&i.DriverPhone,
+			&i.StopID,
+			&i.Stop,
+			&i.Pickup,
+			&i.Dropoff,
+			&i.StartedOn,
+			&i.Guardian,
+			&i.GuardianPhone,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRooms = `-- name: ListRooms :many
+select m.id, m.name, m.beds, (select count(*) from room_allocations a where a.room_id = m.id and a.ended_on is null) as taken
+from rooms m where m.hostel_id = $1 order by length(m.name), m.name
+`
+
+type ListRoomsRow struct {
+	ID    uuid.UUID
+	Name  string
+	Beds  int32
+	Taken int64
+}
+
+func (q *Queries) ListRooms(ctx context.Context, hostelID uuid.UUID) ([]ListRoomsRow, error) {
+	rows, err := q.db.Query(ctx, listRooms, hostelID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRoomsRow
+	for rows.Next() {
+		var i ListRoomsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Beds,
+			&i.Taken,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRoutes = `-- name: ListRoutes :many
+select r.id, r.name, r.vehicle, r.driver, r.driver_phone, r.seats, (select count(*) from stops t where t.route_id = r.id) as stops,
+  (select count(*) from route_assignments a where a.route_id = r.id and a.ended_on is null) as riders
+from routes r order by r.name
+`
+
+type ListRoutesRow struct {
+	ID          uuid.UUID
+	Name        string
+	Vehicle     string
+	Driver      string
+	DriverPhone string
+	Seats       int32
+	Stops       int64
+	Riders      int64
+}
+
+func (q *Queries) ListRoutes(ctx context.Context) ([]ListRoutesRow, error) {
+	rows, err := q.db.Query(ctx, listRoutes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRoutesRow
+	for rows.Next() {
+		var i ListRoutesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Vehicle,
+			&i.Driver,
+			&i.DriverPhone,
+			&i.Seats,
+			&i.Stops,
+			&i.Riders,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRuns = `-- name: ListRuns :many
 select r.id, to_char(r.month, 'YYYY-MM')::text as month, r.status, coalesce(to_char(r.paid_on, 'YYYY-MM-DD'), '')::text as paid_on, count(t.id) as people,
   coalesce(sum(t.earned), 0)::bigint as earned, coalesce(sum(t.deducted), 0)::bigint as deducted, coalesce(sum(t.net), 0)::bigint as net,
@@ -5200,6 +6254,117 @@ func (q *Queries) ListStaffForDay(ctx context.Context, date string) ([]ListStaff
 			&i.JobTitle,
 			&i.Status,
 			&i.OnLeave,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listStays = `-- name: ListStays :many
+select a.id, a.student_id, s.name as student, s.admission_no, current_section(s.id) as section, h.id as hostel_id, h.name as hostel, h.warden, h.warden_phone, m.id as room_id, m.name as room,
+  to_char(a.started_on, 'YYYY-MM-DD')::text as started_on, coalesce(to_char(a.ended_on, 'YYYY-MM-DD'), '')::text as ended_on
+from room_allocations a join students s on s.id = a.student_id join rooms m on m.id = a.room_id join hostels h on h.id = m.hostel_id
+where can_see_student(s.id, $1::int) and (a.ended_on is not null) = $2::boolean
+  and ($3::uuid is null or a.student_id = $3) and ($4::uuid is null or h.id = $4)
+order by a.ended_on desc nulls first, h.name, length(m.name), m.name, s.name limit 1000
+`
+
+type ListStaysParams struct {
+	Scope     int32
+	Past      bool
+	StudentID *uuid.UUID
+	HostelID  *uuid.UUID
+}
+
+type ListStaysRow struct {
+	ID          uuid.UUID
+	StudentID   uuid.UUID
+	Student     string
+	AdmissionNo string
+	Section     string
+	HostelID    uuid.UUID
+	Hostel      string
+	Warden      string
+	WardenPhone string
+	RoomID      uuid.UUID
+	Room        string
+	StartedOn   string
+	EndedOn     string
+}
+
+func (q *Queries) ListStays(ctx context.Context, arg ListStaysParams) ([]ListStaysRow, error) {
+	rows, err := q.db.Query(ctx, listStays,
+		arg.Scope,
+		arg.Past,
+		arg.StudentID,
+		arg.HostelID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListStaysRow
+	for rows.Next() {
+		var i ListStaysRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.StudentID,
+			&i.Student,
+			&i.AdmissionNo,
+			&i.Section,
+			&i.HostelID,
+			&i.Hostel,
+			&i.Warden,
+			&i.WardenPhone,
+			&i.RoomID,
+			&i.Room,
+			&i.StartedOn,
+			&i.EndedOn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listStops = `-- name: ListStops :many
+select t.id, t.name, coalesce(to_char(t.pickup, 'HH24:MI'), '')::text as pickup, coalesce(to_char(t.dropoff, 'HH24:MI'), '')::text as dropoff,
+  (select count(*) from route_assignments a where a.stop_id = t.id and a.ended_on is null) as riders
+from stops t where t.route_id = $1 order by t.position, t.created_at
+`
+
+type ListStopsRow struct {
+	ID      uuid.UUID
+	Name    string
+	Pickup  string
+	Dropoff string
+	Riders  int64
+}
+
+func (q *Queries) ListStops(ctx context.Context, routeID uuid.UUID) ([]ListStopsRow, error) {
+	rows, err := q.db.Query(ctx, listStops, routeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListStopsRow
+	for rows.Next() {
+		var i ListStopsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Pickup,
+			&i.Dropoff,
+			&i.Riders,
 		); err != nil {
 			return nil, err
 		}
@@ -5731,6 +6896,23 @@ func (q *Queries) ListWithoutSalary(ctx context.Context, id uuid.UUID) ([]ListWi
 	return items, nil
 }
 
+const lockActiveStudent = `-- name: LockActiveStudent :one
+select name, gender from students where id = $1 and left_on is null for update
+`
+
+type LockActiveStudentRow struct {
+	Name   string
+	Gender string
+}
+
+// Held while a student is given a book, a bus seat or a bed.
+func (q *Queries) LockActiveStudent(ctx context.Context, id uuid.UUID) (LockActiveStudentRow, error) {
+	row := q.db.QueryRow(ctx, lockActiveStudent, id)
+	var i LockActiveStudentRow
+	err := row.Scan(&i.Name, &i.Gender)
+	return i, err
+}
+
 const lockAdmission = `-- name: LockAdmission :exec
 select from admission_applications where id = $1 for update
 `
@@ -5791,6 +6973,63 @@ func (q *Queries) LockAttempt(ctx context.Context, id uuid.UUID) (LockAttemptRow
 	return i, err
 }
 
+const lockCopy = `-- name: LockCopy :one
+select k.id, k.number, k.state, b.title from book_copies k join books b on b.id = k.book_id where k.id = $1 for update of k
+`
+
+type LockCopyRow struct {
+	ID     uuid.UUID
+	Number string
+	State  string
+	Title  string
+}
+
+func (q *Queries) LockCopy(ctx context.Context, id uuid.UUID) (LockCopyRow, error) {
+	row := q.db.QueryRow(ctx, lockCopy, id)
+	var i LockCopyRow
+	err := row.Scan(
+		&i.ID,
+		&i.Number,
+		&i.State,
+		&i.Title,
+	)
+	return i, err
+}
+
+const lockCopyByNumber = `-- name: LockCopyByNumber :one
+select k.id, k.number, k.state, b.title from book_copies k join books b on b.id = k.book_id where lower(k.number) = lower($1) for update of k
+`
+
+type LockCopyByNumberRow struct {
+	ID     uuid.UUID
+	Number string
+	State  string
+	Title  string
+}
+
+func (q *Queries) LockCopyByNumber(ctx context.Context, number string) (LockCopyByNumberRow, error) {
+	row := q.db.QueryRow(ctx, lockCopyByNumber, number)
+	var i LockCopyByNumberRow
+	err := row.Scan(
+		&i.ID,
+		&i.Number,
+		&i.State,
+		&i.Title,
+	)
+	return i, err
+}
+
+const lockEmployee = `-- name: LockEmployee :one
+select name from employees where id = $1 and left_on is null for share
+`
+
+func (q *Queries) LockEmployee(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, lockEmployee, id)
+	var name string
+	err := row.Scan(&name)
+	return name, err
+}
+
 const lockExam = `-- name: LockExam :one
 select id, name, year_id, published_at from exams where id = $1 for update
 `
@@ -5841,6 +7080,17 @@ func (q *Queries) LockFeeInvoices(ctx context.Context, structureID *uuid.UUID) e
 	return err
 }
 
+const lockHostel = `-- name: LockHostel :one
+select kind from hostels where id = $1 for update
+`
+
+func (q *Queries) LockHostel(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, lockHostel, id)
+	var kind string
+	err := row.Scan(&kind)
+	return kind, err
+}
+
 const lockInvoice = `-- name: LockInvoice :exec
 select from invoices where id = $1 for update
 `
@@ -5849,6 +7099,22 @@ select from invoices where id = $1 for update
 func (q *Queries) LockInvoice(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, lockInvoice, id)
 	return err
+}
+
+const lockRoute = `-- name: LockRoute :one
+select r.name, r.seats from routes r where r.id = $1 for update
+`
+
+type LockRouteRow struct {
+	Name  string
+	Seats int32
+}
+
+func (q *Queries) LockRoute(ctx context.Context, id uuid.UUID) (LockRouteRow, error) {
+	row := q.db.QueryRow(ctx, lockRoute, id)
+	var i LockRouteRow
+	err := row.Scan(&i.Name, &i.Seats)
+	return i, err
 }
 
 const lockRun = `-- name: LockRun :one
@@ -5899,6 +7165,17 @@ func (q *Queries) LockSection(ctx context.Context, id uuid.UUID) (LockSectionRow
 	var i LockSectionRow
 	err := row.Scan(&i.Capacity, &i.YearID)
 	return i, err
+}
+
+const lockStay = `-- name: LockStay :one
+select to_char(started_on, 'YYYY-MM-DD')::text from room_allocations where id = $1 and ended_on is null for update
+`
+
+func (q *Queries) LockStay(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, lockStay, id)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const markAllRead = `-- name: MarkAllRead :exec
@@ -6163,6 +7440,15 @@ func (q *Queries) RefundSaved(ctx context.Context, requestID uuid.UUID) (bool, e
 	return column_1, err
 }
 
+const remindLoans = `-- name: RemindLoans :exec
+select remind_loans($1::text::date)
+`
+
+func (q *Queries) RemindLoans(ctx context.Context, today string) error {
+	_, err := q.db.Exec(ctx, remindLoans, today)
+	return err
+}
+
 const remindOverdue = `-- name: RemindOverdue :exec
 select remind_overdue($1::text::date)
 `
@@ -6224,6 +7510,23 @@ func (q *Queries) RenameExam(ctx context.Context, arg RenameExamParams) (int64, 
 	return result.RowsAffected(), nil
 }
 
+const renewLoan = `-- name: RenewLoan :execrows
+update loans set due_on = greatest(due_on, $2::text::date), updated_at = now() where id = $1 and returned_on is null
+`
+
+type RenewLoanParams struct {
+	ID    uuid.UUID
+	DueOn string
+}
+
+func (q *Queries) RenewLoan(ctx context.Context, arg RenewLoanParams) (int64, error) {
+	result, err := q.db.Exec(ctx, renewLoan, arg.ID, arg.DueOn)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const reportLook = `-- name: ReportLook :one
 select s.colours, coalesce(l.image, ''::bytea)::bytea as logo from schools s left join school_logos l on l.school_id = s.id where s.id = $1
 `
@@ -6269,6 +7572,17 @@ func (q *Queries) RequestLeave(ctx context.Context, arg RequestLeaveParams) (uui
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const roomHostel = `-- name: RoomHostel :one
+select hostel_id from rooms where id = $1
+`
+
+func (q *Queries) RoomHostel(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, roomHostel, id)
+	var hostel_id uuid.UUID
+	err := row.Scan(&hostel_id)
+	return hostel_id, err
 }
 
 const saveAssignment = `-- name: SaveAssignment :exec
@@ -6682,6 +7996,20 @@ func (q *Queries) SetAttempt(ctx context.Context, arg SetAttemptParams) error {
 	return err
 }
 
+const setCopyState = `-- name: SetCopyState :exec
+update book_copies set state = $2, updated_at = now() where id = $1
+`
+
+type SetCopyStateParams struct {
+	ID    uuid.UUID
+	State string
+}
+
+func (q *Queries) SetCopyState(ctx context.Context, arg SetCopyStateParams) error {
+	_, err := q.db.Exec(ctx, setCopyState, arg.ID, arg.State)
+	return err
+}
+
 const setCover = `-- name: SetCover :one
 insert into cover_lessons (school_id, slot_id, period_id, date, employee_id)
 select s.school_id, s.id, s.period_id, $1::text::date, $2::uuid
@@ -6702,6 +8030,23 @@ func (q *Queries) SetCover(ctx context.Context, arg SetCoverParams) (uuid.UUID, 
 	var period_id uuid.UUID
 	err := row.Scan(&period_id)
 	return period_id, err
+}
+
+const setDuties = `-- name: SetDuties :execrows
+update memberships set duties = $2::text[], updated_at = now() where id = $1 and role not in ('student', 'parent')
+`
+
+type SetDutiesParams struct {
+	ID     uuid.UUID
+	Duties []string
+}
+
+func (q *Queries) SetDuties(ctx context.Context, arg SetDutiesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setDuties, arg.ID, arg.Duties)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setExamPublished = `-- name: SetExamPublished :exec
@@ -6784,6 +8129,20 @@ func (q *Queries) SetLesson(ctx context.Context, arg SetLessonParams) (int64, er
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setLibraryRules = `-- name: SetLibraryRules :exec
+update schools set library_days = $1, library_limit = $2, updated_at = now() where id = current_school()
+`
+
+type SetLibraryRulesParams struct {
+	LibraryDays  int32
+	LibraryLimit int32
+}
+
+func (q *Queries) SetLibraryRules(ctx context.Context, arg SetLibraryRulesParams) error {
+	_, err := q.db.Exec(ctx, setLibraryRules, arg.LibraryDays, arg.LibraryLimit)
+	return err
 }
 
 const setLogo = `-- name: SetLogo :exec
@@ -6924,6 +8283,17 @@ func (q *Queries) SharePaperExam(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const stopRoute = `-- name: StopRoute :one
+select route_id from stops where id = $1
+`
+
+func (q *Queries) StopRoute(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, stopRoute, id)
+	var route_id uuid.UUID
+	err := row.Scan(&route_id)
+	return route_id, err
+}
+
 const takeNumbers = `-- name: TakeNumbers :one
 insert into counters (school_id, name, value) values ($1, $2, $3::bigint)
 on conflict (school_id, name) do update set value = counters.value + excluded.value
@@ -7046,6 +8416,34 @@ func (q *Queries) UpdateAdmission(ctx context.Context, arg UpdateAdmissionParams
 	return err
 }
 
+const updateBook = `-- name: UpdateBook :execrows
+update books set title = $2, author = $3, isbn = $4, category = $5, shelf = $6, updated_at = now() where id = $1
+`
+
+type UpdateBookParams struct {
+	ID       uuid.UUID
+	Title    string
+	Author   string
+	Isbn     string
+	Category string
+	Shelf    string
+}
+
+func (q *Queries) UpdateBook(ctx context.Context, arg UpdateBookParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateBook,
+		arg.ID,
+		arg.Title,
+		arg.Author,
+		arg.Isbn,
+		arg.Category,
+		arg.Shelf,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateEmployee = `-- name: UpdateEmployee :one
 update employees set employee_no = $2, name = $3, kind = $4, job_title = $5, phone = $6, email = $7,
   joined_on = $8::text::date, left_on = nullif($9::text, '')::date, updated_at = now()
@@ -7140,6 +8538,29 @@ func (q *Queries) UpdateGuardian(ctx context.Context, arg UpdateGuardianParams) 
 	return result.RowsAffected(), nil
 }
 
+const updateHostel = `-- name: UpdateHostel :exec
+update hostels set name = $2, kind = $3, warden = $4, warden_phone = $5, updated_at = now() where id = $1
+`
+
+type UpdateHostelParams struct {
+	ID          uuid.UUID
+	Name        string
+	Kind        string
+	Warden      string
+	WardenPhone string
+}
+
+func (q *Queries) UpdateHostel(ctx context.Context, arg UpdateHostelParams) error {
+	_, err := q.db.Exec(ctx, updateHostel,
+		arg.ID,
+		arg.Name,
+		arg.Kind,
+		arg.Warden,
+		arg.WardenPhone,
+	)
+	return err
+}
+
 const updateLook = `-- name: UpdateLook :exec
 update schools set colours = $2, menu = $3, corners = $4, motto = $5, updated_at = now() where id = $1
 `
@@ -7187,6 +8608,46 @@ func (q *Queries) UpdatePeriod(ctx context.Context, arg UpdatePeriodParams) (int
 	return result.RowsAffected(), nil
 }
 
+const updateRoom = `-- name: UpdateRoom :exec
+update rooms set name = $2, beds = $3, updated_at = now() where id = $1
+`
+
+type UpdateRoomParams struct {
+	ID   uuid.UUID
+	Name string
+	Beds int32
+}
+
+func (q *Queries) UpdateRoom(ctx context.Context, arg UpdateRoomParams) error {
+	_, err := q.db.Exec(ctx, updateRoom, arg.ID, arg.Name, arg.Beds)
+	return err
+}
+
+const updateRoute = `-- name: UpdateRoute :exec
+update routes set name = $2, vehicle = $3, seats = $4, driver = $5, driver_phone = $6, updated_at = now() where id = $1
+`
+
+type UpdateRouteParams struct {
+	ID          uuid.UUID
+	Name        string
+	Vehicle     string
+	Seats       int32
+	Driver      string
+	DriverPhone string
+}
+
+func (q *Queries) UpdateRoute(ctx context.Context, arg UpdateRouteParams) error {
+	_, err := q.db.Exec(ctx, updateRoute,
+		arg.ID,
+		arg.Name,
+		arg.Vehicle,
+		arg.Seats,
+		arg.Driver,
+		arg.DriverPhone,
+	)
+	return err
+}
+
 const updateSchool = `-- name: UpdateSchool :exec
 update schools set name = $2, phone = $3, email = $4, address = $5, city = $6, state = $7, pin = $8, attendance_mode = $9, updated_at = now()
 where id = $1
@@ -7231,6 +8692,35 @@ type UpdateSectionParams struct {
 
 func (q *Queries) UpdateSection(ctx context.Context, arg UpdateSectionParams) (int64, error) {
 	result, err := q.db.Exec(ctx, updateSection, arg.ID, arg.Name, arg.Capacity)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateStop = `-- name: UpdateStop :execrows
+update stops set position = $3, name = $4, pickup = nullif($5::text, '')::time, dropoff = nullif($6::text, '')::time, updated_at = now()
+where id = $1 and route_id = $2
+`
+
+type UpdateStopParams struct {
+	ID       uuid.UUID
+	RouteID  uuid.UUID
+	Position int32
+	Name     string
+	Pickup   string
+	Dropoff  string
+}
+
+func (q *Queries) UpdateStop(ctx context.Context, arg UpdateStopParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateStop,
+		arg.ID,
+		arg.RouteID,
+		arg.Position,
+		arg.Name,
+		arg.Pickup,
+		arg.Dropoff,
+	)
 	if err != nil {
 		return 0, err
 	}

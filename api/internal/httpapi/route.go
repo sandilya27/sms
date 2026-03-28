@@ -121,14 +121,16 @@ var errDenied = huma.Error403Forbidden("You don't have permission to do this.")
 
 // What to say when the database refuses something that needs more than "already exists".
 var conflicts = map[string]string{
-	"periods_overlap":             "Those times overlap another period.",
-	"slots_teacher_free":          "That teacher already has a lesson at that time in another section.",
-	"cover_teacher_free":          "That teacher is already covering another lesson then.",
-	"leave_student_overlap":       "There is already leave on some of these dates.",
-	"leave_employee_overlap":      "There is already leave on some of these dates.",
-	"admission_applications_once": "There is already an open application for this child, with this mobile number.",
-	"payroll_runs_month":          "That month has already been started.",
-	"marks_paper":                 "Marks have already been entered for this. Clear them first.",
+	"periods_overlap":              "Those times overlap another period.",
+	"slots_teacher_free":           "That teacher already has a lesson at that time in another section.",
+	"cover_teacher_free":           "That teacher is already covering another lesson then.",
+	"leave_student_overlap":        "There is already leave on some of these dates.",
+	"leave_employee_overlap":       "There is already leave on some of these dates.",
+	"admission_applications_once":  "There is already an open application for this child, with this mobile number.",
+	"payroll_runs_month":           "That month has already been started.",
+	"loans_copy_out":               "That copy is already lent. Take it back first.",
+	"loans_school_id_copy_id_fkey": "This book has been lent before, so its record stays. Mark its copies as withdrawn instead.",
+	"marks_paper":                  "Marks have already been entered for this. Clear them first.",
 }
 
 // clean keeps internal details out of responses.

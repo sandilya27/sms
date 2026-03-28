@@ -107,6 +107,28 @@ type AuthToken struct {
 	UsedAt    *time.Time
 }
 
+type Book struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	Title     string
+	Author    string
+	Isbn      string
+	Category  string
+	Shelf     string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type BookCopy struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	BookID    uuid.UUID
+	Number    string
+	State     string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Class struct {
 	ID        uuid.UUID
 	SchoolID  uuid.UUID
@@ -227,6 +249,17 @@ type Guardian struct {
 	UpdatedAt time.Time
 }
 
+type Hostel struct {
+	ID          uuid.UUID
+	SchoolID    uuid.UUID
+	Name        string
+	Kind        string
+	Warden      string
+	WardenPhone string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type ImportMatch struct {
 	ID        uuid.UUID
 	SchoolID  uuid.UUID
@@ -305,6 +338,20 @@ type LeaveRequest struct {
 	UpdatedAt   time.Time
 }
 
+type Loan struct {
+	ID         uuid.UUID
+	SchoolID   uuid.UUID
+	CopyID     uuid.UUID
+	StudentID  *uuid.UUID
+	EmployeeID *uuid.UUID
+	LentOn     pgtype.Date
+	DueOn      pgtype.Date
+	ReturnedOn pgtype.Date
+	Lost       bool
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type Mark struct {
 	ID        uuid.UUID
 	SchoolID  uuid.UUID
@@ -324,6 +371,7 @@ type Membership struct {
 	Role      string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	Duties    []string
 }
 
 type Notification struct {
@@ -464,6 +512,51 @@ type ReportCard struct {
 	UpdatedAt time.Time
 }
 
+type Room struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	HostelID  uuid.UUID
+	Name      string
+	Beds      int32
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type RoomAllocation struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	StudentID uuid.UUID
+	RoomID    uuid.UUID
+	StartedOn pgtype.Date
+	EndedOn   pgtype.Date
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type Route struct {
+	ID          uuid.UUID
+	SchoolID    uuid.UUID
+	Name        string
+	Vehicle     string
+	Seats       int32
+	Driver      string
+	DriverPhone string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type RouteAssignment struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	StudentID uuid.UUID
+	RouteID   uuid.UUID
+	StopID    *uuid.UUID
+	StartedOn pgtype.Date
+	EndedOn   pgtype.Date
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type SalaryComponent struct {
 	ID          uuid.UUID
 	SchoolID    uuid.UUID
@@ -504,6 +597,8 @@ type School struct {
 	Corners          string
 	Logo             string
 	AdmissionsYearID *uuid.UUID
+	LibraryDays      int32
+	LibraryLimit     int32
 }
 
 type SchoolApplication struct {
@@ -560,6 +655,18 @@ type StaffAttendance struct {
 	MarkedBy   uuid.UUID
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+}
+
+type Stop struct {
+	ID        uuid.UUID
+	SchoolID  uuid.UUID
+	RouteID   uuid.UUID
+	Position  int32
+	Name      string
+	Pickup    pgtype.Time
+	Dropoff   pgtype.Time
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type Student struct {

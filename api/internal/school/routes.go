@@ -33,11 +33,12 @@ type Settings struct {
 }
 
 type Member struct {
-	ID    uuid.UUID `json:"id"`
-	Name  string    `json:"name"`
-	Email string    `json:"email"`
-	Role  string    `json:"role"`
-	IsMe  bool      `json:"isMe"`
+	ID     uuid.UUID `json:"id"`
+	Name   string    `json:"name"`
+	Email  string    `json:"email"`
+	Role   string    `json:"role"`
+	Duties []string  `json:"duties" nullable:"false" enum:"library,transport,hostel" doc:"What they run besides their role"`
+	IsMe   bool      `json:"isMe"`
 }
 type Invitation struct {
 	ID        uuid.UUID `json:"id"`
@@ -81,6 +82,15 @@ func Routes(r httpapi.Router, queue *jobs.Client) {
 				out = append(out, Member(m))
 			}
 			return &httpapi.List[Member]{Body: out}, err
+		})
+	httpapi.Route(r, httpapi.Op{Method: "PUT", Path: "/members/{id}/duties", Permission: "roles:manage", Summary: "Let someone on the staff run the library, transport or hostel", Status: 204},
+		func(ctx context.Context, req *httpapi.Request, in *struct {
+			httpapi.ByID
+			Body struct {
+				Duties []string `json:"duties" nullable:"false" enum:"library,transport,hostel" uniqueItems:"true"`
+			}
+		}) (*httpapi.None, error) {
+			return httpapi.Changed(sqlc.New(req.Tx).SetDuties(ctx, sqlc.SetDutiesParams{ID: in.ID, Duties: in.Body.Duties}))
 		})
 	httpapi.Route(r, httpapi.Op{Method: "DELETE", Path: "/members/{id}", Permission: "roles:manage", Summary: "Take a role away. It stops working at once", Status: 204},
 		func(ctx context.Context, req *httpapi.Request, in *httpapi.ByID) (*httpapi.None, error) {

@@ -22,9 +22,12 @@ update schools set logo = $2, updated_at = now() where id = $1;
 select from schools where id = $1 for update;
 
 -- name: ListMembers :many
-select m.id, u.name, coalesce(u.email, '')::text as email, m.role, m.user_id = current_app_user() as is_me
+select m.id, u.name, coalesce(u.email, '')::text as email, m.role, m.duties, m.user_id = current_app_user() as is_me
 from memberships m join users u on u.id = m.user_id
 order by u.name, m.role;
+
+-- name: SetDuties :execrows
+update memberships set duties = sqlc.arg(duties)::text[], updated_at = now() where id = $1 and role not in ('student', 'parent');
 
 -- name: DeleteMembership :one
 delete from memberships where id = $1 returning role;

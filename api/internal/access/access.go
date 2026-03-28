@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -89,6 +90,16 @@ var schoolPermissions = map[string]grants{
 	"payroll:approve": {SchoolAdmin: School},
 	"payslips:read":   {SchoolAdmin: School, Principal: School, Accountant: School, VicePrincipal: Own, Teacher: Own, Staff: Own},
 
+	// Someone with the duty of the same name gets all of these for the whole school. See Scope.
+	"library:read":     {SchoolAdmin: School, Principal: School, VicePrincipal: School, Accountant: School, Teacher: Own, Student: Own, Parent: Own, Staff: Own},
+	"library:manage":   {SchoolAdmin: School, Principal: School, VicePrincipal: School},
+	"transport:read":   {SchoolAdmin: School, Principal: School, VicePrincipal: School, Accountant: School, Student: Own, Parent: Own},
+	"transport:report": {SchoolAdmin: School, Principal: School, VicePrincipal: School, Accountant: School},
+	"transport:manage": {SchoolAdmin: School, Principal: School, VicePrincipal: School},
+	"hostel:read":      {SchoolAdmin: School, Principal: School, VicePrincipal: School, Accountant: School, Student: Own, Parent: Own},
+	"hostel:report":    {SchoolAdmin: School, Principal: School, VicePrincipal: School, Accountant: School},
+	"hostel:manage":    {SchoolAdmin: School, Principal: School, VicePrincipal: School},
+
 	"announcements:read":   {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Own, Accountant: Own, Student: Own, Parent: Own, Staff: Own},
 	"announcements:manage": {SchoolAdmin: School, Principal: School, VicePrincipal: School},
 	"notifications:read":   {SchoolAdmin: Own, Principal: Own, VicePrincipal: Own, Teacher: Own, Accountant: Own, Student: Own, Parent: Own, Staff: Own},
@@ -114,6 +125,7 @@ type Membership struct {
 	Name     string
 	Look     Look
 	Roles    []string
+	Duties   []string // library, transport or hostel, for a librarian and others like them
 }
 
 type Person struct {
@@ -127,10 +139,13 @@ type Person struct {
 	MustChangePassword bool
 }
 
-// Scope is the widest scope any of the person's roles gives in the active school.
+// Scope is the widest scope any of the person's roles or duties gives in the active school.
 func (p *Person) Scope(permission string) Scope {
 	widest := None
 	if p.Active != nil {
+		if area, _, _ := strings.Cut(permission, ":"); slices.Contains(p.Active.Duties, area) {
+			return School
+		}
 		for _, role := range p.Active.Roles {
 			widest = max(widest, schoolPermissions[permission][role])
 		}
@@ -204,6 +219,7 @@ func Schools(ctx context.Context, q *sqlc.Queries, user uuid.UUID) ([]Membership
 			i = len(out) - 1
 		}
 		out[i].Roles = append(out[i].Roles, r.Role)
+		out[i].Duties = append(out[i].Duties, r.Duties...)
 	}
 	return out, nil
 }

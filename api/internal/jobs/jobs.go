@@ -228,6 +228,20 @@ func (w *overdueFeesWorker) Work(ctx context.Context, _ *river.Job[OverdueFees])
 	return sqlc.New(w.pool).RemindOverdue(ctx, people.Today())
 }
 
+// OverdueBooks reminds borrowers about library books past their due date.
+type OverdueBooks struct{}
+
+func (OverdueBooks) Kind() string { return "overdue_books" }
+
+type overdueBooksWorker struct {
+	river.WorkerDefaults[OverdueBooks]
+	pool *pgxpool.Pool
+}
+
+func (w *overdueBooksWorker) Work(ctx context.Context, _ *river.Job[OverdueBooks]) error {
+	return sqlc.New(w.pool).RemindLoans(ctx, people.Today())
+}
+
 func daily(job river.JobArgs) *river.PeriodicJob {
 	return river.NewPeriodicJob(river.PeriodicInterval(24*time.Hour),
 		func() (river.JobArgs, *river.InsertOpts) { return job, nil }, &river.PeriodicJobOpts{RunOnStart: true})
@@ -247,11 +261,12 @@ func NewWorker(pool *pgxpool.Pool, cfg config.Config) (*Client, error) {
 	river.AddWorker(workers, &admissionEmailWorker{pool: pool, cfg: cfg})
 	river.AddWorker(workers, &cleanupWorker{pool: pool})
 	river.AddWorker(workers, &overdueFeesWorker{pool: pool})
+	river.AddWorker(workers, &overdueBooksWorker{pool: pool})
 	return river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Workers: workers,
 		Queues:  map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 10}},
 		// Rebuilding indexes needs table ownership, which this role doesn't have.
 		ReindexerSchedule: river.NeverSchedule(),
-		PeriodicJobs:      []*river.PeriodicJob{daily(Cleanup{}), daily(OverdueFees{})},
+		PeriodicJobs:      []*river.PeriodicJob{daily(Cleanup{}), daily(OverdueFees{}), daily(OverdueBooks{})},
 	})
 }

@@ -14,7 +14,9 @@ import (
 	"github.com/sandilya27/sms/api/internal/db"
 	"github.com/sandilya27/sms/api/internal/db/sqlc"
 	"github.com/sandilya27/sms/api/internal/exams"
+	"github.com/sandilya27/sms/api/internal/facilities"
 	"github.com/sandilya27/sms/api/internal/fees"
+	"github.com/sandilya27/sms/api/internal/library"
 	"github.com/sandilya27/sms/api/internal/payroll"
 	"github.com/sandilya27/sms/api/internal/people"
 )
@@ -92,7 +94,10 @@ on conflict do nothing`, school, p.email, role); err != nil {
 		if err = seedAdmissions(ctx, tx); err != nil {
 			return err
 		}
-		return seedPayroll(ctx, tx)
+		if err = seedPayroll(ctx, tx); err != nil {
+			return err
+		}
+		return seedFacilities(ctx, tx)
 	})
 }
 
@@ -135,7 +140,7 @@ insert into students (school_id, admission_no, name, date_of_birth, gender, admi
   select school_id, upper(left(code, 1)) || '-' || (3000 + n),
     (array['Ananya','Rohan','Priya','Kabir','Ishita','Arjun','Sana','Vihaan','Nisha','Dev','Tara'])[1 + n % 11] || ' ' ||
     (array['Sharma','Reddy','Patel','Thomas','Bose','Khan','Gowda'])[1 + n % 7],
-    date '2016-01-10' + n * 9, case when n % 2 = 0 then 'female' else 'male' end, date '2022-06-01'
+    date '2016-01-10' + n * 9, case when n % 11 % 2 = 0 then 'female' else 'male' end, date '2022-06-01'
   from fresh, generate_series(0, 59) n;
 insert into enrollments (school_id, student_id, year_id, section_id)
   select f.school_id, s.id, f.year_id, x.id
@@ -466,6 +471,149 @@ where s.code = 'greenfield' and not exists (select from salary_structures k wher
 		}
 		if err := q.SetRunPaid(ctx, sqlc.SetRunPaidParams{ID: run, PaidOn: m.AddDate(0, 1, 0).Format(time.DateOnly)}); err != nil {
 			return err
+		}
+	}
+	_, err = tx.Exec(ctx, `reset role`)
+	return err
+}
+
+// seedFacilities gives Greenfield a library, three bus routes and two hostels. Joseph Paul is the librarian.
+func seedFacilities(ctx context.Context, tx pgx.Tx) error {
+	var school, admin uuid.UUID
+	err := tx.QueryRow(ctx, `
+select s.id, (select id from users where email = 'admin@demo.test') from schools s
+where s.code = 'greenfield' and not exists (select from books b where b.school_id = s.id)`).Scan(&school, &admin)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := db.SetActor(ctx, tx, db.Actor{UserID: admin, Action: "seed"}); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `update memberships set duties = '{library}' where school_id = $1 and user_id = (select id from users where email = 'staff@demo.test')`, school); err != nil {
+		return err
+	}
+	if err := db.EnterSchool(ctx, tx, school); err != nil {
+		return err
+	}
+	q := sqlc.New(tx)
+	for _, b := range []struct {
+		title, author, category, shelf string
+		copies                         int
+	}{
+		{"Malgudi Days", "R. K. Narayan", "Stories", "A1", 4},
+		{"Swami and Friends", "R. K. Narayan", "Stories", "A1", 3},
+		{"The Blue Umbrella", "Ruskin Bond", "Stories", "A2", 5},
+		{"Grandfather's Private Zoo", "Ruskin Bond", "Stories", "A2", 2},
+		{"The Jungle Book", "Rudyard Kipling", "Stories", "A2", 3},
+		{"Panchatantra Tales", "Vishnu Sharma", "Stories", "A3", 6},
+		{"Tenali Raman Stories", "", "Stories", "A3", 3},
+		{"Grandma's Bag of Stories", "Sudha Murty", "Stories", "A4", 4},
+		{"The Magic Drum", "Sudha Murty", "Stories", "A4", 2},
+		{"Charlotte's Web", "E. B. White", "Stories", "A5", 2},
+		{"Matilda", "Roald Dahl", "Stories", "A5", 3},
+		{"Wings of Fire", "A. P. J. Abdul Kalam", "Lives", "B1", 3},
+		{"My Experiments with Truth", "M. K. Gandhi", "Lives", "B1", 2},
+		{"The Diary of a Young Girl", "Anne Frank", "Lives", "B1", 2},
+		{"Discovery of India", "Jawaharlal Nehru", "History", "B2", 1},
+		{"Birds of India", "Salim Ali", "Science", "C1", 2},
+		{"First Book of Space", "", "Science", "C1", 3},
+		{"Simple Experiments at Home", "", "Science", "C2", 4},
+		{"Figuring", "Shakuntala Devi", "Mathematics", "C3", 2},
+		{"Puzzles to Puzzle You", "Shakuntala Devi", "Mathematics", "C3", 3},
+		{"Children's Illustrated Dictionary", "", "Reference", "R1", 2},
+		{"Atlas for Young Readers", "", "Reference", "R1", 2},
+	} {
+		id, err := q.CreateBook(ctx, sqlc.CreateBookParams{SchoolID: school, Title: b.title, Author: b.author, Category: b.category, Shelf: b.shelf})
+		if err != nil {
+			return err
+		}
+		if err := library.AddCopies(ctx, q, school, id, library.NewCopies{Count: b.copies}); err != nil {
+			return err
+		}
+	}
+	// One copy each: some back, some still out, a few late. Aarav Nair has two, and one of them is late.
+	if _, err := tx.Exec(ctx, `
+with copy as (select id, row_number() over (order by md5(number)) as n from book_copies),
+  reader as (select id, row_number() over (order by name <> 'Aarav Nair', md5(admission_no)) as n from students where left_on is null)
+insert into loans (school_id, copy_id, student_id, lent_on, due_on, returned_on)
+select $1, c.id, r.id, d.lent, d.lent + 14, case when c.n > 14 then d.lent + 5 + (c.n % 8)::int end
+from copy c join reader r on r.n = case when c.n <= 2 then 1 else c.n end
+cross join lateral (select $2::text::date - case when c.n in (1, 5, 9) then 14 + c.n::int when c.n <= 14 then c.n::int % 11 else 20 + c.n::int end as lent) d
+where c.n <= 34`, school, people.Today()); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
+insert into loans (school_id, copy_id, employee_id, lent_on, due_on)
+select $1, (select id from book_copies k where not exists (select from loans l where l.copy_id = k.id) order by number limit 1), id, $2::text::date - 3, $2::text::date + 11 from employees where employee_no = 'E004'`, school, people.Today()); err != nil {
+		return err
+	}
+
+	since := min(people.Today(), "2026-04-06")
+	students := func(where string) (ids []uuid.UUID, err error) {
+		rows, err := tx.Query(ctx, `select id from students where left_on is null and `+where+` order by name <> 'Aarav Nair', md5(admission_no)`)
+		if err != nil {
+			return nil, err
+		}
+		return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	}
+	riders, err := students("true")
+	if err != nil {
+		return err
+	}
+	next := 0
+	for _, r := range []struct {
+		facilities.RouteInput
+		riders int
+	}{
+		{facilities.RouteInput{Name: "Route 1, Koramangala", Vehicle: "KA 01 AB 4021", Seats: 32, Driver: "Ravi Gowda", DriverPhone: "9845030011", Stops: []facilities.StopInput{
+			{Name: "Sony World Signal", Pickup: "07:20", Dropoff: "15:55"}, {Name: "Jyoti Nivas College", Pickup: "07:30", Dropoff: "15:45"}, {Name: "Forum Mall", Pickup: "07:40", Dropoff: "15:35"}}}, 11},
+		{facilities.RouteInput{Name: "Route 2, HSR Layout", Vehicle: "KA 01 AC 7714", Seats: 26, Driver: "Salim Pasha", DriverPhone: "9845030012", Stops: []facilities.StopInput{
+			{Name: "Agara Lake", Pickup: "07:15", Dropoff: "16:00"}, {Name: "BDA Complex", Pickup: "07:25", Dropoff: "15:50"}, {Name: "27th Main", Pickup: "07:35", Dropoff: "15:40"}, {Name: "Silk Board", Pickup: "07:45", Dropoff: "15:30"}}}, 9},
+		{facilities.RouteInput{Name: "Route 3, Jayanagar", Vehicle: "KA 05 MH 1186", Seats: 6, Driver: "Prakash Naik", DriverPhone: "9845030013", Stops: []facilities.StopInput{
+			{Name: "4th Block", Pickup: "07:30", Dropoff: "15:50"}, {Name: "South End Circle", Pickup: "07:40", Dropoff: "15:40"}}}, 6},
+	} {
+		id, err := facilities.AddRoute(ctx, q, school, r.RouteInput)
+		if err != nil {
+			return err
+		}
+		stops, err := q.ListStops(ctx, id)
+		if err != nil {
+			return err
+		}
+		for i := range r.riders {
+			if _, err := facilities.SetRide(ctx, q, school, riders[next], stops[i%len(stops)].ID, since); err != nil {
+				return err
+			}
+			next++
+		}
+	}
+	for _, h := range []struct {
+		name, kind, warden, phone, gender string
+		people                            int
+	}{{"Kaveri House", "girls", "Shanta Rao", "+919845030021", "female", 7}, {"Tunga House", "boys", "Mohan Das", "+919845030022", "male", 5}} {
+		id, err := q.CreateHostel(ctx, sqlc.CreateHostelParams{SchoolID: school, Name: h.name, Kind: h.kind, Warden: h.warden, WardenPhone: h.phone})
+		if err != nil {
+			return err
+		}
+		if err := facilities.AddRooms(ctx, q, school, id, facilities.NewRooms{Names: []string{"101", "102", "103", "201", "202"}, Beds: 3}); err != nil {
+			return err
+		}
+		rooms, err := q.ListRooms(ctx, id)
+		if err != nil {
+			return err
+		}
+		// Hostel students don't also need the bus.
+		ids, err := students("gender = '" + h.gender + "' and not exists (select from route_assignments a where a.student_id = students.id)")
+		if err != nil {
+			return err
+		}
+		for i, s := range ids[:min(h.people, len(ids))] {
+			if _, err := facilities.MoveIn(ctx, q, school, s, rooms[i/3].ID, since); err != nil {
+				return err
+			}
 		}
 	}
 	_, err = tx.Exec(ctx, `reset role`)
