@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar, Crest } from "@/components/crest";
 import {
-  BellIcon, BuildingsIcon, CalendarBlankIcon, CalendarCheckIcon, CalendarDotsIcon, CaretUpDownIcon, ChalkboardTeacherIcon, ClockCounterClockwiseIcon,
+  BedIcon, BellIcon, BooksIcon, BuildingsIcon, BusIcon, CalendarBlankIcon, CalendarCheckIcon, CalendarDotsIcon, CaretUpDownIcon, ChalkboardTeacherIcon, ClockCounterClockwiseIcon,
   ExamIcon, GearSixIcon, HouseIcon, IdentificationCardIcon, KeyIcon, ListIcon, MagnifyingGlassIcon, MegaphoneIcon, MoneyWavyIcon, PaletteIcon, ReceiptIcon, StudentIcon, TrayIcon, UmbrellaIcon, UserPlusIcon, WalletIcon, XIcon,
 } from "@/components/icons";
 import { SignOut } from "@/components/sign-out";
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 const icons: Record<string, typeof HouseIcon> = {
   home: HouseIcon, students: StudentIcon, staff: IdentificationCardIcon, classes: ChalkboardTeacherIcon, attendance: CalendarCheckIcon, timetable: CalendarDotsIcon,
   exams: ExamIcon, fees: ReceiptIcon, leave: UmbrellaIcon, announcements: MegaphoneIcon, years: CalendarBlankIcon, accounts: KeyIcon, branding: PaletteIcon, settings: GearSixIcon,
-  log: ClockCounterClockwiseIcon, schools: BuildingsIcon, applications: TrayIcon, admissions: UserPlusIcon, payroll: WalletIcon, payslips: MoneyWavyIcon,
+  log: ClockCounterClockwiseIcon, schools: BuildingsIcon, applications: TrayIcon, admissions: UserPlusIcon, payroll: WalletIcon, payslips: MoneyWavyIcon, library: BooksIcon, transport: BusIcon, hostel: BedIcon,
 };
 
 /** The frame around every signed-in page, dressed in the school's look. */

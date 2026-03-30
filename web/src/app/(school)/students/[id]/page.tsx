@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { PageHeader, Panel } from "@/components/ui/page";
 import { Tag } from "@/components/ui/status";
 import type { Schemas } from "@/lib/api";
-import { className, showDate, showPhone, today } from "@/lib/format";
+import { className, showDate, showPhone, showTime, today } from "@/lib/format";
 import { getSchool, read } from "@/lib/server";
 import { openSections, StudentFields } from "../fields";
 
@@ -29,9 +29,15 @@ function GuardianFields({ g }: { g?: Schemas["Guardian"] }) {
 
 export default async function Page({ params }: PageProps<"/students/[id]">) {
   const { id } = await params;
-  const { can } = await getSchool();
+  const { can, school } = await getSchool();
+  const family = school.roles.includes("parent") || school.roles.includes("student");
   const manage = can("students:manage");
-  const s = await read<Schemas["Student"]>(`/students/${id}`);
+  const [s, loans, rides, stays] = await Promise.all([
+    read<Schemas["Student"]>(`/students/${id}`),
+    family || can("library:manage") || can("fees:report") ? read<Schemas["LoanPage"]>(`/loans?show=out&studentId=${id}`) : null,
+    can("transport:read") ? read<Schemas["Ride"][]>(`/rides?studentId=${id}`) : [],
+    can("hostel:read") ? read<Schemas["Stay"][]>(`/stays?studentId=${id}`) : [],
+  ]);
   const now = s.enrollments.find((e) => e.open);
   return (
     <>
@@ -68,6 +74,16 @@ export default async function Page({ params }: PageProps<"/students/[id]">) {
             </ul>
             {manage && !s.leftOn && <div className="border-t px-5 py-4"><Place id={id} current={now?.sectionId} /></div>}
           </Panel>
+          {(loans || rides.length > 0 || stays.length > 0) && (
+            <Panel title="Library, bus and hostel" flush>
+              <ul className="divide-y">
+                {loans?.loans.map((l) => <li key={l.id} className="flex flex-wrap justify-between gap-x-4 px-5 py-3"><Link href={`/library/${l.bookId}`} className="link">{l.title}</Link><span className={l.dueOn < today() ? "font-medium text-bad" : "text-ink-soft"}>{l.dueOn < today() ? "Overdue since" : "Due"} {showDate(l.dueOn)}</span></li>)}
+                {loans?.total === 0 && <li className="px-5 py-3 text-ink-soft">No library books now.</li>}
+                {rides.map((r) => <li key={r.id} className="px-5 py-3"><Link href={can("transport:report") ? `/transport/${r.routeId}` : "/transport"} className="link">{r.route}</Link><span className="block text-ink-soft">{r.stop}{r.pickup && `, ${showTime(r.pickup)}`}</span></li>)}
+                {stays.map((b) => <li key={b.id} className="px-5 py-3"><Link href={can("hostel:report") ? `/hostel/${b.hostelId}` : "/hostel"} className="link">{b.hostel}, room {b.room}</Link><span className="block text-ink-soft">Since {showDate(b.startedOn)}</span></li>)}
+              </ul>
+            </Panel>
+          )}
           <Panel title="Guardians" flush>
             {s.guardians.length === 0 && <p className="px-5 py-4 text-ink-soft">Nobody is recorded yet.</p>}
             <ul className="divide-y">

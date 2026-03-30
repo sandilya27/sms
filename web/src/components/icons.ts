@@ -1,5 +1,8 @@
 // The only icons in the product, one weight of one family. Direct files keep builds quick.
 export { BellIcon } from "@phosphor-icons/react/dist/ssr/Bell";
+export { BedIcon } from "@phosphor-icons/react/dist/ssr/Bed";
+export { BooksIcon } from "@phosphor-icons/react/dist/ssr/Books";
+export { BusIcon } from "@phosphor-icons/react/dist/ssr/Bus";
 export { BuildingsIcon } from "@phosphor-icons/react/dist/ssr/Buildings";
 export { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank";
 export { CalendarCheckIcon } from "@phosphor-icons/react/dist/ssr/CalendarCheck";

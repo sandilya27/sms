@@ -8,6 +8,7 @@ import { Empty, PageHeader } from "@/components/ui/page";
 import { type AttendanceMark, Mark, Notice, Tag } from "@/components/ui/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { lookOf, schoolColours } from "@/lib/look";
+import { Places } from "@/components/places";
 import { YearStrip } from "@/components/year-strip";
 
 export const metadata: Metadata = { title: "Design system" };
@@ -120,6 +121,10 @@ export default function Page() {
             ))}
           </TableBody>
         </Table>
+      </Section>
+
+      <Section title="Places" note="Seats on a bus or beds in a hostel. The words carry the meaning; the bar shows it at a glance.">
+        <div className="flex flex-wrap gap-10"><Places taken={11} of={32} what="seats" /><Places taken={3} of={3} what="beds" /></div>
       </Section>
 
       <Section title="Year strip" note="Where the school is in its year. The marker is today.">

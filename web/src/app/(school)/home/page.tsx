@@ -23,7 +23,7 @@ export default async function Page() {
   const office = can("classes:read") && can("employees:manage"), family = has("parent") || has("student");
   const monday = addDays(date, -((new Date(date).getUTCDay() + 6) % 7));
 
-  const [years, news, recent, day, waiting, lessons, students, staff, dues, collected, concessions, payroll, applied] = await Promise.all([
+  const [years, news, recent, day, waiting, lessons, students, staff, dues, collected, concessions, payroll, applied, late] = await Promise.all([
     read<Schemas["AcademicYear"][]>("/academic-years"),
     read<Schemas["AnnouncementPage"]>("/announcements"),
     can("attendance:manage") ? read<Schemas["DayTotal"][]>(`/attendance/recent?date=${date}`) : [],
@@ -37,6 +37,7 @@ export default async function Page() {
     can("fees:approve") ? read<Schemas["PendingWaiver"][]>("/waivers") : null,
     can("payroll:approve") ? read<Schemas["PayrollRun"][]>("/payroll-runs") : [],
     can("admissions:manage") ? newApplications() : 0,
+    can("library:manage") ? read<Schemas["LoanPage"]>("/loans?show=overdue") : null,
   ]);
   const year = years.find((y) => y.startsOn <= date && date <= y.endsOn);
   const sheets = can("marks:manage") && year ? await marksToEnter(year.id, date) : [];
@@ -54,6 +55,7 @@ export default async function Page() {
     ...(decide ? [{ href: "/fees/concessions", text: `${decide} fee ${decide === 1 ? "concession" : "concessions"} to decide`, detail: "Waiting for you" }] : []),
     ...payroll.filter((p) => p.status === "submitted" && !p.submittedByMe).map((p) => ({ href: `/payroll/${p.id}`, text: `Payroll for ${showMonth(p.month)} to approve`, detail: "Waiting for you" })),
     ...(applied ? [{ href: "/admissions?status=new", text: `${applied} new ${applied === 1 ? "application" : "applications"} to review`, detail: "Admissions" }] : []),
+    ...(late?.total ? [{ href: "/library/loans?show=overdue", text: `${late.total} library ${late.total === 1 ? "book" : "books"} overdue`, detail: "Library" }] : []),
   ];
   const mine = lessons?.filter((l) => l.date === date) ?? [];
   const counts = [
@@ -106,7 +108,7 @@ export default async function Page() {
         </div>
 
         <div className={cn("grid content-start gap-5 md:max-xl:grid-cols-2", !family && "max-xl:row-start-1")}>
-          {(day || waiting || concessions) && (
+          {(day || waiting || concessions || late) && (
             <Panel title="To do" flush>
               {jobs.length === 0 ? <p className="flex items-center gap-2 px-5 py-5 text-ink-soft"><CheckCircleIcon aria-hidden weight="fill" className="size-5 text-good" />Nothing is waiting for you.</p> : (
                 <ul className="divide-y">

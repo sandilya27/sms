@@ -451,6 +451,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/book-copies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a copy as lost, withdrawn or back in use. Losing a lent copy ends its loan */
+        put: operations["put-book-copies-by-id"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find books by title, author, ISBN or accession number */
+        get: operations["get-books"];
+        put?: never;
+        /** Add a book with its copies */
+        post: operations["post-books"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One book and its copies */
+        get: operations["get-books-by-id"];
+        /** Change a book's details */
+        put: operations["put-books-by-id"];
+        post?: never;
+        /** Remove a book that was never lent */
+        delete: operations["delete-books-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{id}/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add copies of a book */
+        post: operations["post-books-by-id-copies"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/classes": {
         parameters: {
             query?: never;
@@ -938,6 +1009,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hostel/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find a student to give a bed */
+        get: operations["list-hostel-students"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hostels with their free beds */
+        get: operations["list-hostels"];
+        put?: never;
+        /** Add a hostel */
+        post: operations["post-hostels"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostels/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One hostel and its rooms */
+        get: operations["get-hostels-by-id"];
+        /** Change a hostel's details */
+        put: operations["put-hostels-by-id"];
+        post?: never;
+        /** Remove an empty hostel */
+        delete: operations["delete-hostels-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hostels/{id}/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add rooms */
+        post: operations["post-hostels-by-id-rooms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations": {
         parameters: {
             query?: never;
@@ -1126,6 +1268,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/borrowers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find a student or staff member to lend to */
+        get: operations["list-library-borrowers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How long and how many */
+        get: operations["get-library-rules"];
+        /** Change how long and how many. Books already lent keep their date */
+        put: operations["put-library-rules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Books lent. Families and staff see their own */
+        get: operations["get-loans"];
+        put?: never;
+        /** Lend a copy */
+        post: operations["post-loans"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a copy back */
+        post: operations["post-loans-return"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/loans/{id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give someone longer, counted from today */
+        post: operations["post-loans-by-id-renew"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/logos/{hash}": {
         parameters: {
             query?: never;
@@ -1172,6 +1401,23 @@ export interface paths {
         post?: never;
         /** Take a role away. It stops working at once */
         delete: operations["delete-members-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/{id}/duties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Let someone on the staff run the library, transport or hostel */
+        put: operations["put-members-by-id-duties"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1694,6 +1940,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who travels on which route. Families see their own */
+        get: operations["list-rides"];
+        put?: never;
+        /** Give a student a seat, or move them to another stop */
+        post: operations["post-rides"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rides/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Free a student's seat from today */
+        delete: operations["delete-rides-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a room's name or beds */
+        put: operations["put-rooms-by-id"];
+        post?: never;
+        /** Remove an empty room */
+        delete: operations["delete-rooms-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bus routes with their free seats */
+        get: operations["list-routes"];
+        put?: never;
+        /** Add a route */
+        post: operations["post-routes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/routes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One route and its stops */
+        get: operations["get-routes-by-id"];
+        /** Change a route and its stops */
+        put: operations["put-routes-by-id"];
+        post?: never;
+        /** Remove a route nobody uses now */
+        delete: operations["delete-routes-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/salaries": {
         parameters: {
             query?: never;
@@ -2009,6 +2345,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who lives in which room. Families see their own */
+        get: operations["list-stays"];
+        put?: never;
+        /** Move a student in, or to another room */
+        post: operations["post-stays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stays/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a student out */
+        post: operations["post-stays-by-id-end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/students": {
         parameters: {
             query?: never;
@@ -2269,6 +2640,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transport/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find a student to give a seat */
+        get: operations["list-transport-students"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/waivers": {
         parameters: {
             query?: never;
@@ -2465,6 +2853,66 @@ export interface components {
             from: number;
             name: string;
         };
+        Book: {
+            author: string;
+            category: string;
+            copies: components["schemas"]["Copy"][];
+            id: string;
+            isbn: string;
+            shelf: string;
+            title: string;
+        };
+        BookInput: {
+            author: string;
+            category: string;
+            isbn: string;
+            shelf: string;
+            title: string;
+        };
+        BookPage: {
+            books: components["schemas"]["BookRow"][];
+            categories: string[];
+            /** Format: int64 */
+            total: number;
+        };
+        BookRow: {
+            author: string;
+            /** Format: int64 */
+            available: number;
+            category: string;
+            /**
+             * Format: int64
+             * @description Not counting lost and withdrawn ones
+             */
+            copies: number;
+            id: string;
+            shelf: string;
+            title: string;
+        };
+        Borrower: {
+            /** @description A student's class, or a job title */
+            detail: string;
+            /**
+             * Format: int64
+             * @description Books they have now
+             */
+            holding: number;
+            id: string;
+            /** @enum {string} */
+            kind: "student" | "employee";
+            name: string;
+            number: string;
+        };
+        BusRoute: {
+            driver: string;
+            driverPhone: string;
+            id: string;
+            name: string;
+            /** Format: int32 */
+            seats: number;
+            stops: components["schemas"]["RouteStop"][];
+            vehicle: string;
+        };
         Checkout: {
             /** Format: int64 */
             amount: number;
@@ -2508,6 +2956,16 @@ export interface components {
              * @description Applications not decided yet
              */
             waiting: number;
+        };
+        Copy: {
+            /** @description Only for the people who run the library */
+            borrower: string;
+            dueOn: string;
+            id: string;
+            lent: boolean;
+            number: string;
+            /** @enum {string} */
+            state: "in_use" | "lost" | "withdrawn";
         };
         CoverDay: {
             free: components["schemas"]["FreeTeacher"][];
@@ -2744,6 +3202,36 @@ export interface components {
             phone: string;
             relation: string;
         };
+        Hostel: {
+            id: string;
+            /** @enum {string} */
+            kind: "girls" | "boys" | "mixed";
+            name: string;
+            rooms: components["schemas"]["Room"][];
+            warden: string;
+            wardenPhone: string;
+        };
+        HostelInput: {
+            /** @enum {string} */
+            kind: "girls" | "boys" | "mixed";
+            name: string;
+            warden: string;
+            wardenPhone: string;
+        };
+        HostelRow: {
+            /** Format: int64 */
+            beds: number;
+            id: string;
+            /** @enum {string} */
+            kind: "girls" | "boys" | "mixed";
+            name: string;
+            /** Format: int64 */
+            rooms: number;
+            /** Format: int64 */
+            taken: number;
+            warden: string;
+            wardenPhone: string;
+        };
         ImportField: {
             label: string;
             name: string;
@@ -2878,6 +3366,11 @@ export interface components {
             studentId?: string;
             toDate: string;
         };
+        Lent: {
+            borrower: string;
+            dueOn: string;
+            title: string;
+        };
         Lesson: {
             assignmentId: string;
             /**
@@ -2891,6 +3384,18 @@ export interface components {
             subject: string;
             teacher: string;
         };
+        LibraryRules: {
+            /**
+             * Format: int32
+             * @description How long a loan lasts
+             */
+            days: number;
+            /**
+             * Format: int32
+             * @description Books a student may have at once
+             */
+            max: number;
+        };
         Line: {
             /**
              * Format: int64
@@ -2898,6 +3403,25 @@ export interface components {
              */
             amount: number;
             name: string;
+        };
+        Loan: {
+            bookId: string;
+            borrower: string;
+            dueOn: string;
+            employeeId: string | null;
+            id: string;
+            lentOn: string;
+            lost: boolean;
+            number: string;
+            returnedOn: string;
+            section: string;
+            studentId: string | null;
+            title: string;
+        };
+        LoanPage: {
+            loans: components["schemas"]["Loan"][];
+            /** Format: int64 */
+            total: number;
         };
         Look: {
             colours: string;
@@ -2966,6 +3490,8 @@ export interface components {
             superAdmin: boolean;
         };
         Member: {
+            /** @description What they run besides their role */
+            duties: ("library" | "transport" | "hostel")[];
             email: string;
             id: string;
             isMe: boolean;
@@ -3019,6 +3545,23 @@ export interface components {
         Named: {
             id: string;
             name: string;
+        };
+        NewCopies: {
+            /**
+             * Format: int64
+             * @description How many to number automatically. Ignored when numbers are given
+             */
+            count: number;
+            /** @description Accession numbers the copies already have */
+            numbers: string[];
+        };
+        NewRooms: {
+            /**
+             * Format: int32
+             * @description In each room
+             */
+            beds: number;
+            names: string[];
         };
         Notification: {
             /** Format: date-time */
@@ -3234,6 +3777,14 @@ export interface components {
             name: string;
             startsAt: string;
         };
+        Placeable: {
+            admissionNo: string;
+            id: string;
+            name: string;
+            /** @description The route or room they have now */
+            nowIn: string;
+            section: string;
+        };
         PlatformSchool: {
             city: string;
             code: string;
@@ -3327,6 +3878,20 @@ export interface components {
             password: string;
             schoolCode: string;
         };
+        "Post-booksRequest": {
+            author: string;
+            category: string;
+            /**
+             * Format: int64
+             * @description How many to number automatically. Ignored when numbers are given
+             */
+            count: number;
+            isbn: string;
+            /** @description Accession numbers the copies already have */
+            numbers: string[];
+            shelf: string;
+            title: string;
+        };
         "Post-employees-by-id-invitationRequest": {
             /** @enum {string} */
             role: "school_admin" | "principal" | "vice_principal" | "teacher" | "accountant" | "staff";
@@ -3371,6 +3936,16 @@ export interface components {
             /** Format: date */
             toDate: string;
         };
+        "Post-loans-returnRequest": {
+            /** @description The copy's accession number */
+            number: string;
+        };
+        "Post-loansRequest": {
+            employeeId?: string;
+            /** @description The copy's accession number */
+            number: string;
+            studentId?: string;
+        };
         "Post-mock-checkoutRequest": {
             /** @enum {string} */
             outcome: "paid" | "failed" | "cancelled";
@@ -3402,6 +3977,10 @@ export interface components {
         "Post-platform-schools-by-id-admin-invitationRequest": {
             /** Format: email */
             email: string;
+        };
+        "Post-ridesRequest": {
+            stopId: string;
+            studentId: string;
         };
         "Post-school-applicationsRequest": {
             city: string;
@@ -3436,6 +4015,14 @@ export interface components {
             classId: string;
             name: string;
             yearId: string;
+        };
+        "Post-stays-by-id-endRequest": {
+            endedOn: string;
+        };
+        "Post-staysRequest": {
+            roomId: string;
+            startedOn: string;
+            studentId: string;
         };
         "Post-students-by-id-invoicesRequest": {
             dueOn: string;
@@ -3541,6 +4128,10 @@ export interface components {
         "Put-auth-schoolRequest": {
             schoolId: string;
         };
+        "Put-book-copies-by-idRequest": {
+            /** @enum {string} */
+            state: "in_use" | "lost" | "withdrawn";
+        };
         "Put-cover-by-idRequest": {
             employeeId: string;
         };
@@ -3567,6 +4158,9 @@ export interface components {
             /** @enum {string} */
             status: "approved" | "rejected";
         };
+        "Put-members-by-id-dutiesRequest": {
+            duties: ("library" | "transport" | "hostel")[];
+        };
         "Put-papers-by-id-sections-by-section-id-marksRequest": {
             marks: components["schemas"]["MarkInput"][];
         };
@@ -3584,6 +4178,11 @@ export interface components {
         "Put-platform-schools-by-id-statusRequest": {
             /** @enum {string} */
             status: "active" | "suspended";
+        };
+        "Put-rooms-by-idRequest": {
+            /** Format: int32 */
+            beds: number;
+            name: string;
         };
         "Put-school-logoRequest": {
             /** @description A PNG, base64 */
@@ -3728,6 +4327,71 @@ export interface components {
             /** Format: double */
             total: number;
         };
+        Returned: {
+            borrower: string;
+            /** Format: int32 */
+            daysLate: number;
+            title: string;
+        };
+        Ride: {
+            admissionNo: string;
+            driver: string;
+            driverPhone: string;
+            dropoff: string;
+            /** @description Only for the people who run transport */
+            guardian: string;
+            guardianPhone: string;
+            id: string;
+            pickup: string;
+            route: string;
+            routeId: string;
+            section: string;
+            startedOn: string;
+            stop: string;
+            stopId: string;
+            student: string;
+            studentId: string;
+            vehicle: string;
+        };
+        Room: {
+            /** Format: int32 */
+            beds: number;
+            id: string;
+            name: string;
+            /** Format: int64 */
+            taken: number;
+        };
+        RouteInput: {
+            driver: string;
+            driverPhone: string;
+            name: string;
+            /** Format: int32 */
+            seats: number;
+            /** @description In the order the bus reaches them. A stop left out is removed */
+            stops: components["schemas"]["StopInput"][];
+            vehicle: string;
+        };
+        RouteRow: {
+            driver: string;
+            driverPhone: string;
+            id: string;
+            name: string;
+            /** Format: int64 */
+            riders: number;
+            /** Format: int32 */
+            seats: number;
+            /** Format: int64 */
+            stops: number;
+            vehicle: string;
+        };
+        RouteStop: {
+            dropoff: string;
+            id: string;
+            name: string;
+            pickup: string;
+            /** Format: int64 */
+            riders: number;
+        };
         RowError: {
             /**
              * Format: int64
@@ -3840,6 +4504,28 @@ export interface components {
             name: string;
             onLeave: boolean;
             status: string;
+        };
+        Stay: {
+            admissionNo: string;
+            endedOn: string;
+            hostel: string;
+            hostelId: string;
+            id: string;
+            room: string;
+            roomId: string;
+            section: string;
+            startedOn: string;
+            student: string;
+            studentId: string;
+            warden: string;
+            wardenPhone: string;
+        };
+        StopInput: {
+            dropoff: string;
+            /** @description Leave out for a new stop */
+            id?: string;
+            name: string;
+            pickup: string;
         };
         Student: {
             address: string;
@@ -4948,6 +5634,231 @@ export interface operations {
             204: {
                 headers: {
                     "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-book-copies-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-book-copies-by-idRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-books": {
+        parameters: {
+            query?: {
+                search?: string;
+                category?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-books": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-booksRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-books-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Book"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-books-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-books-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-books-by-id-copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCopies"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -6207,6 +7118,225 @@ export interface operations {
             };
         };
     };
+    "list-hostel-students": {
+        parameters: {
+            query: {
+                search: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Placeable"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-hostels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostelRow"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-hostels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostelInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-hostels-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Hostel"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-hostels-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostelInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-hostels-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-hostels-by-id-rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewRooms"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-invitations": {
         parameters: {
             query?: never;
@@ -6593,6 +7723,226 @@ export interface operations {
             };
         };
     };
+    "list-library-borrowers": {
+        parameters: {
+            query: {
+                search: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Borrower"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-library-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryRules"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-library-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryRules"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-loans": {
+        parameters: {
+            query?: {
+                show?: "all" | "out" | "overdue" | "returned";
+                search?: string;
+                studentId?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-loans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-loansRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lent"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-loans-return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-loans-returnRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Returned"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-loans-by-id-renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-logos-by-hash": {
         parameters: {
             query?: never;
@@ -6665,6 +8015,39 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-members-by-id-duties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-members-by-id-dutiesRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -7845,6 +9228,317 @@ export interface operations {
             };
         };
     };
+    "list-rides": {
+        parameters: {
+            query?: {
+                studentId?: string;
+                routeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ride"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-rides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-ridesRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-rides-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-rooms-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-rooms-by-idRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-rooms-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteRow"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-routes-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusRoute"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-routes-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-routes-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-salaries": {
         parameters: {
             query?: never;
@@ -8703,6 +10397,106 @@ export interface operations {
             };
         };
     };
+    "list-stays": {
+        parameters: {
+            query?: {
+                studentId?: string;
+                hostelId?: string;
+                /** @description Finished stays instead, latest first */
+                past?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stay"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-stays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-staysRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-stays-by-id-end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-stays-by-id-endRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-students": {
         parameters: {
             query?: {
@@ -9329,6 +11123,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TimetableSection"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-transport-students": {
+        parameters: {
+            query: {
+                search: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Placeable"][];
                 };
             };
             /** @description Error */

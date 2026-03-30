@@ -30,6 +30,7 @@ const things: Record<string, string> = {
   payment_attempts: "Online payment", payment_events: "Gateway message",
   admission_applications: "Application", admission_events: "Application step", salary_structures: "Salary", salary_components: "Salary amount",
   payroll_runs: "Payroll month", payslips: "Payslip", payslip_lines: "Payslip line",
+  books: "Book", book_copies: "Book copy", loans: "Loan", routes: "Bus route", stops: "Bus stop", route_assignments: "Bus seat", hostels: "Hostel", rooms: "Hostel room", room_allocations: "Hostel bed",
 };
 const boring = new Set(["id", "created_at", "updated_at", "token_hash", "receipt"]);
 

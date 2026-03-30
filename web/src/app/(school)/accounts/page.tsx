@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton } from "@/components/action-button";
+import { DutiesForm } from "@/components/duties";
 import { LocalTime } from "@/components/local-time";
 import { Empty, PageHeader } from "@/components/ui/page";
 import { Tag } from "@/components/ui/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Schemas } from "@/lib/api";
-import { roleNames } from "@/lib/roles";
+import { dutyNames, roleNames } from "@/lib/roles";
 import { getSchool, read } from "@/lib/server";
 
 export const metadata: Metadata = { title: "Accounts" };
@@ -17,15 +18,22 @@ export default async function Page() {
   const [members, invitations] = await Promise.all([read<Schemas["Member"][]>("/members"), read<Schemas["Invitation"][]>("/invitations")]);
   return (
     <>
-      <PageHeader title="Accounts">Everyone who can sign in to this school. To invite someone, open their page under <Link href="/staff" className="text-ink underline">Staff</Link> or their child&apos;s page under <Link href="/students" className="text-ink underline">Students</Link>.</PageHeader>
+      <PageHeader title="Accounts">Everyone who can sign in to this school. To invite someone, open their page under <Link href="/staff" className="text-ink underline">Staff</Link> or their child&apos;s page under <Link href="/students" className="text-ink underline">Students</Link>. A librarian, transport manager or warden is someone on the staff who also runs that part of the school.</PageHeader>
       <Table label="Accounts">
-        <TableHeader><tr><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Role</TableHead>{manage && <TableHead><span className="sr-only">Action</span></TableHead>}</tr></TableHeader>
+        <TableHeader><tr><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Role</TableHead><TableHead>Also runs</TableHead>{manage && <TableHead><span className="sr-only">Action</span></TableHead>}</tr></TableHeader>
         <TableBody>
           {members.map((m) => (
             <TableRow key={m.id}>
               <TableCell className="font-medium">{m.name}{m.isMe && <span className="font-normal text-ink-soft"> (you)</span>}</TableCell>
               <TableCell>{m.email}</TableCell>
               <TableCell>{roleNames([m.role])}</TableCell>
+              <TableCell>
+                {dutyNames(m.duties)}
+                {/* Leaders run all three already. */}
+                {manage && ["teacher", "staff", "accountant"].includes(m.role) && (
+                  <details><summary className="disclose">{m.duties.length ? "Change" : "Choose"}<span className="sr-only"> what {m.name} runs</span></summary><DutiesForm key={m.duties.join()} member={m} /></details>
+                )}
+              </TableCell>
               {manage && <TableCell><ActionButton method="DELETE" path={`/members/${m.id}`} confirm={m.isMe ? "Remove your own access?" : `Stop ${m.name} signing in as ${roleNames([m.role])}?`} danger>Remove</ActionButton></TableCell>}
             </TableRow>
           ))}
