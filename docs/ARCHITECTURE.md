@@ -1,6 +1,6 @@
 # School ERP: Architecture
 
-Status: March 2026. Phases 0 to 5 are built and tested. Later phases are plans.
+Status: March 2026. Phases 0 to 6 are built and tested. Later phases are plans.
 
 ## 1. Decisions
 
@@ -182,7 +182,7 @@ Starting role map (S = school, C = class, O = own, r = read, w = create/update, 
 | Announcements | S rw | S rw | S rw | O r | O r | O r | O r | O r |
 | Audit log | S r | S r | | | | | | |
 
-Super Admin and Plain User are platform-level and get no school access by default. "If assigned" is a flag on the membership, such as librarian. Nobody can approve their own leave or waiver, a payroll they sent, or their own child's leave. Nobody can change their own pay.
+Super Admin and Plain User are platform-level and get no school access by default. "If assigned" is a duty on the membership (library, transport or hostel), which a School Admin gives to a teacher, accountant or staff member under **Accounts**. It opens that area for the whole school and nothing else. An Accountant sees all three areas. Everyone may read the library's catalogue, but only the people who run the library see who has a book. Nobody can approve their own leave or waiver, a payroll they sent, or their own child's leave. Nobody can change their own pay.
 
 A teacher may take the register for any section they teach, and for a lesson they cover on that date. Only the class teacher decides a student's leave; without one, it goes to the school's leaders.
 
@@ -305,7 +305,25 @@ Payroll:
 - Approval saves a copy on every payslip and tells the staff. After that, triggers stop any change to the month.
 - Marking a month paid records the date. It moves no money. The app stores no bank details or PAN.
 
-## 10. Audit log
+## 10. Library, transport and hostel
+
+Library:
+
+- A book is a title. Each copy has its own number, typed from the book or given by the app (`LIB-00042`), and is in use, lost or withdrawn.
+- Lending and returning go by the copy's number, so a barcode scanner that types works too. The school sets how many days a loan lasts and how many books a student may have. Staff have no limit.
+- Renewing counts from today and never shortens a loan. Marking a lent copy as lost ends the loan and records the loss.
+- There are no fines. Charge for a lost or late book as an extra invoice in Fees.
+
+Transport and hostel:
+
+- A student has at most one seat and one bed. Giving a new one ends the old one in the same transaction, and the old row stays as history.
+- Seats and beds are counted while the route or hostel row is locked, so the last one can't be given twice. They can't be cut below what is in use.
+- A stop in use can't be removed. A route, hostel or room can be removed only when nobody uses it, and its history goes with it. The audit log keeps a record.
+- A boy can't be placed in a girls' hostel, nor a girl in a boys' one.
+- When `left_on` is set, a trigger ends the student's seat and bed. Library books stay on loan until they come back.
+- Bus and hostel fees are ordinary fees or extra invoices. Placing a student does not charge anyone.
+
+## 11. Audit log
 
 A Postgres trigger on every important table saves the old row, new row, user, school, action, request ID and time. Developers cannot forget it because it isn't in application code.
 
@@ -314,7 +332,7 @@ A Postgres trigger on every important table saves the old row, new row, user, sc
 - Logins, exports and permission failures are logged by the API, since no row changes.
 - Platform events are in the same table with no school, so schools never see them.
 
-## 11. Security and privacy
+## 12. Security and privacy
 
 - National ID, medical notes and bank details are encrypted (AES-256-GCM) by the API. The key is kept outside the database.
 - Files are private, with type and size checked on upload.
@@ -323,14 +341,14 @@ A Postgres trigger on every important table saves the old row, new row, user, sc
 - CSV exports neutralise cells beginning with `=`, `+`, `-` or `@`, and are audited.
 - The product holds children's data. Get legal advice on privacy law, consent and retention in India, starting with the Digital Personal Data Protection Act, before the pilot.
 
-## 12. Background jobs
+## 13. Background jobs
 
 | Job | Trigger |
 |---|---|
 | Emails and announcement fan-out | On event |
 | Receipt and payslip PDFs, if drawing them on request is too slow | On publish or payment |
 | Monthly payroll draft | Accountant starts it; safe to run again |
-| Overdue books and fees | Daily. Families hear about each unpaid invoice once a month |
+| Overdue books and fees | Daily. Families hear about each unpaid invoice once a month, and borrowers once for each due date |
 
 CSV imports of up to 2,000 people run inside the request, and save everyone or nobody. Files from other software are matched first:
 
@@ -342,7 +360,7 @@ An announcement email becomes one job per reader, so a failure is retried for th
 
 Jobs are queued in the same transaction as the change that caused them. Jobs may run twice, so each one must be safe to repeat.
 
-## 13. Hosting
+## 14. Hosting
 
 | Environment | Setup |
 |---|---|
@@ -357,7 +375,7 @@ Jobs are queued in the same transaction as the change that caused them. Jobs may
 
 One VPS is a single point of failure. Web, API and worker keep no local state, so a second server can be added later.
 
-## 14. Needed to sell it
+## 15. Needed to sell it
 
 The first three belong in the first release:
 
@@ -367,7 +385,7 @@ The first three belong in the first release:
 4. Automated subscription billing, later.
 5. SMS or WhatsApp messages, later. Many parents may not read email.
 
-## 15. Build order
+## 16. Build order
 
 | Phase | Contents | Done when |
 |---|---|---|
@@ -378,7 +396,7 @@ The first three belong in the first release:
 | 4. Fees | Structures, invoices, manual and mock payments, receipts, defaulters | An accountant can reconcile a month |
 | 5. Office | Admissions, payroll | An applicant becomes a student, and staff get their payslips |
 | **Pilot** | Simple website, monitoring, restore test, security review | **One real school uses it** |
-| 6. Facilities | Library, transport, hostel | |
+| 6. Facilities | Library, transport, hostel | A librarian, transport manager and warden can each do their work, and families see theirs |
 | 7. Growth | Advanced reports, full marketing site, ownership transfer, real gateway | |
 | 8. School websites | Connect the website builder: a site per school, its look copied from Branding, chosen notices as news, enquiries into admissions, sign-in link, own domain | A school publishes its own site from the ERP |
 
@@ -386,7 +404,7 @@ Each phase includes its own dashboards, permissions and tests.
 
 Phase 8 needs stage B2 of the website builder, and Phase 5 for enquiries. The builder is a separate project, so it can be built alongside the other phases. The ERP keeps only a link to the school's site; pages, media and domains live in the builder. Nothing about a student is sent to it automatically.
 
-## 16. Open decisions
+## 17. Open decisions
 
 | Question | Needed by | Default |
 |---|---|---|

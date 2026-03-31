@@ -88,6 +88,8 @@ We found little formal research on school software. The evidence is mostly user 
 | Moving between the parts of one area, such as Fees or Payroll | `Tabs`, an underlined row |
 | Amounts of money | `rupees()` to show, `MoneyField` with the form's `money` to type. Always paise in between |
 | Earnings and deductions | `SalaryForm` and `PayslipForm` in `pay-lines.tsx` |
+| Finding one person to lend to or place | `PersonPicker`, with the rest of the form shown once someone is chosen |
+| Seats or beds taken | `Places` |
 | Moving between dates | `DayNav` |
 | Group related things | `Panel`; `flush` when it holds a list |
 | Identify a school, a person | `Crest`, `Avatar` |

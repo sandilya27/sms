@@ -42,6 +42,10 @@ These show the demo schools, with invented people and amounts.
 <td width="50%" valign="top"><img src="docs/screenshots/admissions.png" alt="Applications for next year with the step each has reached, and free seats in each class"><br><b>Admissions:</b> applications and free seats</td>
 <td width="50%" valign="top"><img src="docs/screenshots/payroll.png" alt="Payroll for one month with earnings, deductions and take-home pay for each person"><br><b>Payroll:</b> a month waiting for approval</td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/library.png" alt="Library loans with borrower, book and due date, and overdue ones marked"><br><b>Library:</b> who has which book</td>
+<td width="50%" valign="top"><img src="docs/screenshots/transport.png" alt="One bus route with its stops in order, and the students who get on at each"><br><b>Transport:</b> one route, stop by stop</td>
+</tr>
 </table>
 
 On a phone:
@@ -72,9 +76,9 @@ Each school also gets its own sign-in page:
 | Fees | Amounts for each class, invoices sent to a whole year at once, extra charges for one student, concessions that a second person approves, payments, refunds, PDF receipts, monthly collections to check against the bank, overdue list and reminders |
 | Payroll | A salary for each person, monthly payroll that takes off unpaid days from attendance and leave, approval by a second person, PDF payslips, a file for the bank or accountant. Provident fund, ESI, professional tax and TDS are typed in, not worked out |
 | Admissions | An application form on the school's own page, or typed in by the office. Review, interview, waiting list and offer, free seats in each class, emails to the family, a page where they follow progress, and enrolment as a student in one step |
-| Library | Books, copies, loans, overdue tracking |
-| Transport | Routes, stops, student allocation, seat limits |
-| Hostel | Buildings, rooms, bed allocation, move-in and move-out |
+| Library | Catalogue with a number for each copy, a desk for lending and returning, renewals, lost and withdrawn copies, how long and how many as each school chooses, overdue list and reminders |
+| Transport | Routes with stops and times, vehicle and driver, a seat for each student within the bus's limit, guardians' numbers for each stop. Families see their stop, times and driver |
+| Hostel | Hostels for girls, boys or both, rooms and beds that can't be overfilled, moving in, out and between rooms, with past stays kept |
 | Communication | Announcements to everyone, staff, families or one class; in-app notifications, optional email |
 | School branding | Logo, any colour, motto, three menu styles, three corner styles, and a sign-in page of the school's own |
 | Student sign-in | School code and admission number, for students without an email address |
@@ -95,7 +99,7 @@ Online payment uses a **mock gateway** for now, in development and staging only:
 | Accountant | Fees and payroll |
 | Student | Own records |
 | Parent | Linked children |
-| Staff | Own records and assigned duties |
+| Staff | Own records. A school can also let a teacher, accountant or staff member run the library, transport or hostel |
 
 The full permission table is in the [architecture document](docs/ARCHITECTURE.md#6-permissions).
 
@@ -184,14 +188,14 @@ There is also `principal`, `vice`, `accounts`, `student` and `staff`, all at `@d
 
 Greenfield's own sign-in page is at http://localhost:3000/s/greenfield. Sign in as `admin@demo.test` and open **Branding** to change how the school looks. The design system is at http://localhost:3000/design.
 
-The seed fills in attendance for the three weeks before the day you run it. Greenfield also has a published half-yearly exam and a final exam waiting for marks. Its admissions for 2026–27 are open at http://localhost:3000/s/greenfield/apply, and last month's payroll waits for `admin@demo.test` to approve it.
+The seed fills in attendance for the three weeks before the day you run it. Greenfield also has a published half-yearly exam and a final exam waiting for marks. Its admissions for 2026–27 are open at http://localhost:3000/s/greenfield/apply, and last month's payroll waits for `admin@demo.test` to approve it. It has a library, three bus routes and two hostels. `staff@demo.test` is the librarian.
 
 ## Tests
 
 | Command | Folder | Checks |
 |---|---|---|
-| `go test ./...` | `api` | Isolation, permissions, login, invitations, seat limits, imports, attendance, leave, timetable clashes, announcements, marks and grades, report cards, promotion, fees, double and forged payments, admissions, payroll, school branding and jobs, on a temporary database |
-| `pnpm e2e` | `web` | Main journeys in a real browser. Uses the seeded development database, and leaves a suspended test school, some test leave, a test application and today's register behind |
+| `go test ./...` | `api` | Isolation, permissions, login, invitations, seat limits, imports, attendance, leave, timetable clashes, announcements, marks and grades, report cards, promotion, fees, double and forged payments, admissions, payroll, library loans, bus seats, hostel beds, school branding and jobs, on a temporary database |
+| `pnpm e2e` | `web` | Main journeys in a real browser. Uses the seeded development database, and leaves a suspended test school, some test leave, a test application, a test library book and today's register behind |
 | `pnpm lint` and `pnpm types` | `web` | Code style and types |
 
 GitHub runs all of these on every push to `main` and every pull request.
@@ -226,7 +230,7 @@ Docker images and the server setup are not built yet. They come before the pilot
 - [x] **Phase 4:** fees, receipts, mock online payments
 - [x] **Phase 5:** admissions, payroll
 - [ ] **Pilot:** first real school
-- [ ] **Phase 6:** library, transport, hostel
+- [x] **Phase 6:** library, transport, hostel
 - [ ] **Phase 7:** advanced reports, full marketing site, real payment gateway
 - [ ] **Phase 8:** school websites with their own domains, through a separate [website builder](docs/WEBSITE_BUILDER.md)
 
