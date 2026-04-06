@@ -26,6 +26,8 @@ type PlatformSchool struct {
 	Status  string    `json:"status" enum:"active,suspended"`
 	City    string    `json:"city"`
 	People  int64     `json:"people"`
+	// Who has been asked to take the school over from its admins.
+	Takeover string `json:"takeover" doc:"Email of someone invited to replace the school's admins"`
 }
 
 type Application struct {
@@ -160,5 +162,29 @@ func Routes(r httpapi.Router, queue *jobs.Client) {
 			}
 		}) (*httpapi.None, error) {
 			return nil, invite(ctx, req.Tx, in.ID, auth.Normalise(in.Body.Email))
+		})
+
+	httpapi.Route(r, httpapi.Op{Method: "POST", Path: "/platform/schools/{id}/takeover", Permission: "platform_schools:manage", Summary: "Invite someone to replace all of a school's admins, for when they have gone or are in dispute. Nothing changes until it is accepted", Status: 204},
+		func(ctx context.Context, req *httpapi.Request, in *struct {
+			httpapi.ByID
+			Body struct {
+				Email  string `json:"email" format:"email" maxLength:"254"`
+				Reason string `json:"reason" minLength:"1" maxLength:"300" pattern:"\\S" doc:"Kept in the audit log"`
+			}
+		}) (*httpapi.None, error) {
+			q := sqlc.New(req.Tx)
+			if _, err := q.CancelTakeovers(ctx, in.ID); err != nil { // one at a time
+				return nil, err
+			}
+			id, err := q.TakeOver(ctx, sqlc.TakeOverParams{SchoolID: in.ID, Email: auth.Normalise(in.Body.Email), Takeover: in.Body.Reason})
+			if err == nil {
+				_, err = queue.InsertTx(ctx, req.Tx, jobs.Invitation{SchoolID: in.ID, InvitationID: id}, nil)
+			}
+			return nil, err
+		})
+
+	httpapi.Route(r, httpapi.Op{Method: "DELETE", Path: "/platform/schools/{id}/takeover", Permission: "platform_schools:manage", Summary: "Withdraw it, if it hasn't been accepted", Status: 204},
+		func(ctx context.Context, req *httpapi.Request, in *httpapi.ByID) (*httpapi.None, error) {
+			return httpapi.Changed(sqlc.New(req.Tx).CancelTakeovers(ctx, in.ID))
 		})
 }

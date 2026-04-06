@@ -17,6 +17,7 @@ import (
 type invoice struct {
 	ID, Number, Title                       string
 	VoidedAt                                *string
+	Online                                  bool
 	Billed, Waived, Paid, Refunded, Balance int64
 	Payments                                []struct{ ID, Number, Method, RecordedBy string }
 	Waivers                                 []struct{ ID, Status string }
@@ -295,12 +296,12 @@ func TestPayingOnline(t *testing.T) {
 	clerk.want(204, "POST", "/payments/"+i.Payments[1].ID+"/refunds", obj{"requestId": uuid.NewString(), "amount": 75000, "method": "online", "refundedOn": people.Today(), "reason": "Paid twice"}, nil)
 
 	// A webhook without the right signature does nothing.
-	forged := obj{"id": "1", "schoolId": green, "attemptId": uuid.NewString(), "amount": 1, "status": "paid"}
-	anyone.want(401, "POST", "/payment-events/mock", forged, nil)
-	if s := anyone.do("POST", "/payment-events/mock", forged, nil, "X-Mock-Signature", strings.Repeat("0", 64)); s != 401 {
+	forged := obj{"id": "1", "attemptId": uuid.NewString(), "amount": 1, "status": "paid"}
+	anyone.want(401, "POST", "/payment-events/mock/"+green.String(), forged, nil)
+	if s := anyone.do("POST", "/payment-events/mock/"+green.String(), forged, nil, "X-Mock-Signature", strings.Repeat("0", 64)); s != 401 {
 		t.Errorf("a forged signature got %d", s)
 	}
-	anyone.want(404, "POST", "/payment-events/stripe", forged, nil)
+	anyone.want(404, "POST", "/payment-events/razorpay/"+green.String(), forged, nil)
 
 	// The receipt opens for the family and the office, and nobody else.
 	receipt := func(c *client) (int, string) {

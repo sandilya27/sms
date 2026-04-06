@@ -42,11 +42,13 @@ delete from memberships where user_id = $1 and role not in ('parent', 'student')
 select count(*) from memberships where role = 'school_admin';
 
 -- name: ListInvitations :many
-select id, email, role, created_at, coalesce(expires_at < now(), false)::boolean as expired
+select id, email, role, created_at, coalesce(expires_at < now(), false)::boolean as expired,
+  coalesce((select u.name from users u where u.id = hands_over), '')::text as hands_over, (takeover <> '')::boolean as takeover
 from invitations where accepted_at is null order by created_at desc;
 
 -- name: DeleteInvitation :execrows
-delete from invitations where id = $1 and accepted_at is null;
+-- The school can't stop a takeover.
+delete from invitations where id = $1 and accepted_at is null and takeover = '';
 
 -- name: InviteEmployee :one
 insert into invitations (school_id, email, role, employee_id)
@@ -67,15 +69,30 @@ insert into invitations (school_id, email, role) values ($1, $2, 'school_admin')
 on conflict (school_id, email, role) where accepted_at is null do update set token_hash = null, expires_at = null, updated_at = now()
 returning id;
 
+-- name: HandOver :one
+insert into invitations (school_id, email, role, hands_over) values ($1, $2, 'school_admin', current_app_user())
+on conflict (school_id, email, role) where accepted_at is null
+  do update set hands_over = excluded.hands_over, token_hash = null, expires_at = null, updated_at = now()
+returning id;
+
+-- name: TakeOver :one
+insert into invitations (school_id, email, role, takeover) values ($1, $2, 'school_admin', $3)
+on conflict (school_id, email, role) where accepted_at is null
+  do update set takeover = excluded.takeover, token_hash = null, expires_at = null, updated_at = now()
+returning id;
+
+-- name: CancelTakeovers :execrows
+delete from invitations where school_id = $1 and accepted_at is null and takeover <> '';
+
 -- name: SetInvitationToken :one
 update invitations i set token_hash = $2, expires_at = $3, updated_at = now()
 from schools s
 where i.id = $1 and i.accepted_at is null and s.id = i.school_id
-returning i.email, i.role, s.name as school;
+returning i.email, i.role, s.name as school, coalesce((select u.name from users u where u.id = i.hands_over), '')::text as hands_over, (i.takeover <> '')::boolean as takeover;
 
 -- name: WithdrawStaleInvitations :exec
 delete from invitations i
-where i.accepted_at is null and (
+where i.accepted_at is null and i.takeover = '' and (
   exists (select from guardians g where g.id = i.guardian_id and g.email <> i.email)
   or exists (select from employees m where m.id = i.employee_id and (m.email <> i.email or m.left_on is not null)));
 

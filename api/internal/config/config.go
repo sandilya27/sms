@@ -3,6 +3,8 @@
 package config
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"os"
@@ -19,8 +21,10 @@ type Config struct {
 	ResendKey   string
 	EmailFrom   string
 
-	PaymentGateway string // "mock", or empty for no online payments
+	PaymentGateway string // "razorpay", "mock", or empty for no online payments
 	MockGatewayKey string
+	RazorpayURL    string
+	SecretsKey     []byte // encrypts the gateway keys that schools give us; 32 bytes
 }
 
 func Load() (Config, error) {
@@ -53,8 +57,21 @@ func Load() (Config, error) {
 	switch {
 	case c.PaymentGateway == "mock" && c.Production:
 		return c, errors.New("PAYMENT_GATEWAY=mock is for practice and can't be used in production")
-	case c.PaymentGateway != "mock" && c.PaymentGateway != "":
+	case c.PaymentGateway != "mock" && c.PaymentGateway != "razorpay" && c.PaymentGateway != "":
 		return c, fmt.Errorf("unknown PAYMENT_GATEWAY %q", c.PaymentGateway)
+	}
+	c.RazorpayURL = "https://api.razorpay.com/v1"
+	if v := os.Getenv("SECRETS_KEY"); v != "" {
+		key, err := base64.StdEncoding.DecodeString(v)
+		if err != nil || len(key) != 32 {
+			return c, errors.New("SECRETS_KEY must be 32 random bytes in base64")
+		}
+		c.SecretsKey = key
+	} else if !c.Production {
+		key := sha256.Sum256([]byte("dev-secrets"))
+		c.SecretsKey = key[:]
+	} else if c.PaymentGateway == "razorpay" {
+		missing = append(missing, "SECRETS_KEY")
 	}
 	if len(missing) > 0 {
 		return c, fmt.Errorf("missing settings: %s", strings.Join(missing, ", "))

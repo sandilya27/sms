@@ -63,6 +63,7 @@ var schoolPermissions = map[string]grants{
 	"timetable:manage":        {SchoolAdmin: School, Principal: School, VicePrincipal: School},
 	"attendance:read":         {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Class, Student: Own, Parent: Own},
 	"attendance:manage":       {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Class},
+	"attendance:report":       {SchoolAdmin: School, Principal: School, VicePrincipal: School},
 	"staff_attendance:read":   {SchoolAdmin: School, Principal: School, VicePrincipal: School, Accountant: School, Teacher: Own, Staff: Own},
 	"staff_attendance:manage": {SchoolAdmin: School, Principal: School, VicePrincipal: School},
 
@@ -72,6 +73,7 @@ var schoolPermissions = map[string]grants{
 
 	"exams:read":   {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Class},
 	"exams:manage": {SchoolAdmin: School, Principal: School, VicePrincipal: School},
+	"exams:report": {SchoolAdmin: School, Principal: School, VicePrincipal: School},
 	"marks:manage": {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Class},
 	"results:read": {SchoolAdmin: School, Principal: School, VicePrincipal: School, Teacher: Class, Student: Own, Parent: Own},
 

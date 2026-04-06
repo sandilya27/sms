@@ -23,6 +23,17 @@ func TestMockPaymentsNeverRunInProduction(t *testing.T) {
 	if c, _ := load("", ""); c.PaymentGateway != "mock" {
 		t.Fatal("development should use the mock")
 	}
+	if _, err := load("production", "razorpay"); err == nil || !strings.Contains(err.Error(), "SECRETS_KEY") {
+		t.Fatal("production took schools' gateway keys with nothing to encrypt them:", err)
+	}
+	t.Setenv("SECRETS_KEY", "dG9vIHNob3J0")
+	if _, err := load("production", "razorpay"); err == nil {
+		t.Fatal("accepted a short SECRETS_KEY")
+	}
+	t.Setenv("SECRETS_KEY", strings.Repeat("A", 43)+"=")
+	if _, err := load("production", "razorpay"); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := load("", "stripe"); err == nil {
 		t.Fatal("accepted an unknown gateway")
 	}

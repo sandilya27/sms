@@ -1,5 +1,6 @@
 -- name: ListSchools :many
-select s.id, s.name, s.code, s.colours, s.logo, s.status, s.city, count(distinct m.user_id) as people
+select s.id, s.name, s.code, s.colours, s.logo, s.status, s.city, count(distinct m.user_id) as people,
+  coalesce((select string_agg(i.email, ', ' order by i.email) from invitations i where i.school_id = s.id and i.accepted_at is null and i.takeover <> ''), '')::text as takeover
 from schools s
 left join memberships m on m.school_id = s.id
 group by s.id

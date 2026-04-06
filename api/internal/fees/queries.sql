@@ -239,6 +239,28 @@ order by t.date, t.created_at;
 -- name: CreateAttempt :one
 insert into payment_attempts (school_id, invoice_id, amount, provider, created_by) values ($1, $2, $3, $4, current_app_user()) returning id;
 
+-- name: OpenAttempt :one
+-- A page for the same amount that can still be used for a few minutes.
+select page_url from payment_attempts
+where invoice_id = $1 and amount = $2 and provider = $3 and status = 'created' and page_url <> '' and expires_at > now() + interval '5 minutes'
+order by expires_at desc limit 1;
+
+-- name: SetAttemptPage :exec
+update payment_attempts set gateway_id = $2, page_url = $3, expires_at = $4, updated_at = now() where id = $1;
+
+-- name: OpenPayments :many
+select school_id::uuid, attempt_id::uuid, gateway_id::text from open_payments();
+
+-- name: GetPaymentAccount :one
+select key_id, key_secret, webhook_secret, enabled from payment_accounts where school_id = $1;
+
+-- name: SavePaymentAccount :exec
+insert into payment_accounts (school_id, key_id, key_secret, webhook_secret) values ($1, $2, $3, $4)
+on conflict (school_id) do update set key_id = excluded.key_id, key_secret = excluded.key_secret, webhook_secret = excluded.webhook_secret, enabled = true, updated_at = now();
+
+-- name: EnablePaymentAccount :execrows
+update payment_accounts set enabled = $2, updated_at = now() where school_id = $1;
+
 -- name: LockAttempt :one
 select id, invoice_id, amount, provider, status from payment_attempts where id = $1 for update;
 

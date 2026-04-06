@@ -282,6 +282,8 @@ type Invitation struct {
 	AcceptedAt *time.Time
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+	HandsOver  *uuid.UUID
+	Takeover   string
 }
 
 type Invoice struct {
@@ -400,6 +402,17 @@ type Payment struct {
 	CreatedAt  time.Time
 }
 
+type PaymentAccount struct {
+	ID            uuid.UUID
+	SchoolID      uuid.UUID
+	KeyID         string
+	KeySecret     []byte
+	WebhookSecret []byte
+	Enabled       bool
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
 type PaymentAttempt struct {
 	ID        uuid.UUID
 	SchoolID  uuid.UUID
@@ -410,6 +423,9 @@ type PaymentAttempt struct {
 	CreatedBy *uuid.UUID
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	GatewayID string
+	PageUrl   string
+	ExpiresAt *time.Time
 }
 
 type PaymentEvent struct {

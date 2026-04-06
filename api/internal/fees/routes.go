@@ -215,13 +215,13 @@ func one(field, problem string) error {
 }
 
 func Routes(r httpapi.Router, cfg config.Config) {
-	g := gateway(cfg)
 	feeRoutes(r)
-	invoiceRoutes(r, g != nil)
+	invoiceRoutes(r, cfg)
 	paymentRoutes(r)
 	waiverRoutes(r)
 	reportRoutes(r)
-	gatewayRoutes(r, g)
+	gatewayRoutes(r, cfg)
+	accountRoutes(r, cfg)
 }
 
 func feeRoutes(r httpapi.Router) {
@@ -399,7 +399,7 @@ const school = 3 // everyone in the school, for steps the permission has already
 
 func number(prefix string, n int64) string { return fmt.Sprintf("%s-%05d", prefix, n) }
 
-func invoiceRoutes(r httpapi.Router, online bool) {
+func invoiceRoutes(r httpapi.Router, cfg config.Config) {
 	httpapi.Route(r, httpapi.Op{Method: "GET", Path: "/invoices", Permission: "fees:report", Summary: "Find invoices"},
 		func(ctx context.Context, req *httpapi.Request, in *struct {
 			FeeID  string `query:"feeId" format:"uuid"`
@@ -480,6 +480,10 @@ func invoiceRoutes(r httpapi.Router, online bool) {
 		func(ctx context.Context, req *httpapi.Request, in *httpapi.ByID) (*httpapi.One[Invoice], error) {
 			q := sqlc.New(req.Tx)
 			i, err := q.GetInvoice(ctx, sqlc.GetInvoiceParams{ID: in.ID, Scope: int32(req.Scope)})
+			if err != nil {
+				return nil, err
+			}
+			_, online, err := gatewayOf(ctx, cfg, q, req.School)
 			if err != nil {
 				return nil, err
 			}

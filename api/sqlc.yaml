@@ -20,6 +20,7 @@ sql:
       - internal/payroll/queries.sql
       - internal/library/queries.sql
       - internal/facilities/queries.sql
+      - internal/reports/queries.sql
     gen:
       go:
         package: sqlc

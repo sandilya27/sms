@@ -46,6 +46,8 @@ type Invitation struct {
 	Role      string    `json:"role"`
 	CreatedAt time.Time `json:"createdAt"`
 	Expired   bool      `json:"expired"`
+	HandsOver string    `json:"handsOver" doc:"The admin whose role ends when this is accepted"`
+	Takeover  bool      `json:"takeover" doc:"Made by the platform. Every other admin's role ends when it is accepted"`
 }
 type InvitationInfo struct {
 	Email      string `json:"email"`
@@ -55,6 +57,8 @@ type InvitationInfo struct {
 	Logo       string `json:"logo"`
 	Motto      string `json:"motto"`
 	HasAccount bool   `json:"hasAccount"`
+	HandsOver  string `json:"handsOver" doc:"The admin whose role ends when this is accepted"`
+	Takeover   bool   `json:"takeover" doc:"Every other admin's role ends when this is accepted"`
 }
 
 var errLink = huma.Error400BadRequest("This invitation has expired, was withdrawn or was already used. Ask your school to send a new one.")
@@ -145,10 +149,24 @@ func Routes(r httpapi.Router, queue *jobs.Client) {
 			return send(ctx, req, id, err)
 		})
 
+	httpapi.Route(r, httpapi.Op{Method: "POST", Path: "/school/hand-over", Permission: "roles:manage", Summary: "Invite someone to take over your School Admin role. You keep it until they accept", Status: 204},
+		func(ctx context.Context, req *httpapi.Request, in *struct {
+			Body struct {
+				Email string `json:"email" format:"email" maxLength:"254"`
+			}
+		}) (*httpapi.None, error) {
+			email := auth.Normalise(in.Body.Email)
+			if email == req.Person.Email {
+				return nil, httpapi.Invalid(map[string]string{"email": "is your own. Enter the new admin's"})
+			}
+			id, err := sqlc.New(req.Tx).HandOver(ctx, sqlc.HandOverParams{SchoolID: req.School, Email: email})
+			return send(ctx, req, id, err)
+		})
+
 	// The token is in the body, not the address, so it stays out of server logs.
 	find := func(ctx context.Context, token string) (i InvitationInfo, err error) {
-		err = r.Pool.QueryRow(ctx, `select email, role, school, colours, logo, motto, has_account from find_invitation($1)`, access.HashToken(token)).
-			Scan(&i.Email, &i.Role, &i.School, &i.Colours, &i.Logo, &i.Motto, &i.HasAccount)
+		err = r.Pool.QueryRow(ctx, `select email, role, school, colours, logo, motto, has_account, hands_over, takeover from find_invitation($1)`, access.HashToken(token)).
+			Scan(&i.Email, &i.Role, &i.School, &i.Colours, &i.Logo, &i.Motto, &i.HasAccount, &i.HandsOver, &i.Takeover)
 		if errors.Is(err, pgx.ErrNoRows) {
 			err = errLink
 		}

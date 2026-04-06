@@ -50,7 +50,7 @@ func TestMockGateway(t *testing.T) {
 	}
 	want := Checkout{SchoolID: uuid.New(), Amount: 700, Title: "Quarter 1"}
 	page, err := m.CreateCheckout(t.Context(), want)
-	_, token, _ := strings.Cut(page, "token=")
+	_, token, _ := strings.Cut(page.URL, "token=")
 	if got, open := m.open(token); err != nil || open != nil || got != want {
 		t.Fatal(got, open, err)
 	}

@@ -18,6 +18,7 @@ import (
 	"github.com/sandilya27/sms/api/internal/config"
 	"github.com/sandilya27/sms/api/internal/db"
 	"github.com/sandilya27/sms/api/internal/db/sqlc"
+	"github.com/sandilya27/sms/api/internal/fees"
 	"github.com/sandilya27/sms/api/internal/mail"
 	"github.com/sandilya27/sms/api/internal/people"
 )
@@ -81,8 +82,15 @@ func (w *invitationWorker) Work(ctx context.Context, job *river.Job[Invitation])
 	if err != nil {
 		return err
 	}
-	return mail.Send(ctx, w.cfg, i.Email, i.School+" has invited you",
-		"Hello,\n\n"+i.School+" has invited you to its school account. Use this link to join. It works once and expires in 7 days.\n\n"+
+	subject, news := i.School+" has invited you", i.School+" has invited you to its school account. Use this link to join."
+	switch {
+	case i.Takeover:
+		subject, news = "Take over "+i.School, "You are invited to run "+i.School+"'s account as its only School Admin. When you accept, everyone who is School Admin now stops being one. Use this link."
+	case i.HandsOver != "":
+		subject, news = "Take over "+i.School, i.HandsOver+" would like you to take over as School Admin of "+i.School+". When you accept, their admin role ends. Use this link."
+	}
+	return mail.Send(ctx, w.cfg, i.Email, subject,
+		"Hello,\n\n"+news+" It works once and expires in 7 days.\n\n"+
 			w.cfg.WebOrigin+"/invitation#"+url.QueryEscape(token)+"\n\nIf you don't know this school, ignore this email.")
 }
 
@@ -242,8 +250,28 @@ func (w *overdueBooksWorker) Work(ctx context.Context, _ *river.Job[OverdueBooks
 	return sqlc.New(w.pool).RemindLoans(ctx, people.Today())
 }
 
-func daily(job river.JobArgs) *river.PeriodicJob {
-	return river.NewPeriodicJob(river.PeriodicInterval(24*time.Hour),
+// OpenPayments asks the gateway about online payments whose end we haven't heard.
+type OpenPayments struct{}
+
+func (OpenPayments) Kind() string { return "open_payments" }
+
+type openPaymentsWorker struct {
+	river.WorkerDefaults[OpenPayments]
+	pool *pgxpool.Pool
+	cfg  config.Config
+}
+
+// Timeout allows for a slow gateway. Whatever is left waits for the next run.
+func (w *openPaymentsWorker) Timeout(*river.Job[OpenPayments]) time.Duration { return 9 * time.Minute }
+
+func (w *openPaymentsWorker) Work(ctx context.Context, _ *river.Job[OpenPayments]) error {
+	return fees.CheckOpenPayments(ctx, w.pool, w.cfg)
+}
+
+func daily(job river.JobArgs) *river.PeriodicJob { return every(24*time.Hour, job) }
+
+func every(d time.Duration, job river.JobArgs) *river.PeriodicJob {
+	return river.NewPeriodicJob(river.PeriodicInterval(d),
 		func() (river.JobArgs, *river.InsertOpts) { return job, nil }, &river.PeriodicJobOpts{RunOnStart: true})
 }
 
@@ -262,11 +290,12 @@ func NewWorker(pool *pgxpool.Pool, cfg config.Config) (*Client, error) {
 	river.AddWorker(workers, &cleanupWorker{pool: pool})
 	river.AddWorker(workers, &overdueFeesWorker{pool: pool})
 	river.AddWorker(workers, &overdueBooksWorker{pool: pool})
+	river.AddWorker(workers, &openPaymentsWorker{pool: pool, cfg: cfg})
 	return river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Workers: workers,
 		Queues:  map[string]river.QueueConfig{river.QueueDefault: {MaxWorkers: 10}},
 		// Rebuilding indexes needs table ownership, which this role doesn't have.
 		ReindexerSchedule: river.NeverSchedule(),
-		PeriodicJobs:      []*river.PeriodicJob{daily(Cleanup{}), daily(OverdueFees{}), daily(OverdueBooks{})},
+		PeriodicJobs:      []*river.PeriodicJob{daily(Cleanup{}), daily(OverdueFees{}), daily(OverdueBooks{}), every(10*time.Minute, OpenPayments{})},
 	})
 }

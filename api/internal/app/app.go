@@ -25,6 +25,7 @@ import (
 	"github.com/sandilya27/sms/api/internal/payroll"
 	"github.com/sandilya27/sms/api/internal/people"
 	"github.com/sandilya27/sms/api/internal/platform"
+	"github.com/sandilya27/sms/api/internal/reports"
 	"github.com/sandilya27/sms/api/internal/school"
 	"github.com/sandilya27/sms/api/internal/timetable"
 )
@@ -54,5 +55,6 @@ func New(cfg config.Config, pool *pgxpool.Pool, queue *jobs.Client) (httpapi.Rou
 	payroll.Routes(r)
 	library.Routes(r)
 	facilities.Routes(r)
+	reports.Routes(r)
 	return r, handler, nil
 }

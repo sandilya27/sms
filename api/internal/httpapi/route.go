@@ -48,6 +48,9 @@ type Request struct {
 	Person *access.Person // nil for Public
 	Scope  access.Scope   // how much of the school the caller may touch
 	School uuid.UUID
+	// AfterCommit, if the handler sets it, runs once its changes are saved. Calls to
+	// other companies go here, so they never hold a transaction open.
+	AfterCommit func(context.Context) error
 }
 
 // Route registers a handler behind its permission. Forgetting the permission, or
@@ -112,6 +115,9 @@ func Route[I, O any](r Router, op Op, handle func(context.Context, *Request, *I)
 		}
 		if err == nil && op.Permission == SignedIn {
 			out, err = handle(ctx, req, in)
+		}
+		if err == nil && req.AfterCommit != nil {
+			err = req.AfterCommit(ctx)
 		}
 		return out, clean(meta, err)
 	})
