@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ActionButton } from "@/components/action-button";
 import { DutiesForm } from "@/components/duties";
 import { LocalTime } from "@/components/local-time";
-import { Empty, PageHeader } from "@/components/ui/page";
+import { SendForm, TextField } from "@/components/send-form";
+import { Empty, PageHeader, Panel } from "@/components/ui/page";
 import { Tag } from "@/components/ui/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Schemas } from "@/lib/api";
@@ -49,14 +50,21 @@ export default async function Page() {
             {invitations.map((i) => (
               <TableRow key={i.id}>
                 <TableCell className="font-medium">{i.email}</TableCell>
-                <TableCell>{roleNames([i.role])}</TableCell>
+                <TableCell>{roleNames([i.role])}{(i.takeover || i.handsOver) && <span className="block text-xs text-ink-soft">{i.takeover ? "Will replace every school admin. Made by the platform." : `Takes over from ${i.handsOver}`}</span>}</TableCell>
                 <TableCell className="whitespace-nowrap"><LocalTime value={i.createdAt} /></TableCell>
                 <TableCell>{i.expired ? <Tag tone="warn">Expired</Tag> : <Tag tone="note">Open</Tag>}</TableCell>
-                {manage && <TableCell><ActionButton method="DELETE" path={`/invitations/${i.id}`} confirm="Withdraw it?" danger>Withdraw</ActionButton></TableCell>}
+                {manage && <TableCell>{!i.takeover && <ActionButton method="DELETE" path={`/invitations/${i.id}`} confirm="Withdraw it?" danger>Withdraw</ActionButton>}</TableCell>}
               </TableRow>
             ))}
           </TableBody>
         </Table>
+      )}
+      {manage && (
+        <Panel className="mt-12 max-w-xl" title="Hand over your role" note="Leaving, or passing the school on? Invite the new school admin. You stay in charge until they accept. Then your own School Admin role ends, and any other role you have stays.">
+          <SendForm path="/school/hand-over" submit="Send the invitation" done="Sent. The link works for 7 days, and you can withdraw it above.">
+            <TextField name="email" label="New admin's email" type="email" required maxLength={254} />
+          </SendForm>
+        </Panel>
       )}
     </>
   );

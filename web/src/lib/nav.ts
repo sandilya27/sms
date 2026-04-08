@@ -19,6 +19,7 @@ export function navFor(can: (permission: string) => boolean, roles: string[]): N
     { href: "/hostel", label: "Hostel", icon: "hostel", group: "Facilities", show: can("hostel:read") },
     { href: "/admissions", label: "Admissions", icon: "admissions", group: "Office", show: can("admissions:read") },
     { href: "/fees", label: "Fees", icon: "fees", group: "Office", show: can("fees:report") },
+    { href: "/reports", label: "Reports", icon: "reports", group: "Office", show: can("fees:report") || can("attendance:report") },
     { href: "/payroll", label: "Payroll", icon: "payroll", group: "Office", show: can("payroll:report") },
     { href: "/academic-years", label: "Academic years", icon: "years", group: "Office", show: can("academic_years:read") },
     { href: "/accounts", label: "Accounts", icon: "accounts", group: "Office", show: can("roles:read") },

@@ -27,7 +27,7 @@ const things: Record<string, string> = {
   student_attendance: "Student attendance", staff_attendance: "Staff attendance", announcements: "Announcement", users: "Account",
   exams: "Exam", exam_subjects: "Paper", marks: "Marks", remarks: "Remark", report_cards: "Report card", grade_scales: "Grades",
   fee_structures: "Fee", fee_components: "Fee amount", invoices: "Invoice", invoice_lines: "Invoice line", waivers: "Concession", payments: "Payment", refunds: "Refund",
-  payment_attempts: "Online payment", payment_events: "Gateway message",
+  payment_attempts: "Online payment", payment_events: "Gateway message", payment_accounts: "Razorpay account",
   admission_applications: "Application", admission_events: "Application step", salary_structures: "Salary", salary_components: "Salary amount",
   payroll_runs: "Payroll month", payslips: "Payslip", payslip_lines: "Payslip line",
   books: "Book", book_copies: "Book copy", loans: "Loan", routes: "Bus route", stops: "Bus stop", route_assignments: "Bus seat", hostels: "Hostel", rooms: "Hostel room", room_allocations: "Hostel bed",

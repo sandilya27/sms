@@ -1510,7 +1510,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/payment-events/{gateway}": {
+    "/api/v1/payment-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the school takes money online. Its secrets are never shown */
+        get: operations["get-payment-account"];
+        /** Connect the school's own Razorpay account, once Razorpay accepts its keys */
+        put: operations["put-payment-account"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-account/enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Stop or start taking money online. Payments already begun still count */
+        put: operations["put-payment-account-enabled"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-events/{gateway}/{schoolId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1520,7 +1555,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Signed messages from the payment gateway */
-        post: operations["post-payment-events-by-gateway"];
+        post: operations["post-payment-events-by-gateway-by-school-id"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1889,6 +1924,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/schools/{id}/takeover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite someone to replace all of a school's admins, for when they have gone or are in dispute. Nothing changes until it is accepted */
+        post: operations["post-platform-schools-by-id-takeover"];
+        /** Withdraw it, if it hasn't been accepted */
+        delete: operations["delete-platform-schools-by-id-takeover"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/registers": {
         parameters: {
             query?: never;
@@ -1932,6 +1985,125 @@ export interface paths {
         };
         /** A report card as a PDF */
         get: operations["list-report-cards-by-id-pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attendance in a period, by section, and who is below a line */
+        get: operations["get-reports-attendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/attendance.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every student's attendance in the period, for a spreadsheet */
+        get: operations["list-reports-attendance-csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published exams, latest first */
+        get: operations["list-reports-exams"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/exams/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How each section and subject did in a published exam */
+        get: operations["get-reports-exams-by-id"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/exams/{id}/file.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The same by section and subject, for a spreadsheet */
+        get: operations["list-reports-exams-by-id-file-csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/fees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A year's fees by section, and the money that came in each month */
+        get: operations["get-reports-fees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/fees.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every student's fees for the year, for a spreadsheet */
+        get: operations["list-reports-fees-csv"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2076,6 +2248,23 @@ export interface paths {
         put?: never;
         /** Apply for a school account */
         post: operations["post-school-applications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/school/hand-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite someone to take over your School Admin role. You keep it until they accept */
+        post: operations["post-school-hand-over"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2829,6 +3018,15 @@ export interface components {
             subject: string;
             teacher: string;
         };
+        AttendanceReport: {
+            /** @description Students at the school now who are below the line, lowest first */
+            low: components["schemas"]["LowAttendance"][];
+            /** Format: double */
+            percent: number;
+            sections: components["schemas"]["SectionAttendance"][];
+            /** Format: int64 */
+            students: number;
+        };
         AuditEntry: {
             action: string;
             /** Format: date-time */
@@ -3130,6 +3328,21 @@ export interface components {
             yearId: string;
             yearStarts: string;
         };
+        ExamReport: {
+            /** Format: double */
+            average: number;
+            /** @description Best first, with none left out */
+            grades: components["schemas"]["GradeCount"][];
+            /** Format: int32 */
+            passPercent: number;
+            /** Format: int64 */
+            passed: number;
+            sections: components["schemas"]["SectionResults"][];
+            /** Format: int64 */
+            students: number;
+            /** @description One for each section and subject */
+            subjects: components["schemas"]["SubjectResults"][];
+        };
         ExamRow: {
             endsOn: string;
             id: string;
@@ -3155,6 +3368,12 @@ export interface components {
             waiting: number;
             year: string;
             yearId: string;
+        };
+        FeeReport: {
+            /** @description All money by the day it moved, whichever year it was billed for */
+            months: components["schemas"]["MonthMoney"][];
+            sections: components["schemas"]["SectionFees"][];
+            total: components["schemas"]["SectionFees"];
         };
         FeeRow: {
             /**
@@ -3186,6 +3405,11 @@ export interface components {
             id: string;
             name: string;
             periodId: string;
+        };
+        GradeCount: {
+            grade: string;
+            /** Format: int64 */
+            students: number;
         };
         Guardian: {
             canSignIn: boolean;
@@ -3260,17 +3484,25 @@ export interface components {
             createdAt: string;
             email: string;
             expired: boolean;
+            /** @description The admin whose role ends when this is accepted */
+            handsOver: string;
             id: string;
             role: string;
+            /** @description Made by the platform. Every other admin's role ends when it is accepted */
+            takeover: boolean;
         };
         InvitationInfo: {
             colours: string;
             email: string;
+            /** @description The admin whose role ends when this is accepted */
+            handsOver: string;
             hasAccount: boolean;
             logo: string;
             motto: string;
             role: string;
             school: string;
+            /** @description Every other admin's role ends when this is accepted */
+            takeover: boolean;
         };
         Invoice: {
             admissionNo: string;
@@ -3433,6 +3665,22 @@ export interface components {
             menu: "light" | "colour" | "dark";
             motto: string;
         };
+        LowAttendance: {
+            /** Format: double */
+            attended: number;
+            /** Format: int64 */
+            days: number;
+            /**
+             * Format: int64
+             * @description Days missed on approved leave
+             */
+            excused: number;
+            id: string;
+            name: string;
+            /** Format: double */
+            percent: number;
+            section: string;
+        };
         Mark: {
             id: string;
             /** @enum {string} */
@@ -3497,6 +3745,13 @@ export interface components {
             isMe: boolean;
             name: string;
             role: string;
+        };
+        MonthMoney: {
+            month: string;
+            /** Format: int64 */
+            received: number;
+            /** Format: int64 */
+            refunded: number;
         };
         MonthStudent: {
             admissionNo: string;
@@ -3625,6 +3880,19 @@ export interface components {
             /** @enum {string} */
             kind: "earning" | "deduction";
             name: string;
+        };
+        PaymentAccount: {
+            connected: boolean;
+            /** @description Families can pay online */
+            enabled: boolean;
+            /**
+             * @description What this server uses for online payments
+             * @enum {string}
+             */
+            gateway: "razorpay" | "mock" | "none";
+            keyId: string;
+            /** @description The address to give the gateway */
+            webhook: string;
         };
         PaymentRow: {
             /** Format: int64 */
@@ -3796,6 +4064,8 @@ export interface components {
             people: number;
             /** @enum {string} */
             status: "active" | "suspended";
+            /** @description Email of someone invited to replace the school's admins */
+            takeover: string;
         };
         "Post-academic-yearsRequest": {
             /** Format: date */
@@ -3978,6 +4248,12 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        "Post-platform-schools-by-id-takeoverRequest": {
+            /** Format: email */
+            email: string;
+            /** @description Kept in the audit log */
+            reason: string;
+        };
         "Post-ridesRequest": {
             stopId: string;
             studentId: string;
@@ -3990,6 +4266,10 @@ export interface components {
             phone: string;
             schoolName: string;
             state: string;
+        };
+        "Post-school-hand-overRequest": {
+            /** Format: email */
+            email: string;
         };
         "Post-schools-by-code-admissions-progressRequest": {
             number: string;
@@ -4109,6 +4389,11 @@ export interface components {
              */
             percent: number | null;
         };
+        PublishedExam: {
+            id: string;
+            name: string;
+            year: string;
+        };
         "Put-admissions-by-idRequest": {
             address: string;
             classId: string;
@@ -4163,6 +4448,14 @@ export interface components {
         };
         "Put-papers-by-id-sections-by-section-id-marksRequest": {
             marks: components["schemas"]["MarkInput"][];
+        };
+        "Put-payment-account-enabledRequest": {
+            enabled: boolean;
+        };
+        "Put-payment-accountRequest": {
+            keyId: string;
+            keySecret: string;
+            webhookSecret: string;
         };
         "Put-payroll-runs-by-id-paidRequest": {
             paidOn: string;
@@ -4448,6 +4741,19 @@ export interface components {
             yearId: string;
             yearName: string;
         };
+        SectionAttendance: {
+            id: string;
+            /**
+             * Format: int64
+             * @description Students below the line
+             */
+            low: number;
+            /** Format: double */
+            percent: number;
+            section: string;
+            /** Format: int64 */
+            students: number;
+        };
         SectionChoice: {
             id: string;
             name: string;
@@ -4466,10 +4772,47 @@ export interface components {
             yearId: string;
             yearName: string;
         };
+        SectionFees: {
+            /** Format: int64 */
+            balance: number;
+            /** Format: int64 */
+            billed: number;
+            /** Format: int64 */
+            overdue: number;
+            /**
+             * Format: int64
+             * @description Students with something overdue
+             */
+            owing: number;
+            /**
+             * Format: int64
+             * @description Less refunds
+             */
+            paid: number;
+            /** @description Empty for students with no class that year */
+            section: string;
+            /** Format: int64 */
+            students: number;
+            /** Format: int64 */
+            waived: number;
+        };
         SectionInput: {
             /** Format: int32 */
             capacity: number;
             name: string;
+        };
+        SectionResults: {
+            /** Format: double */
+            average: number;
+            id: string;
+            /**
+             * Format: int64
+             * @description Passed every subject
+             */
+            passed: number;
+            section: string;
+            /** Format: int64 */
+            students: number;
         };
         SectionTimetable: {
             id: string;
@@ -4633,6 +4976,22 @@ export interface components {
             subject: string;
             /** Format: double */
             total: number;
+        };
+        SubjectResults: {
+            /** Format: int64 */
+            absent: number;
+            /**
+             * Format: double
+             * @description Percentage, of those who sat it
+             */
+            average: number;
+            /** Format: int64 */
+            passed: number;
+            /** Format: int64 */
+            sat: number;
+            section: string;
+            sectionId: string;
+            subject: string;
         };
         Summary: {
             /**
@@ -8280,12 +8639,104 @@ export interface operations {
             };
         };
     };
-    "post-payment-events-by-gateway": {
+    "get-payment-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentAccount"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-payment-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-payment-accountRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-payment-account-enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-payment-account-enabledRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-payment-events-by-gateway-by-school-id": {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 gateway: string;
+                schoolId: string;
             };
             cookie?: never;
         };
@@ -9132,6 +9583,68 @@ export interface operations {
             };
         };
     };
+    "post-platform-schools-by-id-takeover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-platform-schools-by-id-takeoverRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-platform-schools-by-id-takeover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-registers": {
         parameters: {
             query: {
@@ -9201,6 +9714,237 @@ export interface operations {
             path: {
                 id: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "Content-Disposition"?: string;
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-reports-attendance": {
+        parameters: {
+            query: {
+                /** @description First day, such as 2026-02-01 */
+                from: string;
+                /** @description Last day, at most a year later */
+                to: string;
+                below?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceReport"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-reports-attendance-csv": {
+        parameters: {
+            query: {
+                /** @description First day, such as 2026-02-01 */
+                from: string;
+                /** @description Last day, at most a year later */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "Content-Disposition"?: string;
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-reports-exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishedExam"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-reports-exams-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamReport"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-reports-exams-by-id-file-csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    "Content-Disposition"?: string;
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-reports-fees": {
+        parameters: {
+            query: {
+                yearId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeeReport"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-reports-fees-csv": {
+        parameters: {
+            query: {
+                yearId: string;
+            };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -9638,6 +10382,37 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Post-school-applicationsRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-school-hand-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-school-hand-overRequest"];
             };
         };
         responses: {

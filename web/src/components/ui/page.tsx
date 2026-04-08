@@ -29,7 +29,7 @@ export function Panel({ title, note, actions, flush, className, children }: {
         <div className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 pt-4", flush && "border-b pb-3")}>
           <h2 className="text-lg font-semibold tracking-[-0.01em]">{title}</h2>
           {actions}
-          {note && <p className="w-full max-w-[65ch] text-ink-soft">{note}</p>}
+          {note && <p className="w-full text-ink-soft"><span className="block max-w-[65ch]">{note}</span></p>}
         </div>
       )}
       {flush ? children : <div className={cn("px-5 pb-5", title ? "pt-4" : "pt-5")}>{children}</div>}

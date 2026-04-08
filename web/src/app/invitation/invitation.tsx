@@ -40,6 +40,7 @@ export function Invitation() {
   return (
     <Entry school={school} title={`Join ${info.school}`} intro={`You are invited as ${roleNames([info.role])}, using ${info.email}.`}>
       <form method="post" onSubmit={onSubmit} className="grid gap-5">
+        {(info.takeover || info.handsOver) && <Notice tone="warn">{info.takeover ? "When you accept, you become the only School Admin. Everyone who is one now stops being one." : `When you accept, you take over from ${info.handsOver}, whose School Admin role ends.`}</Notice>}
         {message && <Notice tone="bad">{message}</Notice>}
         {info.hasAccount ? (
           <p>You already have an account with this email, so your password stays the same.</p>

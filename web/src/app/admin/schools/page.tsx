@@ -38,10 +38,24 @@ export default async function Page() {
                   ) : (
                     <ActionButton key="reopen" method="PUT" path={`/platform/schools/${s.id}/status`} body={{ status: "active" }}>Reopen</ActionButton>
                   )}
+                  {s.takeover && (
+                    <div className="mt-2 grid max-w-60 justify-items-start gap-2">
+                      <span><Tag tone="warn">Takeover waiting</Tag> <span className="block pt-1 text-xs break-words text-ink-soft">{s.takeover} has not accepted yet</span></span>
+                      <ActionButton method="DELETE" path={`/platform/schools/${s.id}/takeover`} confirm="Withdraw it?" danger>Withdraw takeover</ActionButton>
+                    </div>
+                  )}
                   <details className="mt-1">
                     <summary className="disclose">Invite an admin</summary>
                     <SendForm path={`/platform/schools/${s.id}/admin-invitation`} submit="Send invitation" done="Invitation sent." className="mt-2 grid w-60 gap-3">
                       <TextField name="email" label="Email" type="email" required maxLength={254} />
+                    </SendForm>
+                  </details>
+                  <details className="mt-1">
+                    <summary className="disclose">Replace its admins</summary>
+                    <p className="mt-2 max-w-60 text-xs text-ink-soft">For when the admins have gone or are in dispute. Once this person accepts, everyone else stops being a School Admin.</p>
+                    <SendForm path={`/platform/schools/${s.id}/takeover`} submit="Send takeover" done="Sent." className="mt-2 grid w-60 gap-3">
+                      <TextField name="email" label="New admin's email" type="email" required maxLength={254} />
+                      <TextField name="reason" label="Reason" hint="Kept in the school's audit log" required maxLength={300} />
                     </SendForm>
                   </details>
                 </TableCell>

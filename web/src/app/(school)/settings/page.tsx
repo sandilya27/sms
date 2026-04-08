@@ -7,6 +7,7 @@ import { PageHeader, Panel } from "@/components/ui/page";
 import type { Schemas } from "@/lib/api";
 import { states } from "@/lib/format";
 import { getSchool, read } from "@/lib/server";
+import { OnlinePayments } from "./payments";
 
 export const metadata: Metadata = { title: "School settings" };
 
@@ -30,6 +31,7 @@ export default async function Page() {
           <SelectField name="attendanceMode" label="Student attendance" hint="Every period follows the timetable. Attendance already taken is kept if you change this." defaultValue={s.attendanceMode} options={[{ value: "day", label: "Once a day" }, { value: "period", label: "Every period" }]} />
         </SendForm></Panel>
       )}
+      {can("school:manage") && <OnlinePayments />}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Crest, Shield } from "@/components/crest";
 import { type Look, lookOf, schoolColours } from "@/lib/look";
 import { cn } from "@/lib/utils";
@@ -24,7 +25,7 @@ export function Entry({ title, intro, school, children }: { title: string; intro
           <>
             <Crests className="hidden lg:grid" />
             <div className="lg:absolute lg:inset-x-12 lg:bottom-12 lg:text-left">
-              <p className="text-lg font-semibold lg:text-2xl lg:tracking-[-0.022em]">School ERP</p>
+              <p className="on-dark text-lg font-semibold lg:text-2xl lg:tracking-[-0.022em]"><Link href="/">School ERP</Link></p>
               <p className="hidden max-w-[34ch] text-base text-school-light lg:mt-1 lg:block">Attendance, timetables, leave and records, under your own school&apos;s name and colours.</p>
             </div>
           </>

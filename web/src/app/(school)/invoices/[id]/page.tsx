@@ -8,7 +8,7 @@ import type { Schemas } from "@/lib/api";
 import { className, methodName, paymentMethods, plainRupees, rupees, showDate, today } from "@/lib/format";
 import { getSchool, read } from "@/lib/server";
 import { cn } from "@/lib/utils";
-import { PayOnline } from "./pay";
+import { PayOnline, WaitForPayment } from "./pay";
 
 export const metadata: Metadata = { title: "Invoice" };
 
@@ -33,6 +33,9 @@ export default async function Page({ params, searchParams }: PageProps<"/invoice
         {`${i.section ? `, ${className(i.section)}` : ""}. Invoice ${i.number}, sent on ${showDate(i.issuedOn)}, due on ${showDate(i.dueOn)}.`}
       </PageHeader>
       {outcome === "paid" && i.payments.some((p) => p.method === "online") && <Notice tone="good" className="mb-5">Thank you. Your payment has arrived, and the receipt is on this page.</Notice>}
+      {outcome === "returned" && (open
+        ? <WaitForPayment />
+        : i.balance === 0 && i.payments.some((p) => p.method === "online") && <Notice tone="good" className="mb-5">Thank you. Your payment has arrived, and the receipt is on this page.</Notice>)}
       {outcome === "failed" && open && <Notice tone="bad" className="mb-5">The payment didn&apos;t go through, and no money was taken. You can try again.</Notice>}
       {outcome === "cancelled" && open && <Notice tone="note" className="mb-5">You cancelled the payment. Nothing was taken.</Notice>}
       {i.voidedAt && <Notice tone="note" className="mb-5">This invoice is void: {i.voidReason}</Notice>}
