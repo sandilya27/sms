@@ -2,7 +2,7 @@
 
 A multi-school management platform. Each school gets its own private workspace for academics, attendance, exams, fees and daily operations. A central console manages all the schools.
 
-> **Status: March 2026.** Phases 0 to 4 are built: the foundation, then school setup and people, then attendance, leave, timetable and announcements, then exams, report cards and promotion, then fees. The features below are the full plan; the [roadmap](#roadmap) shows what is finished.
+> **Status: April 2026.** Phases 0 to 7 are built and tested on demo data. No school uses it yet. What is left before the first one is under [Production](#production), and the [roadmap](#roadmap) shows the rest.
 
 ## Contents
 
@@ -59,6 +59,14 @@ On a phone:
 </tr>
 </table>
 
+The public website takes on a visitor's own school name and colour as they type:
+
+![Public home page showing Greenfield Public School's name and colour in a preview of the product](docs/screenshots/website.png)
+
+Reports for a school's leaders:
+
+![Exam report with each class's average as a bar, and how many students got each grade](docs/screenshots/reports.png)
+
 Each school also gets its own sign-in page:
 
 ![Sign-in page in the colours of Greenfield Public School](docs/screenshots/sign-in.png)
@@ -82,10 +90,21 @@ Each school also gets its own sign-in page:
 | Communication | Announcements to everyone, staff, families or one class; in-app notifications, optional email |
 | School branding | Logo, any colour, motto, three menu styles, three corner styles, and a sign-in page of the school's own |
 | Student sign-in | School code and admission number, for students without an email address |
-| Reports | Role dashboards, charts, filters, CSV export |
-| Platform console | School approval, suspension, plans, users, settings, audit log |
+| Reports | Attendance for any days by class, with students below a line you choose. Fees by class and by month. Exam results by class, subject and grade. Each downloads as a CSV file with a row for every student, or for every subject in the case of exams |
+| Handing over | A School Admin passes their role on by email. If the admins have gone or are in dispute, a Super Admin can replace them all, with a reason kept in the school's audit log |
+| Online payment | Through each school's own Razorpay account, so the money goes straight to the school |
+| Public website | Home, features and safety pages, and an application form for schools |
+| Platform console | School applications and approval, suspension, admin invitations and takeovers |
 
-Online payment uses a **mock gateway** for now, in development and staging only: parents see a practice page where they choose how the payment ends. The API refuses to start with it in production (`PAYMENT_GATEWAY`). Cash, cheque and bank payments are recorded normally.
+`PAYMENT_GATEWAY` decides how families pay online:
+
+| Value | What happens |
+|---|---|
+| `mock` | The default in development. Parents see a practice page where they choose how the payment ends. The API refuses to start with it in production |
+| `razorpay` | Each School Admin connects the school's own account under **School settings**. Until they do, families see no pay button |
+| empty | No online payments. Cash, cheque, UPI and bank payments are recorded by the office, as always |
+
+The Razorpay code is tested against a stand-in for its service, **not yet against a real account**. Try it with Razorpay's test keys on a staging server first.
 
 ## User roles
 
@@ -138,7 +157,8 @@ flowchart LR
 - **Permissions:** every API route must declare who can use it, or the API will not start.
 - **Login:** Argon2id password hashing, revocable sessions, lockout after repeated failures.
 - **Audit log:** database triggers record who changed what, with old and new values.
-- **Private data:** sensitive fields are encrypted, and files open only through short-lived links.
+- **Payment keys:** a school's Razorpay secrets are encrypted before they are saved, and never shown again.
+- **Payments:** counted only when Razorpay itself confirms them, never because a browser says so.
 - **Secrets:** kept in environment variables and never committed.
 
 ## Project structure
@@ -194,7 +214,7 @@ The seed fills in attendance for the three weeks before the day you run it. Gree
 
 | Command | Folder | Checks |
 |---|---|---|
-| `go test ./...` | `api` | Isolation, permissions, login, invitations, seat limits, imports, attendance, leave, timetable clashes, announcements, marks and grades, report cards, promotion, fees, double and forged payments, admissions, payroll, library loans, bus seats, hostel beds, school branding and jobs, on a temporary database |
+| `go test ./...` | `api` | Isolation, permissions, login, invitations, seat limits, imports, attendance, leave, timetable clashes, announcements, marks and grades, report cards, promotion, fees, double and forged payments, admissions, payroll, library loans, bus seats, hostel beds, reports, handing over a school, Razorpay payments against a stand-in, school branding and jobs, on a temporary database |
 | `pnpm e2e` | `web` | Main journeys in a real browser. Uses the seeded development database, and leaves a suspended test school, some test leave, a test application, a test library book and today's register behind |
 | `pnpm lint` and `pnpm types` | `web` | Code style and types |
 
@@ -216,9 +236,16 @@ A test fails if a school table is missing its protection.
 
 ## Production
 
-Settings are listed in [.env.example](.env.example). The API and worker refuse to start if one is missing. Create the first Super Admin with `api create-admin <email> <name>`, which prints a one-time link to set the password.
+Settings are listed in [.env.example](.env.example). The API and worker refuse to start if one is missing. Keep a safe copy of `SECRETS_KEY`: without it, every school must enter its Razorpay keys again. Create the first Super Admin with `api create-admin <email> <name>`, which prints a one-time link to set the password.
 
-Docker images and the server setup are not built yet. They come before the pilot.
+Not done yet, and needed before the first real school:
+
+- Docker images and the server setup
+- Backups, and a practised restore
+- Error tracking and uptime alerts
+- An independent security review, and legal advice on children's data
+- A real Razorpay payment from start to finish
+- The product's name, prices, a contact address, a privacy policy and terms for the public website
 
 ## Roadmap
 
@@ -231,7 +258,7 @@ Docker images and the server setup are not built yet. They come before the pilot
 - [x] **Phase 5:** admissions, payroll
 - [ ] **Pilot:** first real school
 - [x] **Phase 6:** library, transport, hostel
-- [ ] **Phase 7:** advanced reports, full marketing site, real payment gateway
+- [x] **Phase 7:** reports, public website, handing over a school, Razorpay payments
 - [ ] **Phase 8:** school websites with their own domains, through a separate [website builder](docs/WEBSITE_BUILDER.md)
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and [docs/DESIGN.md](docs/DESIGN.md) for the interface.

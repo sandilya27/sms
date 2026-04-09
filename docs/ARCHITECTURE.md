@@ -1,12 +1,12 @@
 # School ERP: Architecture
 
-Status: March 2026. Phases 0 to 6 are built and tested. Later phases are plans.
+Status: April 2026. Phases 0 to 7 are built and tested, Razorpay only against a stand-in for its service. Later phases are plans.
 
 ## 1. Decisions
 
 | Area | Choice | Why |
 |---|---|---|
-| Country | India: INR, `Asia/Kolkata`, +91 phones, PIN codes, April to March school year by default | First market. Razorpay is the planned gateway |
+| Country | India: INR, `Asia/Kolkata`, +91 phones, PIN codes, April to March school year by default | First market |
 | Product | Multi-school SaaS, sold to schools | Isolation and money handling come before feature count |
 | Frontend | Next.js (App Router), TypeScript, Tailwind, shadcn/ui | Public website and dashboards in one app |
 | Backend | Go: standard `net/http` with Huma | Fast, low memory, ships as one small program. Huma validates input and produces the API description |
@@ -14,7 +14,7 @@ Status: March 2026. Phases 0 to 6 are built and tested. Later phases are plans.
 | Login | Our own: database sessions, Argon2id | Suspending a user or school takes effect on the next request |
 | Web/API types | TypeScript types generated from the API description | Web and API cannot drift apart unnoticed |
 | Jobs | River, separate worker process | Runs on Postgres, so no Redis |
-| Payments | Mock online gateway, plus real recording of cash, cheque and bank transfer | Schools can use fees before a gateway exists |
+| Payments | Razorpay payment links, into each school's own account. A mock gateway for practice. Cash, cheque, UPI and bank transfer recorded by the office | The money never passes through us, and card details never reach our pages |
 | Files / email | Cloudflare R2 / Resend | |
 | PDF | `go-pdf/fpdf`, with `go-text/typesetting` for Indian scripts and Noto Sans fonts built in | Handles school logos and names in English and nine Indian scripts, with no browser on the server |
 | School websites | A separate website builder project, used through its API | It can serve other products too. Design: [WEBSITE_BUILDER.md](WEBSITE_BUILDER.md) |
@@ -137,6 +137,8 @@ Every job payload includes `schoolId`, and the job runs through `WithTenant()`. 
 - Login and reset give the same answer whether or not the account exists.
 - Accounts lock temporarily after repeated failures, with IP rate limits on login and reset.
 - Two-factor login for Super Admin, School Admin and Accountant before the first paying school.
+- **Handing over a school.** A School Admin invites someone to take over. Accepting gives that person the role and ends the giver's, in one step. It stops working if the giver is no longer an admin.
+- **Takeover.** A Super Admin can invite one person to replace every School Admin, giving a reason. Accepting ends the others' role and withdraws every other admin invitation, so nobody who was replaced can come back through one. The school sees the invitation but can't withdraw it. The reason is kept on the invitation, and so in the school's audit log.
 - We write this code ourselves, so it needs its own tests and a security review before the pilot.
 - A mobile app can use the same sessions as bearer tokens.
 
@@ -196,7 +198,7 @@ Every school table has `id` (uuid), `school_id`, `created_at` and `updated_at`. 
 
 | Module | Tables |
 |---|---|
-| Platform | `schools`, `school_logos`, `school_applications`, `platform_settings`, `feature_flags`, `email_templates`, `admin_transfers` |
+| Platform | `schools`, `school_logos`, `school_applications`, `platform_settings`, `feature_flags`, `email_templates` |
 | Identity | `users`, `sessions`, `auth_tokens`, `auth_throttle`, `memberships`, `invitations` |
 | Academics | `academic_years`, `classes`, `sections`, `subjects`, `class_subjects`, `teaching_assignments` |
 | People | `students`, `guardians`, `student_guardians`, `employees` (teachers and staff), `enrollments` |
@@ -204,7 +206,7 @@ Every school table has `id` (uuid), `school_id`, `created_at` and `updated_at`. 
 | Leave | `leave_requests` |
 | Timetable | `periods`, `timetable_slots`, `cover_lessons` |
 | Exams | `grade_scales`, `exams`, `exam_subjects`, `marks`, `remarks`, `report_cards` |
-| Fees | `fee_structures`, `fee_components`, `invoices`, `invoice_lines`, `waivers`, `payment_attempts`, `payments`, `refunds`, `payment_events` |
+| Fees | `fee_structures`, `fee_components`, `invoices`, `invoice_lines`, `waivers`, `payment_attempts`, `payments`, `refunds`, `payment_events`, `payment_accounts` |
 | Payroll | `salary_structures`, `salary_components`, `payroll_runs`, `payslips`, `payslip_lines` |
 | Admissions | `admission_applications`, `admission_events` |
 | Library | `books`, `book_copies`, `loans` |
@@ -247,7 +249,7 @@ Exams work like this:
 
 Promotion needs no table of its own: it adds next year's `enrollments` row and leaves this year's alone. Students can be placed a few at a time. Marking someone as leaving sets `left_on` to today and ends their access.
 
-## 8. Fees and mock payments
+## 8. Fees and payments
 
 - Money is stored as whole paise. The currency is INR, shown with Indian grouping (₹1,25,000).
 - Balance = invoice lines - waivers - payments + refunds. It is calculated, never edited.
@@ -257,15 +259,14 @@ Promotion needs no table of its own: it adds next year's `enrollments` row and l
 sequenceDiagram
   Parent->>API: Pay invoice
   API->>API: Create payment_attempt (server sets amount)
-  API-->>Parent: Mock checkout link
-  Parent->>Mock checkout: Success / Fail / Cancel
-  Mock checkout->>API: Signed webhook
+  API->>Gateway: Ask for a payment page (after saving)
+  API-->>Parent: Its address
+  Parent->>Gateway: Pay
+  Gateway->>API: Signed webhook
   API->>API: Check signature, amount and duplicate event
   API->>API: Save payment + receipt number (one transaction)
   API->>Worker: Create PDF, notify parent
 ```
-
-The mock uses the same signed-webhook path as a real gateway. Replacing it means writing one provider with two functions: `CreateCheckout` and `ParseWebhook`.
 
 How it works:
 
@@ -278,11 +279,21 @@ How it works:
 - A concession (a row in `waivers`) counts only once a School Admin approves it, never one they asked for or one for their own child. A school with a single admin therefore needs an accountant to ask.
 - A receipt is a copy made with the payment, so later changes to the school's name or the invoice never reach it. A refund is added to it as a note.
 - **Collections** lists every payment and refund on the day the money moved, with totals for each method and a file for a spreadsheet. Its net total equals payments less refunds on the invoices.
-- To add a real gateway, write one type with `Name`, `CreateCheckout` and `ParseWebhook` in `internal/fees/gateway.go`.
 
-**Safety rule:** the API refuses to start in production with the mock gateway enabled. Until a gateway is added, the "Pay online" button is hidden there and accountants record cash, cheque or transfer payments.
+### Online payments
 
-**To decide before going live:** fees should go straight to each school's own gateway account. Collecting them in our account first may bring extra financial regulation.
+`PAYMENT_GATEWAY` picks `razorpay`, `mock` or none. Both gateways are one Go type with `Name`, `CreateCheckout` and `ParseWebhook`, and both save payments through the same `record` function.
+
+- **Each school connects its own Razorpay account** under School settings (`payment_accounts`). The API checks the keys with Razorpay before saving them. Both secrets are encrypted with `SECRETS_KEY` and tied to the school, so a row copied to another school can't be opened. They are never returned, and the audit log leaves them out. Production refuses test keys.
+- **The attempt is saved before Razorpay is asked for a page,** and no transaction is open during that call. A slow Razorpay therefore never blocks the invoice, and money can't arrive for an attempt we don't know.
+- **A page lasts 30 minutes and is offered again** while it has five left, so two tabs can't pay one bill twice. Only the fee's title and amount are sent, nothing about the child.
+- **Coming back to our page proves nothing.** It says the payment is being confirmed, and refreshes until the webhook has been recorded.
+- **Webhooks** go to an address that names the school, and are checked with that school's secret. Messages about anything else in the school's Razorpay account are accepted and ignored, because Razorpay switches off a webhook that keeps failing.
+- **Nothing depends on the webhook alone.** Every 10 minutes the worker asks Razorpay about payments with no result yet, for up to 7 days. A mistyped webhook secret delays a payment but doesn't lose it.
+- **Turning online payment off** hides the button. Payments already begun still count.
+- **Refunds** are made in the school's Razorpay dashboard and then recorded here.
+
+**Safety rule:** the API refuses to start in production with the mock gateway.
 
 ## 9. Admissions and payroll
 
@@ -323,7 +334,17 @@ Transport and hostel:
 - When `left_on` is set, a trigger ends the student's seat and bed. Library books stay on loan until they come back.
 - Bus and hostel fees are ordinary fees or extra invoices. Placing a student does not charge anyone.
 
-## 11. Audit log
+## 11. Audit log and reports
+
+Reports add up other modules' records when opened. Nothing is stored for them.
+
+- **Attendance** (`attendance:report`: School Admin, Principal, Vice Principal). A day counts once however many periods it had, so missing two of eight periods is a quarter of a day. Late counts as attended. Up to a year at a time.
+- **Fees** (`fees:report`: School Admin, Principal, Accountant). A year holds its own fees, and other charges sent while it ran. The monthly part follows the day the money moved, so it matches Collections and not the year's bill.
+- **Exams** (`exams:report`: as attendance). Read from published report cards, so it always agrees with what families received.
+
+Every download is recorded in the audit log.
+
+### Audit log
 
 A Postgres trigger on every important table saves the old row, new row, user, school, action, request ID and time. Developers cannot forget it because it isn't in application code.
 
@@ -334,7 +355,7 @@ A Postgres trigger on every important table saves the old row, new row, user, sc
 
 ## 12. Security and privacy
 
-- National ID, medical notes and bank details are encrypted (AES-256-GCM) by the API. The key is kept outside the database.
+- Schools' Razorpay secrets are encrypted (AES-256-GCM) by the API. The key is kept outside the database. National ID, medical notes and bank details are not collected. If they ever are, encrypt them the same way.
 - Files are private, with type and size checked on upload.
 - Rate limits, security headers and validation on every input.
 - Logs carry a request ID and never include personal data.
@@ -347,6 +368,7 @@ A Postgres trigger on every important table saves the old row, new row, user, sc
 |---|---|
 | Emails and announcement fan-out | On event |
 | Receipt and payslip PDFs, if drawing them on request is too slow | On publish or payment |
+| Online payments with no result yet | Every 10 minutes, with Razorpay switched on |
 | Monthly payroll draft | Accountant starts it; safe to run again |
 | Overdue books and fees | Daily. Families hear about each unpaid invoice once a month, and borrowers once for each due date |
 
@@ -397,7 +419,7 @@ The first three belong in the first release:
 | 5. Office | Admissions, payroll | An applicant becomes a student, and staff get their payslips |
 | **Pilot** | Simple website, monitoring, restore test, security review | **One real school uses it** |
 | 6. Facilities | Library, transport, hostel | A librarian, transport manager and warden can each do their work, and families see theirs |
-| 7. Growth | Advanced reports, full marketing site, ownership transfer, real gateway | |
+| 7. Growth | Advanced reports, full marketing site, ownership transfer, Razorpay | A leader can answer "how are we doing" without a spreadsheet, a school can change hands, and a family can pay online |
 | 8. School websites | Connect the website builder: a site per school, its look copied from Branding, chosen notices as news, enquiries into admissions, sign-in link, own domain | A school publishes its own site from the ERP |
 
 Each phase includes its own dashboards, permissions and tests.

@@ -93,9 +93,18 @@ We found little formal research on school software. The evidence is mostly user 
 | Moving between dates | `DayNav` |
 | Group related things | `Panel`; `flush` when it holds a list |
 | Identify a school, a person | `Crest`, `Avatar` |
-| Page frame | `Shell` when signed in, `Entry` when not |
+| Page frame | `Shell` when signed in, `Entry` for sign-in and forms, `app/(site)/layout.tsx` for the public website |
+| Key numbers above a report | `Figures` |
+| A percentage in a list | `Share`, a bar from zero with its number |
+| A small copy of the app in a school's look | `Preview` |
 
 Adding a component: check this table, then shadcn/ui (`pnpm dlx shadcn@latest add <name>`; our tokens apply automatically, but remove extra rounding and shadows), then write one. Add it to `/design` and this table. Icons are [Phosphor](https://phosphoricons.com); add new ones to `components/icons.ts`.
+
+## The public website
+
+- It is the product's own look at a larger size: one colour, solid surfaces, no shadows. The visitor picks the colour and types their school's name, and the whole site wears both.
+- Product pieces on it are made from the real components in `app/(site)/samples.tsx`, not screenshots, so they follow the colour and stay sharp. Say that names and amounts are invented.
+- Write only what is built today. No customers, numbers, prices or promises that aren't real.
 
 ## Not included
 
